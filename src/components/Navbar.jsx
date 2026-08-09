@@ -1,20 +1,22 @@
 import React, { useState } from 'react';
-import { Phone, ShieldCheck, User, LogOut, Menu, X, ArrowRight, Layers, FileText } from 'lucide-react';
+import { Phone, ShieldCheck, User, LogOut, Menu, X, ArrowRight, Layers, FileText, ShoppingCart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { FulcrumLogo } from './FulcrumLogo';
 
 export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModal, openDashboardModal }) => {
-  const { user, signOut } = useAuth();
+ const { user, role, signOut } = useAuth();
+  const { cartCount, openCart } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   const navItems = [
     { id: 'home', label: 'Home' },
+    { id: 'about', label: 'About' },
     { id: 'technology', label: 'Technology' },
     { id: 'products', label: 'Products' },
     { id: 'academy', label: 'FAAAST Academy' },
-    { id: 'consulting', label: 'Clinic Consulting' },
-    { id: 'about', label: 'About Us' },
-    { id: 'contact', label: 'Contact Us' }
+    { id: 'contact', label: 'Contact' }
   ];
 
   const handleNavClick = (pageId) => {
@@ -24,7 +26,16 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
   };
 
   return (
-    <header style={{ position: 'sticky', top: 0, zIndex: 100, backgroundColor: '#FFFFFF', boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
+    <header style={{
+      position: 'sticky',
+      top: 0,
+      zIndex: 100,
+      backgroundColor: 'rgba(255, 255, 255, 0.94)',
+      backdropFilter: 'blur(12px)',
+      WebkitBackdropFilter: 'blur(12px)',
+      boxShadow: '0 2px 14px rgba(10, 25, 47, 0.05)',
+      borderBottom: '1px solid rgba(226, 232, 240, 0.8)'
+    }}>
       {/* Top Utility Bar */}
       <div style={{ backgroundColor: '#0A192F', color: '#FFFFFF', fontSize: '0.8125rem', padding: '0.4rem 0' }}>
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -68,28 +79,9 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
         {/* Brand Logo */}
         <div 
           onClick={() => handleNavClick('home')} 
-          style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' }}
+          style={{ cursor: 'pointer' }}
         >
-          <div style={{
-            width: '42px',
-            height: '42px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, #0B4DA2 0%, #0F4C81 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 12px rgba(11,77,162,0.25)'
-          }}>
-            <Layers size={24} color="#FFFFFF" />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0B4DA2', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
-              fulcrum
-            </div>
-            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: '#F36F21', letterSpacing: '0.15em', textTransform: 'uppercase' }}>
-              COSMOTECH
-            </div>
-          </div>
+          <FulcrumLogo height={56} variant="light" />
         </div>
 
         {/* Navigation Links - Desktop */}
@@ -112,8 +104,54 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           ))}
         </nav>
 
-        {/* User Auth Action & Profile */}
+        {/* User Actions: Cart + Auth Profile */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          {/* Shopping Cart Button */}
+          <button
+            onClick={openCart}
+            style={{
+              position: 'relative',
+              backgroundColor: '#EBF3FF',
+              border: 'none',
+              borderRadius: '50%',
+              width: '42px',
+              height: '42px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#0B4DA2',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+            aria-label="Shopping Cart"
+            title="View Shopping Cart"
+          >
+            <ShoppingCart size={20} />
+            {cartCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-2px',
+                  right: '-2px',
+                  backgroundColor: '#F36F21',
+                  color: '#FFFFFF',
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                  height: '18px',
+                  minWidth: '18px',
+                  borderRadius: '9999px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 4px',
+                  boxShadow: '0 2px 6px rgba(243, 111, 33, 0.4)'
+                }}
+              >
+                {cartCount}
+              </span>
+            )}
+          </button>
+
           {user ? (
             <div style={{ position: 'relative' }}>
               <button
@@ -124,14 +162,16 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                   gap: '0.5rem',
                   padding: '0.4rem 0.85rem',
                   borderRadius: 'var(--radius-pill)',
-                  backgroundColor: '#EBF3FF',
-                  color: '#0B4DA2',
+                  backgroundColor: role === 'admin' ? '#FFF4EC' : '#EBF3FF',
+                  color: role === 'admin' ? '#F36F21' : '#0B4DA2',
+                  border: role === 'admin' ? '1px solid #FDBA74' : 'none',
                   fontWeight: 700,
-                  fontSize: '0.875rem'
+                  fontSize: '0.875rem',
+                  cursor: 'pointer'
                 }}
               >
                 <User size={16} />
-                <span>{user.user_metadata?.full_name || user.email.split('@')[0]}</span>
+                <span>{role === 'admin' ? 'Admin Executive' : (user?.user_metadata?.full_name || (user?.email || 'User').split('@')[0])}</span>
               </button>
 
               {userDropdownOpen && (
@@ -142,35 +182,85 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                   width: '220px',
                   backgroundColor: '#FFFFFF',
                   borderRadius: 'var(--radius-md)',
-                  boxShadow: 'var(--shadow-lg)',
+                  boxShadow: '0 10px 30px rgba(10, 25, 47, 0.15)',
                   padding: '0.5rem',
                   border: '1px solid var(--border-light)',
                   zIndex: 200
                 }}>
                   <div style={{ padding: '0.5rem 0.75rem', borderBottom: '1px solid var(--border-light)', marginBottom: '0.5rem' }}>
-                    <div style={{ fontSize: '0.8rem', color: '#64748B' }}>Signed in as</div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0B4DA2', truncate: 'true' }}>{user.email}</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 800, color: role === 'admin' ? '#F36F21' : '#0B4DA2' }}>
+                      {role === 'admin' ? 'ADMINISTRATOR' : 'CUSTOMER ACCOUNT'}
+                    </div>
+                    <div style={{ fontSize: '0.825rem', fontWeight: 700, color: '#1E293B' }}>{user?.email || 'User'}</div>
                   </div>
 
-                  <button
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      openDashboardModal();
-                    }}
-                    style={{
-                      width: '100%',
-                      textAlign: 'left',
-                      padding: '0.5rem 0.75rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      fontSize: '0.875rem',
-                      color: '#1E293B',
-                      borderRadius: 'var(--radius-sm)'
-                    }}
-                  >
-                    <FileText size={16} color="#0B4DA2" /> My Enquiries & Quotes
-                  </button>
+                  {role === 'admin' ? (
+                    <>
+                      <button
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          setActivePage('admin-dashboard');
+                        }}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '0.5rem 0.75rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          fontSize: '0.875rem',
+                          color: '#0B4DA2',
+                          fontWeight: 700,
+                          borderRadius: 'var(--radius-sm)'
+                        }}
+                      >
+                        <FileText size={16} color="#F36F21" /> Admin Dashboard
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          setActivePage('user-dashboard');
+                        }}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '0.5rem 0.75rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          fontSize: '0.875rem',
+                          color: '#334155',
+                          borderRadius: 'var(--radius-sm)'
+                        }}
+                      >
+                        <User size={16} color="#0B4DA2" /> Customer View
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          setActivePage('user-dashboard');
+                        }}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '0.5rem 0.75rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          fontSize: '0.875rem',
+                          color: '#0B4DA2',
+                          fontWeight: 700,
+                          borderRadius: 'var(--radius-sm)'
+                        }}
+                      >
+                        <User size={16} color="#0B4DA2" /> My Dashboard
+                      </button>
+                    </>
+                  )}
 
                   <button
                     onClick={() => {

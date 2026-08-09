@@ -1,0 +1,2614 @@
+/* =========================================================
+   FULCRUM HERO SLIDER
+   Desktop + Mobile Responsive
+========================================================= */
+
+
+/* =========================================================
+   HERO WRAPPER
+========================================================= */
+
+.fulcrum-hero {
+  position: relative;
+  width: 100%;
+  height: 680px;
+  min-height: 680px;
+  overflow: hidden;
+  background: #eef5ff;
+}
+
+
+/* =========================================================
+   SLIDES
+========================================================= */
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+
+  opacity: 0;
+  visibility: hidden;
+
+  transition:
+    opacity 0.7s ease,
+    visibility 0.7s ease;
+
+  z-index: 1;
+  cursor: pointer;
+}
+
+.hero-slide.active {
+  opacity: 1;
+  visibility: visible;
+  z-index: 2;
+}
+
+
+/* =========================================================
+   HERO IMAGE
+========================================================= */
+
+.hero-slide-img {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center center;
+
+  user-select: none;
+  pointer-events: none;
+}
+
+
+/* =========================================================
+   OPTIONAL IMAGE POSITION CLASSES
+========================================================= */
+
+.hero-slide-img.position-left {
+  object-position: left center;
+}
+
+.hero-slide-img.position-right {
+  object-position: right center;
+}
+
+.hero-slide-img.position-center {
+  object-position: center center;
+}
+
+
+/* =========================================================
+   OVERLAY
+========================================================= */
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+
+  z-index: 3;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(238, 245, 255, 0.92) 0%,
+      rgba(238, 245, 255, 0.70) 27%,
+      rgba(238, 245, 255, 0.20) 58%,
+      rgba(238, 245, 255, 0.05) 100%
+    );
+}
+
+
+/* =========================================================
+   HERO INNER CONTAINER
+========================================================= */
+
+.hero-container-inner {
+  position: relative;
+  z-index: 5;
+
+  width: 100%;
+  height: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+
+  padding: 0 8.5%;
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+   HERO CONTENT
+========================================================= */
+
+.hero-content {
+  width: 58%;
+  max-width: 760px;
+}
+
+.hero-animated-text {
+  animation: heroTextIn 0.65s ease both;
+}
+
+@keyframes heroTextIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* =========================================================
+   EYEBROW
+========================================================= */
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-bottom: 18px;
+
+  color: #f36f21;
+
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+}
+
+.eyebrow-icon {
+  flex-shrink: 0;
+}
+
+
+/* =========================================================
+   HERO TITLE
+========================================================= */
+
+.hero-title {
+  margin: 0;
+
+  max-width: 760px;
+
+  color: #075bb5;
+
+  font-size: clamp(48px, 5vw, 82px);
+  line-height: 0.99;
+  font-weight: 800;
+  letter-spacing: -2.8px;
+}
+
+
+/* =========================================================
+   HERO DESCRIPTION
+========================================================= */
+
+.hero-description {
+  max-width: 650px;
+
+  margin: 28px 0 0;
+
+  color: #31557f;
+
+  font-size: 24px;
+  line-height: 1.42;
+  font-weight: 400;
+}
+
+
+/* =========================================================
+   HERO BUTTONS
+========================================================= */
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+
+  margin-top: 36px;
+}
+
+
+/* =========================================================
+   BUTTON BASE
+========================================================= */
+
+.hero-btn-primary,
+.hero-btn-secondary {
+  height: 68px;
+
+  padding: 0 34px;
+
+  border-radius: 999px;
+
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+
+/* =========================================================
+   PRIMARY BUTTON
+========================================================= */
+
+.hero-btn-primary {
+  border: 2px solid #0864c7;
+
+  background: #0864c7;
+  color: #ffffff;
+
+  box-shadow: 0 12px 25px rgba(8, 100, 199, 0.20);
+}
+
+.hero-btn-primary:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 15px 30px rgba(8, 100, 199, 0.28);
+}
+
+
+/* =========================================================
+   SECONDARY BUTTON
+========================================================= */
+
+/* ================================
+   GET A QUOTE - ORANGE BUTTON
+================================ */
+
+.hero-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 16px 30px;
+
+  background: #f97316;
+  color: #ffffff;
+
+  border: 2px solid #f97316;
+  border-radius: 999px;
+
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.hero-btn-secondary:hover {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #ffffff;
+
+  transform: translateY(-2px);
+
+  box-shadow: 0 10px 24px rgba(249, 115, 22, 0.28);
+}
+
+
+/* =========================================================
+   LEFT / RIGHT ARROWS
+========================================================= */
+
+.hero-arrow {
+  position: absolute;
+
+  top: 50%;
+  z-index: 8;
+
+  width: 80px;
+  height: 80px;
+
+  transform: translateY(-50%);
+
+  border: none;
+  border-radius: 50%;
+
+  background: rgba(255, 255, 255, 0.90);
+  color: #0864c7;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.08);
+
+  transition:
+    transform 0.25s ease,
+    background 0.25s ease;
+}
+
+.hero-arrow:hover {
+  background: #ffffff;
+
+  transform:
+    translateY(-50%)
+    scale(1.05);
+}
+
+.hero-arrow-left {
+  left: 18px;
+}
+
+.hero-arrow-right {
+  right: 18px;
+}
+
+
+/* =========================================================
+   SLIDER INDICATORS
+========================================================= */
+
+.hero-indicators {
+  position: absolute;
+
+  bottom: 22px;
+  left: 50%;
+
+  z-index: 10;
+
+  transform: translateX(-50%);
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  padding: 7px 10px;
+
+  border-radius: 999px;
+
+  background: rgba(17, 55, 94, 0.72);
+
+  backdrop-filter: blur(8px);
+}
+
+.hero-dot {
+  width: 10px;
+  height: 10px;
+
+  padding: 0;
+
+  border: none;
+  border-radius: 50%;
+
+  background: rgba(255, 255, 255, 0.75);
+
+  cursor: pointer;
+
+  transition:
+    width 0.3s ease,
+    background 0.3s ease;
+}
+
+.hero-dot.active {
+  width: 34px;
+
+  border-radius: 999px;
+
+  background: #f36f21;
+}
+
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1100px) {
+
+  .fulcrum-hero {
+    height: 620px;
+    min-height: 620px;
+  }
+
+  .hero-container-inner {
+    padding: 0 7%;
+  }
+
+  .hero-content {
+    width: 60%;
+  }
+
+  .hero-title {
+    font-size: clamp(44px, 6vw, 68px);
+  }
+
+  .hero-description {
+    font-size: 20px;
+  }
+
+  .hero-arrow {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+
+/* =========================================================
+   MOBILE
+   IMPORTANT:
+   Desktop above remains untouched.
+========================================================= */
+
+@media (max-width: 768px) {
+
+  /* -------------------------------------------------------
+     HERO SIZE
+  ------------------------------------------------------- */
+
+  .fulcrum-hero {
+    height: 540px;
+    min-height: 540px;
+
+    overflow: hidden;
+    border-radius: 0;
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE IMAGE
+     
+     The image is intentionally made slightly wider than
+     the viewport and shifted left.
+
+     This removes the excessive empty space on the
+     left while keeping the main product composition
+     visible.
+  ------------------------------------------------------- */
+
+  .hero-slide {
+    overflow: hidden;
+  }
+
+  .hero-slide-img {
+    width: 112%;
+    max-width: none;
+
+    height: 100%;
+
+    object-fit: cover;
+
+    /* Slightly LEFT of center */
+    object-position: 38% center;
+
+    /* Gentle crop */
+    transform: translateX(-4%) scale(1.03);
+
+    transform-origin: center center;
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE OVERLAY
+  ------------------------------------------------------- */
+
+  .hero-overlay {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(238, 245, 255, 0.04) 0%,
+        rgba(238, 245, 255, 0.08) 30%,
+        rgba(238, 245, 255, 0.50) 62%,
+        rgba(238, 245, 255, 0.94) 100%
+      );
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE CONTENT CONTAINER
+  ------------------------------------------------------- */
+
+  .hero-container-inner {
+    align-items: flex-end;
+    justify-content: center;
+
+    padding:
+      0
+      16px
+      48px;
+
+    box-sizing: border-box;
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE CONTENT CARD
+  ------------------------------------------------------- */
+
+  .hero-content {
+    width: 100%;
+    max-width: 520px;
+
+    display: flex;
+    justify-content: center;
+
+    text-align: center;
+  }
+
+  .hero-animated-text {
+    width: 100%;
+
+    padding:
+      20px
+      18px
+      18px;
+
+    border-radius: 24px;
+
+    background: rgba(255, 255, 255, 0.90);
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    box-shadow:
+      0 12px 35px rgba(20, 65, 110, 0.12);
+
+    box-sizing: border-box;
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE EYEBROW
+  ------------------------------------------------------- */
+
+  .hero-eyebrow {
+    justify-content: center;
+
+    margin-bottom: 8px;
+
+    font-size: 11px;
+    line-height: 1.3;
+
+    letter-spacing: 0.2px;
+  }
+
+  .eyebrow-icon {
+    width: 13px;
+    height: 13px;
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE TITLE
+  ------------------------------------------------------- */
+
+  .hero-title {
+    max-width: 100%;
+
+    margin: 0 auto;
+
+    font-size: 31px;
+    line-height: 1.04;
+
+    letter-spacing: -1.1px;
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE DESCRIPTION
+  ------------------------------------------------------- */
+
+  .hero-description {
+    max-width: 390px;
+
+    margin:
+      10px
+      auto
+      0;
+
+    font-size: 14px;
+    line-height: 1.4;
+
+    color: #31557f;
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE BUTTONS
+  ------------------------------------------------------- */
+
+  .hero-actions {
+    width: 100%;
+
+    display: flex;
+
+    justify-content: center;
+    align-items: center;
+
+    gap: 9px;
+
+    margin-top: 15px;
+  }
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    height: 46px;
+
+    padding: 0 18px;
+
+    font-size: 14px;
+
+    gap: 6px;
+
+    white-space: nowrap;
+  }
+
+  .hero-btn-primary svg,
+  .hero-btn-secondary svg {
+    width: 16px;
+    height: 16px;
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE ARROWS
+  ------------------------------------------------------- */
+
+  .hero-arrow {
+    width: 46px;
+    height: 46px;
+
+    top: 52%;
+
+    background:
+      rgba(255, 255, 255, 0.94);
+
+    box-shadow:
+      0 5px 18px rgba(0, 0, 0, 0.10);
+  }
+
+  .hero-arrow-left {
+    left: 12px;
+  }
+
+  .hero-arrow-right {
+    right: 12px;
+  }
+
+  .hero-arrow svg {
+    width: 20px;
+    height: 20px;
+  }
+
+
+  /* -------------------------------------------------------
+     MOBILE INDICATORS
+  ------------------------------------------------------- */
+
+  .hero-indicators {
+    bottom: 13px;
+
+    padding: 5px 8px;
+
+    gap: 5px;
+  }
+
+  .hero-dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .hero-dot.active {
+    width: 25px;
+  }
+}
+
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+
+  .fulcrum-hero {
+    height: 510px;
+    min-height: 510px;
+  }
+
+
+  /* -------------------------------------------------------
+     SMALL MOBILE IMAGE
+  ------------------------------------------------------- */
+
+  .hero-slide-img {
+    width: 118%;
+    max-width: none;
+
+    height: 100%;
+
+    object-fit: cover;
+
+    /*
+      Slightly further left on smaller screens.
+      This is the key adjustment for your screenshot.
+    */
+    object-position: 36% center;
+
+    transform:
+      translateX(-5%)
+      scale(1.04);
+
+    transform-origin: center center;
+  }
+
+
+  /* -------------------------------------------------------
+     SMALL MOBILE CONTENT
+  ------------------------------------------------------- */
+
+  .hero-container-inner {
+    padding:
+      0
+      12px
+      43px;
+  }
+
+  .hero-animated-text {
+    padding:
+      17px
+      13px
+      15px;
+
+    border-radius: 21px;
+  }
+
+
+  /* -------------------------------------------------------
+     EYEBROW
+  ------------------------------------------------------- */
+
+  .hero-eyebrow {
+    font-size: 10px;
+  }
+
+
+  /* -------------------------------------------------------
+     TITLE
+  ------------------------------------------------------- */
+
+  .hero-title {
+    font-size: 28px;
+    line-height: 1.04;
+  }
+
+
+  /* -------------------------------------------------------
+     DESCRIPTION
+  ------------------------------------------------------- */
+
+  .hero-description {
+    margin-top: 8px;
+
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+
+  /* -------------------------------------------------------
+     BUTTONS
+  ------------------------------------------------------- */
+
+  .hero-actions {
+    margin-top: 12px;
+
+    gap: 7px;
+  }
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    height: 43px;
+
+    padding: 0 15px;
+
+    font-size: 13px;
+  }
+
+
+  /* -------------------------------------------------------
+     ARROWS
+  ------------------------------------------------------- */
+
+  .hero-arrow {
+    width: 40px;
+    height: 40px;
+
+    top: 51%;
+  }
+
+  .hero-arrow-left {
+    left: 8px;
+  }
+
+  .hero-arrow-right {
+    right: 8px;
+  }
+
+
+  /* -------------------------------------------------------
+     INDICATORS
+  ------------------------------------------------------- */
+
+  .hero-indicators {
+    bottom: 10px;
+  }
+}
+
+
+/* =========================================================
+   VERY SMALL PHONES
+========================================================= */
+
+@media (max-width: 360px) {
+
+  .fulcrum-hero {
+    height: 490px;
+    min-height: 490px;
+  }
+
+
+  /* -------------------------------------------------------
+     VERY SMALL MOBILE IMAGE
+  ------------------------------------------------------- */
+
+  .hero-slide-img {
+    width: 122%;
+    max-width: none;
+
+    height: 100%;
+
+    object-fit: cover;
+
+    object-position: 34% center;
+
+    transform:
+      translateX(-6%)
+      scale(1.05);
+  }
+
+
+  /* -------------------------------------------------------
+     CONTENT
+  ------------------------------------------------------- */
+
+  .hero-container-inner {
+    padding-left: 9px;
+    padding-right: 9px;
+    padding-bottom: 40px;
+  }
+
+  .hero-animated-text {
+    padding:
+      15px
+      10px
+      13px;
+
+    border-radius: 18px;
+  }
+
+
+  /* -------------------------------------------------------
+     TITLE
+  ------------------------------------------------------- */
+
+  .hero-title {
+    font-size: 25px;
+  }
+
+
+  /* -------------------------------------------------------
+     DESCRIPTION
+  ------------------------------------------------------- */
+
+  .hero-description {
+    font-size: 12px;
+  }
+
+
+  /* -------------------------------------------------------
+     BUTTONS
+  ------------------------------------------------------- */
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    height: 40px;
+
+    padding: 0 12px;
+
+    font-size: 12px;
+  }
+
+
+  /* -------------------------------------------------------
+     ARROWS
+  ------------------------------------------------------- */
+
+  .hero-arrow {
+    width: 36px;
+    height: 36px;
+  }
+}
+/* =========================================================
+   MOBILE HERO SLIDER
+   Desktop remains completely untouched
+   ========================================================= */
+
+@media (max-width: 768px) {
+
+  /* -------------------------------
+     HERO CONTAINER
+     ------------------------------- */
+
+  .fulcrum-hero {
+    position: relative;
+    width: 100%;
+    height: 600px;
+    min-height: 600px;
+    overflow: hidden;
+    border-radius: 0;
+  }
+
+
+  /* -------------------------------
+     HERO IMAGE
+     ------------------------------- */
+
+  .hero-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .hero-slide-img {
+    position: absolute;
+    top: 0;
+    left: -8%;
+    width: 120%;
+    height: 100%;
+    max-width: none;
+
+    object-fit: cover;
+    object-position: 38% center;
+
+    transform: none;
+  }
+
+
+  /* Keep active image visible */
+  .hero-slide.active {
+    opacity: 1;
+    visibility: visible;
+  }
+
+
+  /* -------------------------------
+     SOFT OVERLAY
+     ------------------------------- */
+
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(238, 246, 255, 0.08) 0%,
+        rgba(238, 246, 255, 0.05) 35%,
+        rgba(238, 246, 255, 0.45) 65%,
+        rgba(238, 246, 255, 0.82) 100%
+      );
+
+    pointer-events: none;
+  }
+
+
+  /* -------------------------------
+     HERO CONTENT AREA
+     ------------------------------- */
+
+  .hero-container-inner {
+    position: absolute;
+    z-index: 5;
+
+    left: 50%;
+    bottom: 62px;
+
+    transform: translateX(-50%);
+
+    width: calc(100% - 44px);
+    max-width: 620px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    pointer-events: none;
+  }
+
+
+  /* -------------------------------
+     WHITE CONTENT CARD
+     ------------------------------- */
+
+  .hero-content {
+    width: 100%;
+
+    background: rgba(255, 255, 255, 0.94);
+
+    border-radius: 24px;
+
+    padding: 26px 22px 24px;
+
+    text-align: center;
+
+    box-shadow:
+      0 18px 45px rgba(20, 72, 135, 0.16);
+
+    backdrop-filter: blur(8px);
+
+    pointer-events: auto;
+  }
+
+
+  /* -------------------------------
+     ANIMATED CONTENT
+     ------------------------------- */
+
+  .hero-animated-text {
+    width: 100%;
+  }
+
+
+  /* -------------------------------
+     EYEBROW
+     ------------------------------- */
+
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+
+    margin-bottom: 10px;
+
+    font-size: 12px;
+    line-height: 1.3;
+
+    font-weight: 700;
+
+    color: #f36f21;
+
+    white-space: nowrap;
+  }
+
+  .eyebrow-icon {
+    flex-shrink: 0;
+  }
+
+
+  /* -------------------------------
+     TITLE
+     ------------------------------- */
+
+  .hero-title {
+    margin: 0 auto;
+
+    max-width: 560px;
+
+    font-size: clamp(30px, 7vw, 42px);
+    line-height: 1.05;
+
+    font-weight: 800;
+
+    letter-spacing: -1.2px;
+
+    color: #075bb5;
+  }
+
+
+  /* -------------------------------
+     DESCRIPTION
+     ------------------------------- */
+
+  .hero-description {
+    margin: 14px auto 0;
+
+    max-width: 510px;
+
+    font-size: 15px;
+    line-height: 1.45;
+
+    color: #496887;
+  }
+
+
+  /* -------------------------------
+     BUTTONS
+     ------------------------------- */
+
+  .hero-actions {
+    display: flex;
+
+    justify-content: center;
+    align-items: center;
+
+    gap: 10px;
+
+    margin-top: 18px;
+
+    width: 100%;
+  }
+
+
+  /* BLUE EXPLORE BUTTON */
+
+  .hero-btn-primary {
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 7px;
+
+    min-height: 48px;
+
+    padding: 0 20px;
+
+    border-radius: 28px;
+
+    border: none;
+
+    background: #0868c9;
+
+    color: #ffffff;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    white-space: nowrap;
+
+    box-shadow:
+      0 8px 20px rgba(8, 104, 201, 0.22);
+  }
+
+
+  /* ORANGE GET A QUOTE BUTTON */
+
+  .hero-btn-secondary {
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    min-height: 48px;
+
+    padding: 0 22px;
+
+    border-radius: 28px;
+
+    border: 2px solid #f36f21;
+
+    background: #f36f21;
+
+    color: #ffffff;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    white-space: nowrap;
+
+    box-shadow:
+      0 8px 20px rgba(243, 111, 33, 0.22);
+
+    cursor: pointer;
+  }
+
+
+  /* -------------------------------
+     ARROWS
+     ------------------------------- */
+
+  .hero-arrow {
+    position: absolute;
+
+    z-index: 8;
+
+    top: 52%;
+
+    width: 46px;
+    height: 46px;
+
+    border-radius: 50%;
+
+    border: none;
+
+    background: rgba(255, 255, 255, 0.94);
+
+    color: #0864ba;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    box-shadow:
+      0 5px 18px rgba(0, 50, 100, 0.13);
+  }
+
+
+  .hero-arrow-left {
+    left: 12px;
+  }
+
+  .hero-arrow-right {
+    right: 12px;
+  }
+
+
+  /* -------------------------------
+     SLIDER INDICATORS
+     ------------------------------- */
+
+  .hero-indicators {
+    position: absolute;
+
+    z-index: 9;
+
+    bottom: 20px;
+
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 5px;
+
+    padding: 5px 8px;
+
+    border-radius: 20px;
+
+    background: rgba(35, 75, 120, 0.72);
+  }
+
+  .hero-dot {
+    width: 8px;
+    height: 8px;
+
+    padding: 0;
+
+    border: none;
+
+    border-radius: 50%;
+
+    background: #ffffff;
+
+    opacity: 0.85;
+  }
+
+  .hero-dot.active {
+    width: 23px;
+
+    border-radius: 10px;
+
+    background: #f36f21;
+
+    opacity: 1;
+  }
+}
+
+
+/* =========================================================
+   SMALL PHONES
+   ========================================================= */
+
+@media (max-width: 480px) {
+
+  .fulcrum-hero {
+    height: 570px;
+    min-height: 570px;
+  }
+
+
+  /* Move image further toward LEFT */
+  .hero-slide-img {
+    left: -15%;
+    width: 130%;
+
+    object-position: 35% center;
+  }
+
+
+  .hero-container-inner {
+    width: calc(100% - 28px);
+
+    bottom: 58px;
+  }
+
+
+  .hero-content {
+    padding: 22px 16px 20px;
+
+    border-radius: 22px;
+  }
+
+
+  .hero-eyebrow {
+    font-size: 10px;
+
+    margin-bottom: 8px;
+  }
+
+
+  .hero-title {
+    font-size: 29px;
+
+    line-height: 1.04;
+
+    letter-spacing: -0.8px;
+  }
+
+
+  .hero-description {
+    font-size: 14px;
+
+    line-height: 1.4;
+
+    margin-top: 12px;
+
+    max-width: 340px;
+  }
+
+
+  .hero-actions {
+    gap: 8px;
+
+    margin-top: 16px;
+  }
+
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    min-height: 45px;
+
+    padding: 0 16px;
+
+    font-size: 13px;
+  }
+
+
+  .hero-arrow {
+    width: 42px;
+    height: 42px;
+
+    top: 53%;
+  }
+
+
+  .hero-arrow-left {
+    left: 8px;
+  }
+
+  .hero-arrow-right {
+    right: 8px;
+  }
+
+
+  .hero-indicators {
+    bottom: 18px;
+  }
+}
+
+
+/* =========================================================
+   VERY SMALL PHONES
+   ========================================================= */
+
+@media (max-width: 380px) {
+
+  .fulcrum-hero {
+    height: 550px;
+    min-height: 550px;
+  }
+
+
+  .hero-slide-img {
+    left: -20%;
+    width: 140%;
+
+    object-position: 33% center;
+  }
+
+
+  .hero-container-inner {
+    width: calc(100% - 20px);
+
+    bottom: 55px;
+  }
+
+
+  .hero-content {
+    padding: 20px 13px 18px;
+
+    border-radius: 20px;
+  }
+
+
+  .hero-title {
+    font-size: 26px;
+  }
+
+
+  .hero-description {
+    font-size: 13px;
+  }
+
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    min-height: 43px;
+
+    padding: 0 13px;
+
+    font-size: 12px;
+  }
+
+
+  .hero-arrow {
+    width: 38px;
+    height: 38px;
+  }
+}
+/* =========================================================
+   MOBILE HERO — CLEAN PROFESSIONAL LAYOUT
+   Desktop remains untouched
+========================================================= */
+
+@media (max-width: 768px) {
+
+  /* -------------------------------------------------------
+     HERO CONTAINER
+  ------------------------------------------------------- */
+
+  .fulcrum-hero {
+    position: relative;
+    width: 100%;
+    height: 650px;
+    min-height: 650px;
+    overflow: hidden;
+    border-radius: 0;
+    isolation: isolate;
+  }
+
+
+  /* -------------------------------------------------------
+     HERO IMAGE
+     Make the image fill the whole mobile hero
+  ------------------------------------------------------- */
+
+  .hero-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .hero-slide-img {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+
+    /* Move the actual image slightly left */
+    object-position: 58% center;
+
+    transform: scale(1.08);
+
+    transition:
+      opacity 0.6s ease,
+      transform 0.8s ease;
+  }
+
+  .hero-slide.active .hero-slide-img {
+    transform: scale(1.08);
+  }
+
+
+  /* -------------------------------------------------------
+     SOFT IMAGE OVERLAY
+     Keeps text readable without hiding the image
+  ------------------------------------------------------- */
+
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(235, 243, 255, 0.05) 0%,
+        rgba(235, 243, 255, 0.02) 35%,
+        rgba(235, 243, 255, 0.28) 58%,
+        rgba(235, 243, 255, 0.82) 100%
+      );
+
+    pointer-events: none;
+  }
+
+
+  /* -------------------------------------------------------
+     CONTENT AREA
+  ------------------------------------------------------- */
+
+  .hero-container-inner {
+    position: absolute;
+    z-index: 5;
+
+    left: 18px;
+    right: 18px;
+    bottom: 58px;
+
+    width: auto;
+    max-width: none;
+
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+
+    pointer-events: none;
+  }
+
+
+  /* -------------------------------------------------------
+     SMALL WHITE CONTENT CARD
+  ------------------------------------------------------- */
+
+  .hero-content {
+    width: 100%;
+    max-width: 520px;
+
+    padding: 24px 18px 22px;
+
+    border-radius: 24px;
+
+    background: rgba(255, 255, 255, 0.91);
+
+    border: 1px solid rgba(255, 255, 255, 0.85);
+
+    box-shadow:
+      0 16px 40px rgba(16, 63, 120, 0.16);
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    text-align: center;
+
+    pointer-events: auto;
+  }
+
+
+  /* -------------------------------------------------------
+     TEXT WRAPPER
+  ------------------------------------------------------- */
+
+  .hero-animated-text {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+
+  /* -------------------------------------------------------
+     EYEBROW
+  ------------------------------------------------------- */
+
+  .hero-eyebrow {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+
+    margin-bottom: 9px;
+
+    font-size: 11px;
+    line-height: 1.25;
+    font-weight: 700;
+
+    letter-spacing: 0.2px;
+
+    text-align: center;
+  }
+
+  .eyebrow-icon {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+  }
+
+
+  /* -------------------------------------------------------
+     TITLE
+  ------------------------------------------------------- */
+
+  .hero-title {
+    margin: 0 auto;
+
+    max-width: 460px;
+
+    font-size: clamp(28px, 7.8vw, 38px);
+    line-height: 1.04;
+
+    letter-spacing: -1.1px;
+
+    text-align: center;
+  }
+
+
+  /* -------------------------------------------------------
+     DESCRIPTION
+  ------------------------------------------------------- */
+
+  .hero-description {
+    max-width: 430px;
+
+    margin: 12px auto 0;
+
+    font-size: 14px;
+    line-height: 1.45;
+
+    text-align: center;
+
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+
+    overflow: hidden;
+  }
+
+
+  /* -------------------------------------------------------
+     BUTTONS
+  ------------------------------------------------------- */
+
+  .hero-actions {
+    display: flex;
+
+    justify-content: center;
+    align-items: center;
+
+    gap: 9px;
+
+    margin-top: 17px;
+
+    width: 100%;
+  }
+
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    min-height: 48px;
+
+    padding: 0 18px;
+
+    border-radius: 999px;
+
+    font-size: 14px;
+    font-weight: 700;
+
+    white-space: nowrap;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+
+  .hero-btn-primary {
+    flex: 1;
+    max-width: 220px;
+  }
+
+
+  /* GET A QUOTE — ORANGE */
+  .hero-btn-secondary {
+    flex: 0 0 auto;
+
+    background: #f36f21 !important;
+    border: 2px solid #f36f21 !important;
+
+    color: #ffffff !important;
+
+    box-shadow:
+      0 8px 18px rgba(243, 111, 33, 0.22);
+  }
+
+
+  .hero-btn-primary:hover,
+  .hero-btn-secondary:hover {
+    transform: translateY(-2px);
+  }
+
+
+  /* -------------------------------------------------------
+     LEFT / RIGHT ARROWS
+  ------------------------------------------------------- */
+
+  .hero-arrow {
+    position: absolute;
+
+    z-index: 10;
+
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 42px;
+    height: 42px;
+
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(255, 255, 255, 0.94);
+
+    border: 1px solid rgba(255, 255, 255, 0.9);
+
+    color: #075bb5;
+
+    box-shadow:
+      0 7px 20px rgba(0, 50, 110, 0.12);
+
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+
+    padding: 0;
+  }
+
+
+  .hero-arrow-left {
+    left: 10px;
+  }
+
+
+  .hero-arrow-right {
+    right: 10px;
+  }
+
+
+  .hero-arrow svg {
+    width: 19px;
+    height: 19px;
+  }
+
+
+  /* -------------------------------------------------------
+     SLIDER INDICATORS
+  ------------------------------------------------------- */
+
+  .hero-indicators {
+    position: absolute;
+
+    z-index: 10;
+
+    left: 50%;
+    bottom: 18px;
+
+    transform: translateX(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 5px;
+
+    padding: 5px 7px;
+
+    border-radius: 999px;
+
+    background: rgba(31, 68, 110, 0.78);
+
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+
+  .hero-dot {
+    width: 8px;
+    height: 8px;
+
+    padding: 0;
+
+    border: 0;
+    border-radius: 50%;
+
+    background: rgba(255, 255, 255, 0.75);
+
+    transition:
+      width 0.25s ease,
+      background 0.25s ease;
+  }
+
+
+  .hero-dot.active {
+    width: 25px;
+
+    border-radius: 999px;
+
+    background: #f36f21;
+  }
+}
+
+
+/* =========================================================
+   SMALL PHONES
+========================================================= */
+
+@media (max-width: 480px) {
+
+  .fulcrum-hero {
+    height: 620px;
+    min-height: 620px;
+  }
+
+
+  /* Bring the image slightly LEFT */
+  .hero-slide-img {
+    object-position: 55% center;
+    transform: scale(1.1);
+  }
+
+
+  .hero-slide.active .hero-slide-img {
+    transform: scale(1.1);
+  }
+
+
+  /* Move content slightly lower */
+  .hero-container-inner {
+    left: 13px;
+    right: 13px;
+    bottom: 54px;
+  }
+
+
+  .hero-content {
+    padding: 20px 14px 19px;
+
+    border-radius: 22px;
+  }
+
+
+  .hero-eyebrow {
+    font-size: 10px;
+    margin-bottom: 8px;
+  }
+
+
+  .hero-title {
+    font-size: 28px;
+    line-height: 1.05;
+    letter-spacing: -0.8px;
+  }
+
+
+  .hero-description {
+    margin-top: 10px;
+
+    font-size: 13.5px;
+    line-height: 1.4;
+
+    -webkit-line-clamp: 3;
+  }
+
+
+  .hero-actions {
+    margin-top: 14px;
+    gap: 7px;
+  }
+
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    min-height: 46px;
+
+    padding: 0 14px;
+
+    font-size: 13px;
+  }
+
+
+  .hero-btn-primary {
+    max-width: 205px;
+  }
+
+
+  .hero-arrow {
+    width: 38px;
+    height: 38px;
+  }
+
+
+  .hero-arrow-left {
+    left: 8px;
+  }
+
+
+  .hero-arrow-right {
+    right: 8px;
+  }
+
+
+  .hero-indicators {
+    bottom: 16px;
+  }
+}
+
+
+/* =========================================================
+   VERY SMALL PHONES
+========================================================= */
+
+@media (max-width: 380px) {
+
+  .fulcrum-hero {
+    height: 590px;
+    min-height: 590px;
+  }
+
+
+  .hero-slide-img {
+    object-position: 53% center;
+    transform: scale(1.12);
+  }
+
+
+  .hero-slide.active .hero-slide-img {
+    transform: scale(1.12);
+  }
+
+
+  .hero-container-inner {
+    left: 10px;
+    right: 10px;
+    bottom: 50px;
+  }
+
+
+  .hero-content {
+    padding: 18px 11px 17px;
+    border-radius: 20px;
+  }
+
+
+  .hero-title {
+    font-size: 25px;
+  }
+
+
+  .hero-description {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    min-height: 43px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+
+  .hero-arrow {
+    width: 35px;
+    height: 35px;
+  }
+}
+/* =========================================================
+   FINAL MOBILE HERO FIX
+   DO NOT TOUCH DESKTOP
+========================================================= */
+
+@media (max-width: 768px) {
+
+  /* HERO */
+  .fulcrum-hero {
+    position: relative !important;
+    width: 100% !important;
+    height: 640px !important;
+    min-height: 640px !important;
+    max-height: 640px !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    overflow: hidden !important;
+    border-radius: 0 !important;
+  }
+
+
+  /* =====================================================
+     IMAGE — FULL MOBILE BACKGROUND
+  ===================================================== */
+
+  .hero-slide {
+    position: absolute !important;
+
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+
+    width: 100% !important;
+    height: 100% !important;
+
+    overflow: hidden !important;
+  }
+
+  .hero-slide-img {
+    position: absolute !important;
+
+    top: 0 !important;
+    left: 0 !important;
+
+    width: 100% !important;
+    height: 100% !important;
+
+    max-width: none !important;
+    max-height: none !important;
+
+    object-fit: cover !important;
+
+    /* Subject stays visible */
+    object-position: 60% center !important;
+
+    transform: scale(1.05) !important;
+  }
+
+
+  /* =====================================================
+     OVERLAY
+  ===================================================== */
+
+  .hero-overlay {
+    position: absolute !important;
+
+    inset: 0 !important;
+
+    z-index: 2 !important;
+
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(225, 237, 255, 0.02) 0%,
+        rgba(225, 237, 255, 0.02) 38%,
+        rgba(225, 237, 255, 0.20) 58%,
+        rgba(225, 237, 255, 0.92) 100%
+      ) !important;
+
+    pointer-events: none !important;
+  }
+
+
+  /* =====================================================
+     CONTENT CONTAINER
+     
+     IMPORTANT:
+     RESET ALL DESKTOP POSITIONING
+  ===================================================== */
+
+  .hero-container-inner {
+    position: absolute !important;
+
+    top: auto !important;
+    right: 14px !important;
+    bottom: 54px !important;
+    left: 14px !important;
+
+    width: auto !important;
+    max-width: none !important;
+
+    height: auto !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    transform: none !important;
+
+    display: flex !important;
+
+    align-items: flex-end !important;
+    justify-content: center !important;
+
+    z-index: 5 !important;
+
+    pointer-events: none !important;
+  }
+
+
+  /* =====================================================
+     CONTENT CARD
+  ===================================================== */
+
+  .hero-content {
+    position: relative !important;
+
+    width: 100% !important;
+    max-width: 500px !important;
+
+    min-width: 0 !important;
+
+    height: auto !important;
+
+    margin: 0 auto !important;
+    padding: 22px 16px 20px !important;
+
+    box-sizing: border-box !important;
+
+    transform: none !important;
+
+    border-radius: 24px !important;
+
+    background: rgba(255, 255, 255, 0.94) !important;
+
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+
+    box-shadow:
+      0 14px 35px rgba(0, 55, 110, 0.16) !important;
+
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+
+    text-align: center !important;
+
+    overflow: hidden !important;
+
+    pointer-events: auto !important;
+  }
+
+
+  /* =====================================================
+     TEXT
+  ===================================================== */
+
+  .hero-animated-text {
+    width: 100% !important;
+    max-width: 100% !important;
+
+    margin: 0 auto !important;
+
+    text-align: center !important;
+  }
+
+
+  .hero-eyebrow {
+    width: 100% !important;
+
+    display: flex !important;
+
+    justify-content: center !important;
+    align-items: center !important;
+
+    gap: 5px !important;
+
+    margin: 0 0 8px !important;
+
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+
+    white-space: nowrap !important;
+
+    text-align: center !important;
+  }
+
+
+  .hero-title {
+    width: 100% !important;
+
+    max-width: 100% !important;
+
+    margin: 0 auto !important;
+
+    font-size: 29px !important;
+    line-height: 1.06 !important;
+
+    letter-spacing: -0.8px !important;
+
+    text-align: center !important;
+
+    overflow-wrap: normal !important;
+  }
+
+
+  .hero-description {
+    width: 100% !important;
+
+    max-width: 100% !important;
+
+    margin: 11px auto 0 !important;
+
+    font-size: 13.5px !important;
+    line-height: 1.42 !important;
+
+    text-align: center !important;
+
+    display: -webkit-box !important;
+
+    -webkit-line-clamp: 3 !important;
+    -webkit-box-orient: vertical !important;
+
+    overflow: hidden !important;
+  }
+
+
+  /* =====================================================
+     BUTTONS
+  ===================================================== */
+
+  .hero-actions {
+    width: 100% !important;
+
+    display: flex !important;
+
+    align-items: center !important;
+    justify-content: center !important;
+
+    gap: 8px !important;
+
+    margin: 16px auto 0 !important;
+
+    padding: 0 !important;
+  }
+
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    position: relative !important;
+
+    width: auto !important;
+    max-width: none !important;
+
+    min-width: 0 !important;
+
+    min-height: 46px !important;
+
+    margin: 0 !important;
+
+    padding: 0 15px !important;
+
+    border-radius: 999px !important;
+
+    font-size: 13px !important;
+
+    white-space: nowrap !important;
+
+    flex: 0 1 auto !important;
+  }
+
+
+  .hero-btn-primary {
+    background: #096dcc !important;
+    color: #ffffff !important;
+  }
+
+
+  /* ORANGE GET A QUOTE */
+  .hero-btn-secondary {
+    background: #f36f21 !important;
+
+    border: 2px solid #f36f21 !important;
+
+    color: #ffffff !important;
+
+    box-shadow:
+      0 7px 18px rgba(243, 111, 33, 0.25) !important;
+  }
+
+
+  /* =====================================================
+     ARROWS
+  ===================================================== */
+
+  .hero-arrow {
+    position: absolute !important;
+
+    top: 55% !important;
+
+    width: 40px !important;
+    height: 40px !important;
+
+    padding: 0 !important;
+
+    margin: 0 !important;
+
+    transform: translateY(-50%) !important;
+
+    z-index: 8 !important;
+
+    display: flex !important;
+
+    align-items: center !important;
+    justify-content: center !important;
+
+    border-radius: 50% !important;
+
+    background: rgba(255, 255, 255, 0.95) !important;
+
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+
+    color: #075db6 !important;
+
+    box-shadow:
+      0 6px 18px rgba(0, 50, 110, 0.14) !important;
+  }
+
+
+  .hero-arrow-left {
+    left: 9px !important;
+    right: auto !important;
+  }
+
+
+  .hero-arrow-right {
+    right: 9px !important;
+    left: auto !important;
+  }
+
+
+  /* =====================================================
+     DOTS
+  ===================================================== */
+
+  .hero-indicators {
+    position: absolute !important;
+
+    left: 50% !important;
+    right: auto !important;
+
+    bottom: 17px !important;
+
+    transform: translateX(-50%) !important;
+
+    z-index: 10 !important;
+
+    display: flex !important;
+
+    align-items: center !important;
+    justify-content: center !important;
+
+    gap: 5px !important;
+
+    width: auto !important;
+
+    padding: 5px 7px !important;
+
+    border-radius: 999px !important;
+
+    background: rgba(36, 73, 112, 0.82) !important;
+  }
+
+
+  .hero-dot {
+    width: 8px !important;
+    height: 8px !important;
+
+    min-width: 8px !important;
+
+    padding: 0 !important;
+
+    border: 0 !important;
+
+    border-radius: 50% !important;
+
+    background: rgba(255, 255, 255, 0.8) !important;
+  }
+
+
+  .hero-dot.active {
+    width: 24px !important;
+
+    background: #f36f21 !important;
+
+    border-radius: 999px !important;
+  }
+}
+
+
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 480px) {
+
+  .fulcrum-hero {
+    height: 620px !important;
+    min-height: 620px !important;
+    max-height: 620px !important;
+  }
+
+
+  .hero-slide-img {
+    object-position: 58% center !important;
+    transform: scale(1.04) !important;
+  }
+
+
+  .hero-container-inner {
+    right: 12px !important;
+    bottom: 51px !important;
+    left: 12px !important;
+
+    transform: none !important;
+  }
+
+
+  .hero-content {
+    max-width: 100% !important;
+
+    padding: 20px 13px 18px !important;
+
+    border-radius: 22px !important;
+  }
+
+
+  .hero-eyebrow {
+    font-size: 9.5px !important;
+  }
+
+
+  .hero-title {
+    font-size: 27px !important;
+    line-height: 1.06 !important;
+  }
+
+
+  .hero-description {
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+
+    margin-top: 10px !important;
+  }
+
+
+  .hero-actions {
+    gap: 7px !important;
+    margin-top: 14px !important;
+  }
+
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    min-height: 44px !important;
+
+    padding: 0 13px !important;
+
+    font-size: 12.5px !important;
+  }
+
+
+  .hero-arrow {
+    width: 38px !important;
+    height: 38px !important;
+
+    top: 53% !important;
+  }
+
+
+  .hero-arrow-left {
+    left: 7px !important;
+  }
+
+
+  .hero-arrow-right {
+    right: 7px !important;
+  }
+}
+
+
+/* =========================================================
+   VERY SMALL PHONE
+========================================================= */
+
+@media (max-width: 380px) {
+
+  .fulcrum-hero {
+    height: 590px !important;
+    min-height: 590px !important;
+    max-height: 590px !important;
+  }
+
+
+  .hero-slide-img {
+    object-position: 57% center !important;
+  }
+
+
+  .hero-container-inner {
+    right: 9px !important;
+    bottom: 47px !important;
+    left: 9px !important;
+  }
+
+
+  .hero-content {
+    padding: 18px 10px 16px !important;
+    border-radius: 20px !important;
+  }
+
+
+  .hero-title {
+    font-size: 24px !important;
+  }
+
+
+  .hero-description {
+    font-size: 12px !important;
+  }
+
+
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    min-height: 42px !important;
+
+    padding: 0 10px !important;
+
+    font-size: 11.5px !important;
+  }
+
+
+  .hero-arrow {
+    width: 35px !important;
+    height: 35px !important;
+  }
+}

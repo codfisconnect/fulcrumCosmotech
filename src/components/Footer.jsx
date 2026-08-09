@@ -1,5 +1,6 @@
 import React from 'react';
 import { Layers, Phone, Mail, MapPin, ArrowRight } from 'lucide-react';
+import { FulcrumLogo } from './FulcrumLogo';
 
 export const Footer = ({ setActivePage, openQuoteModal }) => {
   return (
@@ -14,30 +15,12 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           
           {/* Column 1: Brand Info */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <div style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '8px',
-                background: 'linear-gradient(135deg, #0B4DA2 0%, #0F4C81 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                <Layers size={22} color="#FFFFFF" />
-              </div>
-              <div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.1 }}>
-                  fulcrum
-                </div>
-                <div style={{ fontSize: '0.6rem', fontWeight: 700, color: '#F36F21', letterSpacing: '0.15em', textTransform: 'uppercase' }}>
-                  COSMOTECH
-                </div>
-              </div>
+            <div style={{ marginBottom: '1.25rem' }} onClick={() => setActivePage('home')}>
+              <FulcrumLogo height={52} variant="dark" />
             </div>
 
             <p style={{ fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1.5rem', color: '#94A3B8' }}>
-              Fulcrum Cosmotech is a premier B2B aesthetic ecosystem connecting advanced medical technology, clinical skincare formulations, FAAAST Academy hands-on education, and turnkey clinic consulting.
+              Fulcrum Cosmotech is a premier B2B aesthetic ecosystem connecting advanced medical technology, clinical skincare formulations, and FAAAST Academy hands-on education.
             </p>
 
             <button
@@ -59,7 +42,6 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
               <li><button onClick={() => setActivePage('technology')} style={{ color: '#CBD5E1' }}>Aesthetic Technology</button></li>
               <li><button onClick={() => setActivePage('products')} style={{ color: '#CBD5E1' }}>Professional Skincare</button></li>
               <li><button onClick={() => setActivePage('academy')} style={{ color: '#CBD5E1' }}>FAAAST Academy</button></li>
-              <li><button onClick={() => setActivePage('consulting')} style={{ color: '#CBD5E1' }}>Clinic Consulting</button></li>
               <li><button onClick={() => setActivePage('about')} style={{ color: '#CBD5E1' }}>About Fulcrum</button></li>
             </ul>
           </div>

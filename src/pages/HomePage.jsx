@@ -1,9 +1,11 @@
 import React from 'react';
 import { HeroSlider } from '../components/HeroSlider';
+import { EcosystemCards } from '../components/EcosystemCards';
+import { ECommerceProductsSection } from '../components/ECommerceProductsSection';
 import { REAL_TECHNOLOGIES, REAL_PRODUCTS, REAL_ACADEMY_COURSES, REAL_TESTIMONIALS } from '../data/realData';
 import { Cpu, Sparkles, GraduationCap, Building2, ShieldCheck, ArrowRight, Star, CheckCircle, MessageSquare } from 'lucide-react';
 
-export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevice }) => {
+export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevice, openProductDetail, openSkincareDetail }) => {
   return (
     <div>
       {/* 1. Hero Slider Section */}
@@ -43,131 +45,8 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
         `}</style>
       </section>
 
-      {/* 3. Complete Ecosystem Section */}
-      <section style={{ padding: '5rem 0', backgroundColor: '#F8FAFC' }}>
-        <div className="container">
-          <div className="section-header">
-            <span className="text-eyebrow">INTEGRATED AESTHETIC ECOSYSTEM</span>
-            <h2 className="heading-lg">360° Support for Modern Aesthetic Practices</h2>
-            <p className="text-lead" style={{ marginTop: '0.5rem' }}>
-              We combine world-class medical devices, clinical formulations, expert training, and practice consulting under one roof.
-            </p>
-          </div>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: '2rem'
-          }} className="eco-grid">
-            
-            {/* Tech Card */}
-            <div className="glass-card" style={{ padding: '2.25rem', backgroundColor: '#FFFFFF' }}>
-              <div style={{
-                width: '52px',
-                height: '52px',
-                borderRadius: '14px',
-                backgroundColor: '#EBF3FF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '1.25rem'
-              }}>
-                <Cpu size={28} color="#0B4DA2" />
-              </div>
-              <h3 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#0B4DA2', marginBottom: '0.5rem' }}>
-                Advanced Aesthetic Technology
-              </h3>
-              <p style={{ color: '#64748B', fontSize: '0.95rem', marginBottom: '1.25rem', lineHeight: 1.6 }}>
-                High-performance 808nm Diode Lasers, Fractional CO2, 7D HIFU, RF Microneedling, and Picosecond platforms engineered with precision cooling and safety certification.
-              </p>
-              <button onClick={() => setActivePage('technology')} className="btn btn-outline-blue btn-pill" style={{ fontSize: '0.875rem' }}>
-                Explore Technology Catalogue <ArrowRight size={16} />
-              </button>
-            </div>
-
-            {/* Products Card */}
-            <div className="glass-card" style={{ padding: '2.25rem', backgroundColor: '#FFFFFF' }}>
-              <div style={{
-                width: '52px',
-                height: '52px',
-                borderRadius: '14px',
-                backgroundColor: '#FFF4EC',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '1.25rem'
-              }}>
-                <Sparkles size={28} color="#F36F21" />
-              </div>
-              <h3 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#0B4DA2', marginBottom: '0.5rem' }}>
-                Premium Skincare Products
-              </h3>
-              <p style={{ color: '#64748B', fontSize: '0.95rem', marginBottom: '1.25rem', lineHeight: 1.6 }}>
-                Clinical-grade serums and creams enriched with Hyaluronic Acid, Vitamin C 20%, Peptides, and Niacinamide formulated specifically for post-laser recovery and skin rejuvenation.
-              </p>
-              <button onClick={() => setActivePage('products')} className="btn btn-outline-orange btn-pill" style={{ fontSize: '0.875rem' }}>
-                Browse Skincare Line <ArrowRight size={16} />
-              </button>
-            </div>
-
-            {/* Academy Card */}
-            <div className="glass-card" style={{ padding: '2.25rem', backgroundColor: '#FFFFFF' }}>
-              <div style={{
-                width: '52px',
-                height: '52px',
-                borderRadius: '14px',
-                backgroundColor: '#EBF3FF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '1.25rem'
-              }}>
-                <GraduationCap size={28} color="#0B4DA2" />
-              </div>
-              <h3 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#0B4DA2', marginBottom: '0.5rem' }}>
-                FAAAST Academy Training
-              </h3>
-              <p style={{ color: '#64748B', fontSize: '0.95rem', marginBottom: '1.25rem', lineHeight: 1.6 }}>
-                Certified hands-on workshops, live patient demonstrations, and masterclasses in medical cosmetology, laser safety, and injectable procedures.
-              </p>
-              <button onClick={() => setActivePage('academy')} className="btn btn-outline-blue btn-pill" style={{ fontSize: '0.875rem' }}>
-                View Academy Courses <ArrowRight size={16} />
-              </button>
-            </div>
-
-            {/* Consulting Card */}
-            <div className="glass-card" style={{ padding: '2.25rem', backgroundColor: '#FFFFFF' }}>
-              <div style={{
-                width: '52px',
-                height: '52px',
-                borderRadius: '14px',
-                backgroundColor: '#FFF4EC',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '1.25rem'
-              }}>
-                <Building2 size={28} color="#F36F21" />
-              </div>
-              <h3 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#0B4DA2', marginBottom: '0.5rem' }}>
-                Clinic Consulting & Support
-              </h3>
-              <p style={{ color: '#64748B', fontSize: '0.95rem', marginBottom: '1.25rem', lineHeight: 1.6 }}>
-                Turnkey clinic setup guidance, floorplan design, equipment ROI analysis, staff training, and clinical protocol SOP development.
-              </p>
-              <button onClick={() => setActivePage('consulting')} className="btn btn-outline-orange btn-pill" style={{ fontSize: '0.875rem' }}>
-                Explore Turnkey Consulting <ArrowRight size={16} />
-              </button>
-            </div>
-
-          </div>
-        </div>
-        <style>{`
-          @media (max-width: 768px) {
-            .eco-grid { grid-template-columns: 1fr !important; }
-          }
-        `}</style>
-      </section>
+      {/* 3. Complete Image-Led 2x2 Ecosystem Section */}
+      <EcosystemCards setActivePage={setActivePage} />
 
       {/* 4. Featured Technology Showcase */}
       <section style={{ padding: '5rem 0' }}>
@@ -187,16 +66,21 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
           }} className="tech-cards-grid">
             {REAL_TECHNOLOGIES.slice(0, 3).map((tech) => (
               <div key={tech.id} className="glass-card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <div style={{
-                  position: 'relative',
-                  height: '220px',
-                  background: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '1rem',
-                  borderBottom: '1px solid #E2E8F0'
-                }}>
+                <div
+                  onClick={() => openProductDetail && openProductDetail(tech.slug || tech.id)}
+                  style={{
+                    position: 'relative',
+                    height: '220px',
+                    background: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '1rem',
+                    borderBottom: '1px solid #E2E8F0',
+                    cursor: 'pointer'
+                  }}
+                  title={`View details for ${tech.name}`}
+                >
                   <img
                     src={tech.imageUrl}
                     alt={tech.name}
@@ -216,7 +100,10 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
                   <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#F36F21', textTransform: 'uppercase', marginBottom: '0.25rem' }}>
                     {tech.category}
                   </div>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0B4DA2', marginBottom: '0.5rem' }}>
+                  <h3
+                    onClick={() => openProductDetail && openProductDetail(tech.slug || tech.id)}
+                    style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0B4DA2', marginBottom: '0.5rem', cursor: 'pointer' }}
+                  >
                     {tech.name}
                   </h3>
                   <p style={{ fontSize: '0.875rem', color: '#64748B', lineHeight: 1.5, marginBottom: '1.25rem' }}>
@@ -246,17 +133,88 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
             </button>
           </div>
         </div>
-        <style>{`
-          @media (max-width: 992px) {
-            .tech-cards-grid { grid-template-columns: repeat(2, 1fr) !important; }
-          }
-          @media (max-width: 600px) {
-            .tech-cards-grid { grid-template-columns: 1fr !important; }
-          }
-        `}</style>
+      <style>{`
+  @media (max-width: 992px) {
+    .tech-cards-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 0.65rem !important;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .tech-cards-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 0.45rem !important;
+    }
+
+    .tech-cards-grid .glass-card {
+      min-width: 0 !important;
+      border-radius: 10px !important;
+    }
+
+    .tech-cards-grid .glass-card > div:first-child {
+      height: 105px !important;
+      padding: 0.35rem !important;
+    }
+
+    .tech-cards-grid .glass-card > div:first-child img {
+      max-height: 80px !important;
+    }
+
+    .tech-cards-grid .badge-pro {
+      top: 0.3rem !important;
+      left: 0.3rem !important;
+      font-size: 0.42rem !important;
+      padding: 0.2rem 0.3rem !important;
+    }
+
+    .tech-cards-grid .badge-pro svg {
+      width: 8px !important;
+      height: 8px !important;
+    }
+
+    .tech-cards-grid .glass-card > div:nth-child(2) {
+      padding: 0.55rem !important;
+    }
+
+    .tech-cards-grid .glass-card > div:nth-child(2) > div:first-child {
+      font-size: 0.42rem !important;
+      margin-bottom: 0.2rem !important;
+    }
+
+    .tech-cards-grid h3 {
+      font-size: 0.58rem !important;
+      line-height: 1.15 !important;
+      margin-bottom: 0.25rem !important;
+    }
+
+    /* Hide description on mobile */
+    .tech-cards-grid p {
+      display: none !important;
+    }
+
+    .tech-cards-grid .glass-card > div:nth-child(2) > div:last-child {
+      padding-top: 0.4rem !important;
+      margin-top: 0.35rem !important;
+    }
+
+    .tech-cards-grid .glass-card > div:nth-child(2) > div:last-child > div {
+      font-size: 0.42rem !important;
+    }
+
+    .tech-cards-grid .glass-card button {
+      padding: 0.25rem 0.4rem !important;
+      font-size: 0.42rem !important;
+      border-radius: 20px !important;
+    }
+  }
+`}</style>
       </section>
 
-      {/* 5. Testimonials Section */}
+      {/* 5. NEW E-COMMERCE PRODUCTS SECTION */}
+      <ECommerceProductsSection setActivePage={setActivePage} openSkincareDetail={openSkincareDetail} />
+
+      {/* 6. Testimonials Section */}
       <section style={{ padding: '5rem 0', backgroundColor: '#F0F6FF' }}>
         <div className="container">
           <div className="section-header">

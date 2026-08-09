@@ -1,0 +1,890 @@
+import React, { useState } from 'react';
+import {
+  ShieldCheck, Package, ShoppingBag, Users, Plus, Edit2, Trash2, 
+  CheckCircle2, Clock, Truck, TrendingUp, AlertTriangle, FileText, 
+  Sparkles, Search, Filter, LogOut, ChevronRight, Eye, RefreshCw, 
+  Cpu, GraduationCap, Image, Settings, Globe, PlusCircle, Check, X, Menu
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useData } from '../context/DataContext';
+import './AdminDashboard.css';
+
+export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
+  const { user, signOut } = useAuth();
+  const { 
+    products, technologies, heroSlides, orders, quotes, customers,
+    addProduct, updateProduct, deleteProduct, updateHeroSlide, 
+    updateQuoteStatus, updateOrderStatus, updateCustomerStatus
+  } = useData();
+
+  const [activeTab, setActiveTab] = useState('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
+
+  // Search & Filter State
+  const [productSearch, setProductSearch] = useState('');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
+
+  // Editing Product states
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+
+  // New product form state
+  const [newProdData, setNewProdData] = useState({
+    name: '',
+    category: 'FACIAL SERUM',
+    price: 1500,
+    size: '60 ml',
+    description: '',
+    inStock: true,
+    imageUrl: '/images/products/caffeine-hero.jpg',
+    packagingUrl: '/images/products/caffeine-pack.jpg',
+    ingredientsUrl: '/images/products/caffeine-ing.jpg'
+  });
+
+  // Editing Hero Slide state
+  const [editingSlideId, setEditingSlideId] = useState(null);
+  const [editSlideData, setEditSlideData] = useState({
+    eyebrow: '',
+    title: '',
+    description: '',
+    primaryBtn: '',
+    secondaryBtn: ''
+  });
+
+  // Image replacement state per product
+  const [imgManageProdId, setImgManageProdId] = useState(null);
+  const [manageImages, setManageImages] = useState({
+    imageUrl: '',
+    packagingUrl: '',
+    ingredientsUrl: ''
+  });
+
+  const showNotification = (msg) => {
+    setSuccessMsg(msg);
+    setTimeout(() => setSuccessMsg(''), 3000);
+  };
+
+  // Add Product Submit
+  const handleAddProduct = (e) => {
+    e.preventDefault();
+    const newId = 'prod-' + Date.now();
+    const slug = newProdData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    addProduct({
+      id: newId,
+      slug,
+      formattedPrice: `₹ ${Number(newProdData.price).toLocaleString('en-IN')}`,
+      ...newProdData
+    });
+    setShowAddModal(false);
+    setNewProdData({
+      name: '',
+      category: 'FACIAL SERUM',
+      price: 1500,
+     size: '60 ml',
+      description: '',
+      inStock: true,
+      imageUrl: '/images/products/caffeine-hero.jpg',
+      packagingUrl: '/images/products/caffeine-pack.jpg',
+      ingredientsUrl: '/images/products/caffeine-ing.jpg'
+    });
+    showNotification('New skincare product added to catalogue successfully!');
+  };
+
+  // Edit Product Save
+  const handleSaveProductEdit = (e) => {
+    e.preventDefault();
+    updateProduct({
+      ...editingProduct,
+      formattedPrice: `₹ ${Number(editingProduct.price).toLocaleString('en-IN')}`
+    });
+    setEditingProduct(null);
+    showNotification('Product details updated successfully!');
+  };
+
+  // Edit Slide Save
+  const handleSaveSlideEdit = (id) => {
+    updateHeroSlide({
+      id,
+      ...editSlideData
+    });
+    setEditingSlideId(null);
+    showNotification('Homepage hero slide content updated!');
+  };
+
+  // Save Product Images
+  const handleSaveProductImages = (e) => {
+    e.preventDefault();
+    const prod = products.find(p => p.id === imgManageProdId);
+    if (prod) {
+      updateProduct({
+        ...prod,
+        ...manageImages
+      });
+      setImgManageProdId(null);
+      showNotification('Product gallery images updated successfully!');
+    }
+  };
+
+  // Total metrics calculations
+  const totalRevenue = orders.reduce((sum, ord) => sum + ord.total, 0);
+  const lowStockCount = products.filter(p => !p.inStock || p.stock < 5).length;
+
+  return (
+    <div className="admin-dashboard-wrapper">
+      {/* Top Admin Navigation Header */}
+      <header className="admin-header">
+        <div className="container admin-header-inner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <button className="admin-menu-toggle" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+              {mobileMenuOpen ? <X size={24} color="#FFFFFF" /> : <Menu size={24} color="#FFFFFF" />}
+            </button>
+            <div className="admin-logo-box">
+              <ShieldCheck size={24} color="#F36F21" />
+              <h3>FULCRUM EXECUTIVE COMMAND CENTER</h3>
+            </div>
+          </div>
+          <button onClick={() => { signOut(); setActivePage('home'); }} className="btn btn-outline-white btn-pill" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.825rem' }}>
+            <LogOut size={14} /> Exit Admin View
+          </button>
+        </div>
+      </header>
+
+      {/* Dynamic Alert Banner */}
+      {successMsg && (
+        <div className="admin-notification-toast">
+          <CheckCircle2 size={18} /> {successMsg}
+        </div>
+      )}
+
+      <div className="container" style={{ marginTop: '2rem' }}>
+        <div className="admin-dashboard-layout">
+          
+          {/* LEFT SIDEBAR NAVIGATION */}
+          <aside className={`admin-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
+            <div className="admin-profile-box">
+              <div className="admin-avatar-circle">
+                <ShieldCheck size={26} color="#F36F21" />
+              </div>
+              <div className="admin-avatar-text">
+                <h4>System Administrator</h4>
+                <span className="admin-role-tag">FULL ACCESS</span>
+              </div>
+            </div>
+
+            <nav className="admin-sidebar-menu">
+              <button
+                className={`admin-nav-btn ${activeTab === 'overview' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('overview'); setMobileMenuOpen(false); }}
+              >
+                <TrendingUp size={18} /> Overview & Analytics
+              </button>
+
+              <button
+                className={`admin-nav-btn ${activeTab === 'products' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('products'); setMobileMenuOpen(false); }}
+              >
+                <Package size={18} /> Skincare Catalogue ({products.length})
+              </button>
+
+              <button
+                className={`admin-nav-btn ${activeTab === 'orders' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('orders'); setMobileMenuOpen(false); }}
+              >
+                <ShoppingBag size={18} /> Orders Management ({orders.length})
+              </button>
+
+              <button
+                className={`admin-nav-btn ${activeTab === 'customers' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('customers'); setMobileMenuOpen(false); }}
+              >
+                <Users size={18} /> Customer Accounts ({customers.length})
+              </button>
+
+              <button
+                className={`admin-nav-btn ${activeTab === 'quotes' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('quotes'); setMobileMenuOpen(false); }}
+              >
+                <FileText size={18} /> B2B Quote Leads ({quotes.length})
+              </button>
+
+              <button
+                className={`admin-nav-btn ${activeTab === 'tech' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('tech'); setMobileMenuOpen(false); }}
+              >
+                <Cpu size={18} /> Medical Devices ({technologies.length})
+              </button>
+
+              <button
+                className={`admin-nav-btn ${activeTab === 'hero-content' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('hero-content'); setMobileMenuOpen(false); }}
+              >
+                <Globe size={18} /> Website Hero CMS
+              </button>
+
+              <button
+                className={`admin-nav-btn ${activeTab === 'academy' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('academy'); setMobileMenuOpen(false); }}
+              >
+                <GraduationCap size={18} /> FAAASt Academy
+              </button>
+
+              <div className="admin-sidebar-divider" />
+
+              <button
+                className="admin-nav-btn logout-btn"
+                onClick={() => {
+                  signOut();
+                  setActivePage('home');
+                }}
+              >
+                <LogOut size={18} /> Admin Sign Out
+              </button>
+            </nav>
+          </aside>
+
+          {/* MAIN WORKSPACE PANEL */}
+          <main className="admin-dashboard-content">
+            
+            {/* TAB 1: OVERVIEW & ANALYTICS */}
+            {activeTab === 'overview' && (
+              <div className="tab-pane">
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0B4DA2', margin: 0 }}>Admin Dashboard Overview</h2>
+                  <p style={{ color: '#64748B', fontSize: '0.9rem', marginTop: '0.2rem' }}>Manage your Fulcrum Cosmotech platform, products, customers and website content.</p>
+                </div>
+
+                {/* Analytical Card Grid */}
+                <div className="admin-kpi-grid">
+                  <div className="admin-kpi-card">
+                    <span className="kpi-label">TOTAL REVENUE</span>
+                    <span className="kpi-value">₹ {totalRevenue.toLocaleString('en-IN')}</span>
+                    <span className="kpi-subtext green">↑ 12% Month-over-Month</span>
+                  </div>
+
+                  <div className="admin-kpi-card">
+                    <span className="kpi-label">SKINCARE CATALOGUE</span>
+                    <span className="kpi-value">{products.length} Products</span>
+                    <span className="kpi-subtext blue">{products.filter(p => p.inStock).length} Active Online</span>
+                  </div>
+
+                  <div className="admin-kpi-card">
+                    <span className="kpi-label">TOTAL CLINIC ORDERS</span>
+                    <span className="kpi-value">{orders.length} Placed</span>
+                    <span className="kpi-subtext orange">{orders.filter(o => o.status === 'Processing').length} Pending Dispatch</span>
+                  </div>
+
+                  <div className="admin-kpi-card">
+                    <span className="kpi-label">REGISTERED PRACTITIONERS</span>
+                    <span className="kpi-value">{customers.length} Clinics</span>
+                    <span className="kpi-subtext green">100% Verified Professionals</span>
+                  </div>
+                </div>
+
+                {/* Revenue Analytical SVG Bar Chart */}
+                <div className="admin-section-card" style={{ marginTop: '1.5rem' }}>
+                  <h3>Weekly Revenue Analytics</h3>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '180px', padding: '1rem 2rem', backgroundColor: '#F8FAFC', borderRadius: '12px', marginTop: '1rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '40px' }}>
+                      <div style={{ height: '70px', width: '20px', backgroundColor: '#0B4DA2', borderRadius: '4px 4px 0 0' }}></div>
+                      <span style={{ fontSize: '0.75rem', marginTop: '0.5rem', color: '#64748B', fontWeight: 700 }}>Wk 1</span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '40px' }}>
+                      <div style={{ height: '110px', width: '20px', backgroundColor: '#F36F21', borderRadius: '4px 4px 0 0' }}></div>
+                      <span style={{ fontSize: '0.75rem', marginTop: '0.5rem', color: '#64748B', fontWeight: 700 }}>Wk 2</span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '40px' }}>
+                      <div style={{ height: '140px', width: '20px', backgroundColor: '#0B4DA2', borderRadius: '4px 4px 0 0' }}></div>
+                      <span style={{ fontSize: '0.75rem', marginTop: '0.5rem', color: '#64748B', fontWeight: 700 }}>Wk 3</span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '40px' }}>
+                      <div style={{ height: '90px', width: '20px', backgroundColor: '#0B4DA2', borderRadius: '4px 4px 0 0' }}></div>
+                      <span style={{ fontSize: '0.75rem', marginTop: '0.5rem', color: '#64748B', fontWeight: 700 }}>Wk 4</span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '40px' }}>
+                      <div style={{ height: '160px', width: '20px', backgroundColor: '#F36F21', borderRadius: '4px 4px 0 0' }}></div>
+                      <span style={{ fontSize: '0.75rem', marginTop: '0.5rem', color: '#64748B', fontWeight: 700 }}>Current</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: SKINCARE CATALOGUE MANAGEMENT */}
+            {activeTab === 'products' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <div className="card-header-row" style={{ flexWrap: 'wrap', gap: '1rem' }}>
+                    <div>
+                      <h3>Skincare Catalogue Management</h3>
+                      <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Add, edit details, adjust B2B prices, and configure galleries.</p>
+                    </div>
+                    <button onClick={() => setShowAddModal(true)} className="btn btn-orange btn-pill" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <PlusCircle size={16} /> Add Skincare Product
+                    </button>
+                  </div>
+
+                  {/* Search bar */}
+                  <div style={{ position: 'relative', marginTop: '1.25rem', marginBottom: '1.25rem' }}>
+                    <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                    <input
+                      type="text"
+                      placeholder="Search skincare items by name or category..."
+                      value={productSearch}
+                      onChange={(e) => setProductSearch(e.target.value)}
+                      style={{ width: '100%', padding: '0.7rem 1rem 0.7rem 2.5rem', border: '1px solid #CBD5E1', borderRadius: '10px', fontSize: '0.9rem' }}
+                    />
+                  </div>
+
+                  <div className="table-responsive">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Thumbnail</th>
+                          <th>Product Name</th>
+                          <th>Category</th>
+                          <th>B2B Price</th>
+                          <th>Size</th>
+                          <th>Stock Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {products
+                          .filter(p => p.name.toLowerCase().includes(productSearch.toLowerCase()))
+                          .map((prod) => (
+                            <tr key={prod.id}>
+                              <td>
+                                <img src={prod.imageUrl} alt={prod.name} style={{ width: '42px', height: '42px', objectFit: 'contain', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px' }} />
+                              </td>
+                              <td className="font-bold text-blue">{prod.name}</td>
+                              <td><span className="cat-badge">{prod.category}</span></td>
+                              <td className="font-bold">₹ {prod.price ? prod.price.toLocaleString('en-IN') : '1,500'}</td>
+                              <td>{prod.size}</td>
+                              <td>
+                                <button
+                                  onClick={() => updateProduct({ ...prod, inStock: !prod.inStock })}
+                                  className={`stock-toggler-btn ${prod.inStock ? 'in-stock' : 'out-stock'}`}
+                                >
+                                  {prod.inStock ? 'In Stock' : 'Out of Stock'}
+                                </button>
+                              </td>
+                              <td>
+                                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                  <button onClick={() => setEditingProduct(prod)} className="admin-action-icon-btn edit" title="Edit details">
+                                    <Edit2 size={14} />
+                                  </button>
+                                  <button 
+                                    onClick={() => {
+                                      setImgManageProdId(prod.id);
+                                      setManageImages({
+                                        imageUrl: prod.imageUrl || '',
+                                        packagingUrl: prod.packagingUrl || '',
+                                        ingredientsUrl: prod.ingredientsUrl || ''
+                                      });
+                                    }} 
+                                    className="admin-action-icon-btn img" 
+                                    title="Manage gallery"
+                                  >
+                                    <Image size={14} />
+                                  </button>
+                                  <button onClick={() => { if (window.confirm('Delete this product?')) deleteProduct(prod.id); }} className="admin-action-icon-btn delete" title="Delete product">
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: ORDERS MANAGEMENT */}
+            {activeTab === 'orders' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Clinic Orders Management</h3>
+                  
+                  <div style={{ position: 'relative', marginTop: '1rem', marginBottom: '1.25rem' }}>
+                    <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                    <input
+                      type="text"
+                      placeholder="Search orders by customer name or Order ID..."
+                      value={orderSearch}
+                      onChange={(e) => setOrderSearch(e.target.value)}
+                      style={{ width: '100%', padding: '0.7rem 1rem 0.7rem 2.5rem', border: '1px solid #CBD5E1', borderRadius: '10px', fontSize: '0.9rem' }}
+                    />
+                  </div>
+
+                  <div className="table-responsive">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Order ID</th>
+                          <th>Customer Clinic</th>
+                          <th>Order Date</th>
+                          <th>Total Paid</th>
+                          <th>Status</th>
+                          <th>Modify Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {orders
+                          .filter(o => o.customer.toLowerCase().includes(orderSearch.toLowerCase()) || o.id.toLowerCase().includes(orderSearch.toLowerCase()))
+                          .map((ord) => (
+                            <tr key={ord.id}>
+                              <td className="font-bold text-blue">{ord.id}</td>
+                              <td>
+                                <div><strong>{ord.customer}</strong></div>
+                                <span style={{ fontSize: '0.75rem', color: '#64748B' }}>{ord.email}</span>
+                              </td>
+                              <td>{ord.date}</td>
+                              <td className="font-bold">₹ {ord.total.toLocaleString('en-IN')}</td>
+                              <td>
+                                <span className={`status-pill ${ord.status.toLowerCase()}`}>
+                                  {ord.status}
+                                </span>
+                              </td>
+                              <td>
+                                <select
+                                  value={ord.status}
+                                  onChange={(e) => {
+                                    updateOrderStatus(ord.id, e.target.value);
+                                    showNotification(`Order status updated to ${e.target.value}`);
+                                  }}
+                                  style={{ padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.825rem' }}
+                                >
+                                  <option value="Pending">Pending</option>
+                                  <option value="Confirmed">Confirmed</option>
+                                  <option value="Processing">Processing</option>
+                                  <option value="Shipped">Shipped</option>
+                                  <option value="Delivered">Delivered</option>
+                                  <option value="Cancelled">Cancelled</option>
+                                </select>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: CUSTOMER ACCOUNTS */}
+            {activeTab === 'customers' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Clinic B2B Accounts</h3>
+                  
+                  <div style={{ position: 'relative', marginTop: '1rem', marginBottom: '1.25rem' }}>
+                    <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                    <input
+                      type="text"
+                      placeholder="Search accounts by practitioner name or clinic..."
+                      value={customerSearch}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
+                      style={{ width: '100%', padding: '0.7rem 1rem 0.7rem 2.5rem', border: '1px solid #CBD5E1', borderRadius: '10px', fontSize: '0.9rem' }}
+                    />
+                  </div>
+
+                  <div className="table-responsive">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Practitioner</th>
+                          <th>Clinic name</th>
+                          <th>Contact Phone</th>
+                          <th>Verification Date</th>
+                          <th>Status</th>
+                          <th>Verification Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {customers
+                          .filter(c => c.name.toLowerCase().includes(customerSearch.toLowerCase()) || c.clinicName.toLowerCase().includes(customerSearch.toLowerCase()))
+                          .map((cust) => (
+                            <tr key={cust.id}>
+                              <td className="font-bold text-blue">
+                                {cust.name}
+                                <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 'normal' }}>{cust.email}</div>
+                              </td>
+                              <td>{cust.clinicName}</td>
+                              <td>{cust.phone}</td>
+                              <td>{cust.joined}</td>
+                              <td>
+                                <span className={`status-pill ${cust.status.toLowerCase() === 'active' ? 'delivered' : 'cancelled'}`}>
+                                  {cust.status}
+                                </span>
+                              </td>
+                              <td>
+                                <button
+                                  onClick={() => {
+                                    const nextStat = cust.status === 'Active' ? 'Suspended' : 'Active';
+                                    updateCustomerStatus(cust.id, nextStat);
+                                    showNotification(`Verification status modified for ${cust.name}`);
+                                  }}
+                                  className={`stock-toggler-btn ${cust.status === 'Active' ? 'in-stock' : 'out-stock'}`}
+                                >
+                                  {cust.status === 'Active' ? 'Deactivate Account' : 'Activate Account'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: B2B DEVICE LEADS */}
+            {activeTab === 'quotes' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Aesthetic Medical Device Quote Leads</h3>
+                  <div className="table-responsive">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Dr. Client</th>
+                          <th>Contact Details</th>
+                          <th>Requested Device</th>
+                          <th>Clinic Details</th>
+                          <th>Inquiry Date</th>
+                          <th>Action Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {quotes.map((q) => (
+                          <tr key={q.id}>
+                            <td className="font-bold text-blue">{q.name}</td>
+                            <td>
+                              <div>Email: {q.email}</div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Phone: {q.phone}</div>
+                            </td>
+                            <td><strong style={{ color: '#F36F21' }}>{q.requestedDevice}</strong></td>
+                            <td>{q.clinic}</td>
+                            <td>{q.date}</td>
+                            <td>
+                              <select
+                                value={q.status}
+                                onChange={(e) => {
+                                  updateQuoteStatus(q.id, e.target.value);
+                                  showNotification(`Lead verification status changed to ${e.target.value}`);
+                                }}
+                                style={{ padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.825rem' }}
+                              >
+                                <option value="New">New Lead</option>
+                                <option value="Contacted">Contacted</option>
+                                <option value="Demo Scheduled">Demo Scheduled</option>
+                                <option value="Proposal Sent">Proposal Sent</option>
+                                <option value="Closed Won">Closed Won</option>
+                                <option value="Archived">Archived</option>
+                              </select>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 6: MEDICAL DEVICES LIST */}
+            {activeTab === 'tech' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Aesthetic Medical Devices Inventory</h3>
+                  <div className="table-responsive">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Device Thumbnail</th>
+                          <th>Device Model Name</th>
+                          <th>Aesthetic Category</th>
+                          <th>Specification Highlight</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {technologies.map((t) => (
+                          <tr key={t.id}>
+                            <td>
+                              <img src={t.imageUrl} alt={t.name} style={{ width: '50px', height: '50px', objectFit: 'contain', backgroundColor: '#F8FAFC', borderRadius: '8px' }} />
+                            </td>
+                            <td className="font-bold text-blue">{t.name}</td>
+                            <td><span className="cat-badge" style={{ backgroundColor: '#FFF4EC', color: '#F36F21' }}>{t.category}</span></td>
+                            <td>{t.tagline}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 7: WEBSITE HERO CMS */}
+            {activeTab === 'hero-content' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Homepage Hero CMS Panel</h3>
+                  <p style={{ fontSize: '0.85rem', color: '#64748B', marginBottom: '1.5rem' }}>
+                    Edit the texts, eyebrows, headings, and buttons of your homepage hero sliders. Any changes will immediately reflect on the user-facing slider.
+                  </p>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                    {heroSlides.map((slide) => (
+                      <div key={slide.id} style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.25rem', backgroundColor: '#F8FAFC' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                          <strong style={{ color: '#0B4DA2', fontSize: '1rem' }}>
+                            Slide: {slide.id.toUpperCase()}
+                          </strong>
+                          {editingSlideId === slide.id ? (
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                              <button onClick={() => handleSaveSlideEdit(slide.id)} className="btn btn-primary" style={{ padding: '0.35rem 0.85rem', fontSize: '0.75rem' }}>
+                                Save
+                              </button>
+                              <button onClick={() => setEditingSlideId(null)} className="btn btn-outline-blue" style={{ padding: '0.35rem 0.85rem', fontSize: '0.75rem', backgroundColor: '#FFFFFF' }}>
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button 
+                              onClick={() => {
+                                setEditingSlideId(slide.id);
+                                setEditSlideData({
+                                  eyebrow: slide.eyebrow,
+                                  title: slide.title,
+                                  description: slide.description,
+                                  primaryBtn: slide.primaryBtn,
+                                  secondaryBtn: slide.secondaryBtn
+                                });
+                              }} 
+                              className="btn btn-outline-blue" 
+                              style={{ padding: '0.35rem 0.85rem', fontSize: '0.75rem', backgroundColor: '#FFFFFF' }}
+                            >
+                              Edit Slide
+                            </button>
+                          )}
+                        </div>
+
+                        {editingSlideId === slide.id ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                            <div className="form-group">
+                              <label>Eyebrow Text</label>
+                              <input type="text" value={editSlideData.eyebrow} onChange={(e) => setEditSlideData({ ...editSlideData, eyebrow: e.target.value })} />
+                            </div>
+                            <div className="form-group">
+                              <label>Heading Title</label>
+                              <input type="text" value={editSlideData.title} onChange={(e) => setEditSlideData({ ...editSlideData, title: e.target.value })} />
+                            </div>
+                            <div className="form-group">
+                              <label>Description Paragraph</label>
+                              <textarea rows={2} value={editSlideData.description} onChange={(e) => setEditSlideData({ ...editSlideData, description: e.target.value })} />
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                              <div className="form-group">
+                                <label>Primary Button Text</label>
+                                <input type="text" value={editSlideData.primaryBtn} onChange={(e) => setEditSlideData({ ...editSlideData, primaryBtn: e.target.value })} />
+                              </div>
+                              <div className="form-group">
+                                <label>Secondary Button Text</label>
+                                <input type="text" value={editSlideData.secondaryBtn} onChange={(e) => setEditSlideData({ ...editSlideData, secondaryBtn: e.target.value })} />
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: '0.875rem' }}>
+                            <div style={{ marginBottom: '0.4rem' }}><strong>Eyebrow:</strong> {slide.eyebrow}</div>
+                            <div style={{ marginBottom: '0.4rem' }}><strong>Heading:</strong> {slide.title}</div>
+                            <div style={{ marginBottom: '0.4rem' }}><strong>Description:</strong> {slide.description}</div>
+                            <div><strong>Buttons:</strong> "{slide.primaryBtn}" & "{slide.secondaryBtn}"</div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 8: FAAAST ACADEMY MANAGEMENT */}
+            {activeTab === 'academy' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>FAAASt Academy Training Schedules</h3>
+                  <p style={{ fontSize: '0.85rem', color: '#64748B' }}>
+                    Publish new clinical laser certification batches, review enrollment counts, and publish course syllabi.
+                  </p>
+                  <div style={{ padding: '2rem 1rem', textAlign: 'center', backgroundColor: '#F8FAFC', borderRadius: '12px', marginTop: '1rem', border: '1px dashed #CBD5E1' }}>
+                    <GraduationCap size={40} color="#0B4DA2" style={{ marginBottom: '0.5rem' }} />
+                    <h4>FAAASt Academy Registration System Online</h4>
+                    <p style={{ fontSize: '0.85rem', color: '#64748B', maxWidth: '400px', margin: '0.5rem auto' }}>Training schedules are synchronized with the dermatological council certification dashboard.</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          </main>
+
+        </div>
+      </div>
+
+      {/* MODAL 1: ADD PRODUCT MODAL */}
+      {showAddModal && (
+        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Add Skincare Product</h3>
+              <button onClick={() => setShowAddModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+            </div>
+
+            <form onSubmit={handleAddProduct} className="user-form-grid">
+              <div className="form-group full-width">
+                <label>Product Model Name *</label>
+                <input type="text" required value={newProdData.name} onChange={(e) => setNewProdData({ ...newProdData, name: e.target.value })} placeholder="e.g. Fulcrum Radiance Skin Gel" />
+              </div>
+
+              <div className="form-group">
+                <label>Category *</label>
+                <select value={newProdData.category} onChange={(e) => setNewProdData({ ...newProdData, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  <option value="FACIAL SERUM">FACIAL SERUM</option>
+                  <option value="BRIGHTENING SERUM">BRIGHTENING SERUM</option>
+                  <option value="RENEWAL CREAM">RENEWAL CREAM</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>B2B Price (INR) *</label>
+                <input type="number" required value={newProdData.price} onChange={(e) => setNewProdData({ ...newProdData, price: e.target.value })} />
+              </div>
+
+              <div className="form-group">
+                <label>Size / Capacity *</label>
+                <input type="text" required value={newProdData.size} onChange={(e) => setNewProdData({ ...newProdData, size: e.target.value })} placeholder="e.g. 50ml / 1.69 fl. oz" />
+              </div>
+
+              <div className="form-group">
+                <label>Stock Status</label>
+                <select value={newProdData.inStock ? 'true' : 'false'} onChange={(e) => setNewProdData({ ...newProdData, inStock: e.target.value === 'true' })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  <option value="true">In Stock</option>
+                  <option value="false">Out of Stock</option>
+                </select>
+              </div>
+
+              <div className="form-group full-width">
+                <label>Product Description *</label>
+                <textarea rows={3} required value={newProdData.description} onChange={(e) => setNewProdData({ ...newProdData, description: e.target.value })} placeholder="Detail key clinical benefits, pH value, and dermatologist studies..." />
+              </div>
+
+              <div className="full-width" style={{ marginTop: '0.5rem' }}>
+                <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem' }}>
+                  Publish Product to Catalogue
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: EDIT PRODUCT DETAILS */}
+      {editingProduct && (
+        <div className="modal-overlay" onClick={() => setEditingProduct(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Edit Skincare Product</h3>
+              <button onClick={() => setEditingProduct(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+            </div>
+
+            <form onSubmit={handleSaveProductEdit} className="user-form-grid">
+              <div className="form-group full-width">
+                <label>Product Model Name *</label>
+                <input type="text" required value={editingProduct.name} onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })} />
+              </div>
+
+              <div className="form-group">
+                <label>Category *</label>
+                <select value={editingProduct.category} onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  <option value="FACIAL SERUM">FACIAL SERUM</option>
+                  <option value="BRIGHTENING SERUM">BRIGHTENING SERUM</option>
+                  <option value="RENEWAL CREAM">RENEWAL CREAM</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>B2B Price (INR) *</label>
+                <input type="number" required value={editingProduct.price || 1500} onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })} />
+              </div>
+
+              <div className="form-group">
+                <label>Size / Capacity *</label>
+                <input type="text" required value={editingProduct.size} onChange={(e) => setEditingProduct({ ...editingProduct, size: e.target.value })} />
+              </div>
+
+              <div className="form-group">
+                <label>Stock Status</label>
+                <select value={editingProduct.inStock ? 'true' : 'false'} onChange={(e) => setEditingProduct({ ...editingProduct, inStock: e.target.value === 'true' })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  <option value="true">In Stock</option>
+                  <option value="false">Out of Stock</option>
+                </select>
+              </div>
+
+              <div className="form-group full-width">
+                <label>Product Description *</label>
+                <textarea rows={3} required value={editingProduct.description} onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })} />
+              </div>
+
+              <div className="full-width" style={{ marginTop: '0.5rem' }}>
+                <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem' }}>
+                  Save Catalogue Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 3: SKINCARE IMAGE TYPE MANAGEMENT */}
+      {imgManageProdId && (
+        <div className="modal-overlay" onClick={() => setImgManageProdId(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+              <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Manage Skincare Gallery Images</h3>
+              <button onClick={() => setImgManageProdId(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+            </div>
+
+            <form onSubmit={handleSaveProductImages} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Configure the 3 separate image types rendered in the Skincare Detail View gallery:</p>
+              
+              <div className="form-group">
+                <label>Image Type 1: Main Product Image URL</label>
+                <input type="text" required value={manageImages.imageUrl} onChange={(e) => setManageImages({ ...manageImages, imageUrl: e.target.value })} />
+              </div>
+
+              <div className="form-group">
+                <label>Image Type 2: Product Packaging Image URL</label>
+                <input type="text" required value={manageImages.packagingUrl} onChange={(e) => setManageImages({ ...manageImages, packagingUrl: e.target.value })} />
+              </div>
+
+              <div className="form-group">
+                <label>Image Type 3: Ingredients & Formula Image URL</label>
+                <input type="text" required value={manageImages.ingredientsUrl} onChange={(e) => setManageImages({ ...manageImages, ingredientsUrl: e.target.value })} />
+              </div>
+
+              <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem', marginTop: '0.5rem' }}>
+                Update Gallery Images
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};

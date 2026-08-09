@@ -1,31 +1,139 @@
-import React, { useState } from 'react';
-import { AuthProvider } from './context/AuthContext';
+import React, { useState, useEffect } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import { DataProvider, useData } from './context/DataContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AuthModal } from './components/AuthModal';
 import { QuoteModal } from './components/QuoteModal';
 import { UserDashboardModal } from './components/UserDashboardModal';
+import { CartDrawer } from './components/CartDrawer';
+import { CheckoutModal } from './components/CheckoutModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 import { HomePage } from './pages/HomePage';
 import { TechnologyPage } from './pages/TechnologyPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { AcademyPage } from './pages/AcademyPage';
-import { ConsultingPage } from './pages/ConsultingPage';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
+import { SkincareDetailPage } from './pages/SkincareDetailPage';
+import { UserDashboard } from './pages/UserDashboard';
+import { AdminDashboard } from './pages/AdminDashboard';
 
 import './styles/index.css';
 
-export function AppContent() {
-  const [activePage, setActivePage] = useState('home');
+export function AppContent({ activePage, setActivePage }) {
+  const { user, role, isAdmin } = useAuth();
+  const { products, technologies } = useData();
+  const [selectedProductSlug, setSelectedProductSlug] = useState('');
+  const [selectedSkincareSlug, setSelectedSkincareSlug] = useState('');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [dashboardModalOpen, setDashboardModalOpen] = useState(false);
   const [selectedDeviceForQuote, setSelectedDeviceForQuote] = useState('');
 
+  // Handle browser URL navigation mapping on mount & popstate
+  useEffect(() => {
+    const handleUrlChange = () => {
+      const path = window.location.pathname;
+      if (path === '/' || path === '/home') {
+        setActivePage('home');
+      } else if (path === '/products') {
+        setActivePage('products');
+      } else if (path === '/dashboard') {
+        setActivePage('user-dashboard');
+      } else if (path === '/admin/dashboard') {
+        setActivePage('admin-dashboard');
+      } else if (path.startsWith('/products/')) {
+        const slug = path.replace('/products/', '');
+        const isSkincare = products.some(p => p.slug === slug || p.id === slug);
+        const isDevice = technologies.some(t => t.slug === slug || t.id === slug);
+        if (isSkincare) {
+          setSelectedSkincareSlug(slug);
+          setActivePage('skincare-detail');
+        } else if (isDevice) {
+          setSelectedProductSlug(slug);
+          setActivePage('product-detail');
+        } else {
+          setActivePage('home');
+        }
+      } else if (path === '/about') {
+        setActivePage('about');
+      } else if (path === '/contact') {
+        setActivePage('contact');
+      } else if (path === '/academy') {
+        setActivePage('academy');
+      } else {
+        setActivePage('home');
+      }
+    };
+
+    handleUrlChange();
+    window.addEventListener('popstate', handleUrlChange);
+    return () => window.removeEventListener('popstate', handleUrlChange);
+  }, [products, technologies]);
+
+  // Synchronize state changes back to window history pathname
+  useEffect(() => {
+    let expectedPath = '/';
+    if (activePage === 'home') expectedPath = '/';
+    else if (activePage === 'products') expectedPath = '/products';
+    else if (activePage === 'user-dashboard' || activePage === 'dashboard') expectedPath = '/dashboard';
+    else if (activePage === 'admin-dashboard' || activePage === 'admin/dashboard') expectedPath = '/admin/dashboard';
+    else if (activePage === 'about') expectedPath = '/about';
+    else if (activePage === 'contact') expectedPath = '/contact';
+    else if (activePage === 'academy') expectedPath = '/academy';
+    else if (activePage === 'product-detail') expectedPath = `/products/${selectedProductSlug}`;
+    else if (activePage === 'skincare-detail') expectedPath = `/products/${selectedSkincareSlug}`;
+
+    if (window.location.pathname !== expectedPath) {
+      window.history.pushState(null, '', expectedPath);
+    }
+  }, [activePage, selectedProductSlug, selectedSkincareSlug]);
+
+  // Guard routes for unauthenticated users
+  useEffect(() => {
+    const isDashboard = activePage === 'user-dashboard' || activePage === 'dashboard' || activePage === 'admin-dashboard' || activePage === 'admin/dashboard';
+    if (isDashboard && !user) {
+      setAuthModalOpen(true);
+      setActivePage('home');
+    }
+  }, [activePage, user]);
+
   const openQuoteModalForDevice = (deviceName) => {
     setSelectedDeviceForQuote(deviceName || '');
     setQuoteModalOpen(true);
+  };
+
+  const openProductDetail = (slugOrId) => {
+    setSelectedProductSlug(slugOrId);
+    setActivePage('product-detail');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openSkincareDetail = (slugOrId) => {
+    setSelectedSkincareSlug(slugOrId);
+    setActivePage('skincare-detail');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const currentDevice = technologies.find(
+    (t) => t.slug === selectedProductSlug || t.id === selectedProductSlug
+  ) || technologies[0];
+
+  const currentSkincareProduct = products.find(
+    (p) => p.slug === selectedSkincareSlug || p.id === selectedSkincareSlug
+  ) || products[0];
+
+  const handleLoginSuccess = (userRole) => {
+    if (userRole === 'admin') {
+      setActivePage('admin-dashboard');
+    } else {
+      setActivePage('user-dashboard');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const renderActivePage = () => {
@@ -36,30 +144,101 @@ export function AppContent() {
             setActivePage={setActivePage}
             openQuoteModal={() => openQuoteModalForDevice('')}
             openQuoteModalForDevice={openQuoteModalForDevice}
+            openProductDetail={openProductDetail}
+            openSkincareDetail={openSkincareDetail}
           />
         );
       case 'technology':
         return (
           <TechnologyPage
             openQuoteModalForDevice={openQuoteModalForDevice}
+            openProductDetail={openProductDetail}
+          />
+        );
+      case 'product-detail':
+        return (
+          <ProductDetailPage
+            device={currentDevice}
+            onBackToTech={() => setActivePage('technology')}
+            openQuoteModalForDevice={openQuoteModalForDevice}
+            setActivePage={setActivePage}
+          />
+        );
+      case 'skincare-detail':
+        return (
+          <SkincareDetailPage
+            product={currentSkincareProduct}
+            onBackToProducts={() => setActivePage('products')}
+            setActivePage={setActivePage}
           />
         );
       case 'products':
-        return <ProductsPage />;
+        return <ProductsPage setActivePage={setActivePage} openSkincareDetail={openSkincareDetail} />;
       case 'academy':
         return <AcademyPage />;
-      case 'consulting':
-        return <ConsultingPage />;
       case 'about':
         return <AboutPage setActivePage={setActivePage} />;
       case 'contact':
         return <ContactPage />;
+
+      // USER DASHBOARD ROUTE
+      case 'dashboard':
+      case 'user-dashboard':
+        if (!user) {
+          return (
+            <HomePage
+              setActivePage={setActivePage}
+              openQuoteModal={() => openQuoteModalForDevice('')}
+              openQuoteModalForDevice={openQuoteModalForDevice}
+              openProductDetail={openProductDetail}
+              openSkincareDetail={openSkincareDetail}
+            />
+          );
+        }
+        return (
+          <UserDashboard
+            setActivePage={setActivePage}
+            openSkincareDetail={openSkincareDetail}
+          />
+        );
+
+      // ADMIN DASHBOARD ROUTE (STRICT ROLE PROTECTED)
+      case 'admin/dashboard':
+      case 'admin-dashboard':
+        if (!user) {
+          return (
+            <HomePage
+              setActivePage={setActivePage}
+              openQuoteModal={() => openQuoteModalForDevice('')}
+              openQuoteModalForDevice={openQuoteModalForDevice}
+              openProductDetail={openProductDetail}
+              openSkincareDetail={openSkincareDetail}
+            />
+          );
+        }
+        if (role !== 'admin') {
+          return (
+            <UserDashboard
+              setActivePage={setActivePage}
+              openSkincareDetail={openSkincareDetail}
+            />
+          );
+        }
+        return (
+          <AdminDashboard
+            setActivePage={setActivePage}
+            openSkincareDetail={openSkincareDetail}
+          />
+        );
+
       default:
         return (
           <HomePage
             setActivePage={setActivePage}
             openQuoteModal={() => openQuoteModalForDevice('')}
             openQuoteModalForDevice={openQuoteModalForDevice}
+            openProductDetail={openProductDetail}
+            openSkincareDetail={openSkincareDetail}
           />
         );
     }
@@ -72,11 +251,13 @@ export function AppContent() {
         setActivePage={setActivePage}
         openQuoteModal={() => openQuoteModalForDevice('')}
         openAuthModal={() => setAuthModalOpen(true)}
-        openDashboardModal={() => setDashboardModalOpen(true)}
+        openDashboardModal={() => setActivePage(role === 'admin' ? 'admin-dashboard' : 'user-dashboard')}
       />
 
       <main style={{ flex: 1 }}>
-        {renderActivePage()}
+        <ErrorBoundary key={activePage} onReset={() => setActivePage('home')}>
+          {renderActivePage()}
+        </ErrorBoundary>
       </main>
 
       <Footer
@@ -84,11 +265,18 @@ export function AppContent() {
         openQuoteModal={() => openQuoteModalForDevice('')}
       />
 
-      {/* Global Modals */}
-      <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-      />
+      {/* Global Modals & Cart Drawer */}
+      <CartDrawer setActivePage={setActivePage} />
+
+      <CheckoutModal />
+
+      <ErrorBoundary onReset={() => setAuthModalOpen(false)}>
+        <AuthModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      </ErrorBoundary>
 
       <QuoteModal
         isOpen={quoteModalOpen}
@@ -105,9 +293,17 @@ export function AppContent() {
 }
 
 export default function App() {
+  const [activePage, setActivePage] = useState('home');
+
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ErrorBoundary onReset={() => setActivePage('home')}>
+      <AuthProvider>
+        <DataProvider>
+          <CartProvider>
+            <AppContent activePage={activePage} setActivePage={setActivePage} />
+          </CartProvider>
+        </DataProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

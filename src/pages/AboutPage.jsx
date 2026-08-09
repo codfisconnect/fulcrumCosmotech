@@ -11,7 +11,7 @@ export const AboutPage = ({ setActivePage }) => {
           <span className="text-eyebrow">ABOUT FULCRUM COSMOTECH</span>
           <h1 className="heading-lg">Pioneering Aesthetic Innovation & Excellence</h1>
           <p className="text-lead" style={{ marginTop: '0.5rem' }}>
-            Empowering aesthetic medical practitioners, plastic surgeons, and clinic directors with state-of-the-art technology, clinical education, and business consulting.
+            Empowering aesthetic medical practitioners, plastic surgeons, and clinic directors with state-of-the-art technology, clinical education, and practice support.
           </p>
         </div>
 

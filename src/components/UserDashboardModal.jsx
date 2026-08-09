@@ -43,15 +43,15 @@ export const UserDashboardModal = ({ isOpen, onClose }) => {
             fontSize: '1.25rem',
             fontWeight: 800
           }}>
-            {user.user_metadata?.full_name ? user.user_metadata.full_name.charAt(0) : user.email.charAt(0).toUpperCase()}
+            {user?.user_metadata?.full_name ? user.user_metadata.full_name.charAt(0) : (user?.email || 'U').charAt(0).toUpperCase()}
           </div>
           <div>
             <h3 className="heading-md" style={{ fontSize: '1.25rem' }}>
-              {user.user_metadata?.full_name || 'Aesthetic Practitioner Profile'}
+              {user?.user_metadata?.full_name || 'Aesthetic Practitioner Profile'}
             </h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.85rem', color: '#64748B', marginTop: '0.2rem' }}>
-              <span>{user.email}</span>
-              <span className="badge-pro">{user.user_metadata?.role || 'Doctor'}</span>
+              <span>{user?.email || ''}</span>
+              <span className="badge-pro">{user?.user_metadata?.role || 'Doctor'}</span>
             </div>
           </div>
         </div>

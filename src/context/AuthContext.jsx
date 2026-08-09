@@ -1,114 +1,205 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase, isSupabaseConfigured, localAuthStore } from '../lib/supabase';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
+
+const DEMO_USER_KEY = "fulcrum_demo_user";
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // Load demo user when app starts
   useEffect(() => {
-    if (isSupabaseConfigured) {
-      // Live Supabase Listener
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
-      });
+    try {
+      const savedUser = localStorage.getItem(DEMO_USER_KEY);
 
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
-      });
-
-      return () => subscription.unsubscribe();
-    } else {
-      // Local Auth Store Initialization
-      const localUser = localAuthStore.getUser();
-      if (localUser) {
-        setUser(localUser);
+      if (savedUser) {
+        setUser(JSON.parse(savedUser));
       }
+    } catch (error) {
+      console.error("Demo auth load error:", error);
+      localStorage.removeItem(DEMO_USER_KEY);
+    } finally {
       setLoading(false);
     }
   }, []);
 
-  const signUp = async ({ email, password, fullName, phone, clinicName, role }) => {
-    if (isSupabaseConfigured) {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-            phone,
-            clinic_name: clinicName,
-            role: role || 'Doctor'
-          }
-        }
-      });
-      if (error) throw error;
-      return data;
-    } else {
-      // Local Fallback Sign Up
-      const mockUser = {
-        id: 'usr_' + Date.now(),
-        email,
-        user_metadata: {
-          full_name: fullName,
-          phone,
-          clinic_name: clinicName,
-          role: role || 'Doctor'
-        }
-      };
-      localAuthStore.setUser(mockUser);
-      setUser(mockUser);
-      return { user: mockUser };
+  // ------------------------------------------
+  // DEMO SIGN UP
+  // ------------------------------------------
+  const signUp = async ({
+    email,
+    password,
+    fullName,
+    phone,
+    clinicName,
+  }) => {
+    const cleanEmail = (email || "").trim().toLowerCase();
+
+    if (!cleanEmail) {
+      throw new Error("Please enter your email address.");
     }
+
+    const demoUser = {
+      id: "demo_user_" + Date.now(),
+      email: cleanEmail,
+
+      user_metadata: {
+        full_name:
+          fullName ||
+          cleanEmail.split("@")[0].replace(/[._]/g, " "),
+
+        phone: phone || "",
+
+        clinic_name: clinicName || "",
+
+        role: "user",
+      },
+    };
+
+    localStorage.setItem(
+      DEMO_USER_KEY,
+      JSON.stringify(demoUser)
+    );
+
+    setUser(demoUser);
+
+    return {
+      user: demoUser,
+      role: "user",
+    };
   };
 
-  const signIn = async ({ email, password }) => {
-    if (isSupabaseConfigured) {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-      if (error) throw error;
-      return data;
-    } else {
-      // Local Fallback Sign In
-      const existing = localAuthStore.getUser();
-      if (existing && existing.email === email) {
-        setUser(existing);
-        return { user: existing };
-      }
-      // Demo sign in auto-create profile
-      const mockUser = {
-        id: 'usr_' + Date.now(),
-        email,
-        user_metadata: {
-          full_name: email.split('@')[0].toUpperCase() + ' (Doctor)',
-          role: 'Doctor'
-        }
-      };
-      localAuthStore.setUser(mockUser);
-      setUser(mockUser);
-      return { user: mockUser };
+  // ------------------------------------------
+  // DEMO SIGN IN
+  // ------------------------------------------
+  const signIn = async ({
+    email,
+    password,
+    expectedRole = "user",
+  }) => {
+    const cleanEmail = (email || "").trim().toLowerCase();
+
+    if (!cleanEmail) {
+      throw new Error("Please enter your email address.");
     }
+
+    // Determine role from login selection
+    const role =
+      expectedRole === "admin"
+        ? "admin"
+        : "user";
+
+    const demoUser = {
+      id:
+        role === "admin"
+          ? "demo_admin_001"
+          : "demo_user_" + Date.now(),
+
+      email: cleanEmail,
+
+      user_metadata: {
+        full_name:
+          role === "admin"
+            ? "Administrator"
+            : cleanEmail
+                .split("@")[0]
+                .replace(/[._]/g, " "),
+
+        clinic_name:
+          role === "admin"
+            ? "Fulcrum Cosmotech"
+            : "Demo Aesthetic Clinic",
+
+        phone: "",
+
+        role: role,
+      },
+    };
+
+    // Save demo session locally
+    localStorage.setItem(
+      DEMO_USER_KEY,
+      JSON.stringify(demoUser)
+    );
+
+    // Update React state
+    setUser(demoUser);
+
+    return {
+      user: demoUser,
+      role: role,
+    };
   };
 
+  // ------------------------------------------
+  // SIGN OUT
+  // ------------------------------------------
   const signOut = async () => {
-    if (isSupabaseConfigured) {
-      await supabase.auth.signOut();
-    }
-    localAuthStore.clearUser();
+    localStorage.removeItem(DEMO_USER_KEY);
     setUser(null);
-    setSession(null);
   };
+
+  // ------------------------------------------
+  // SWITCH ROLE
+  // Useful for demo/testing
+  // ------------------------------------------
+  const switchRole = (newRole) => {
+    if (!user) return;
+
+    const updatedUser = {
+      ...user,
+
+      user_metadata: {
+        ...(user.user_metadata || {}),
+
+        role: newRole,
+
+        full_name:
+          newRole === "admin"
+            ? "Administrator"
+            : user.user_metadata?.full_name ||
+              "Demo User",
+      },
+    };
+
+    localStorage.setItem(
+      DEMO_USER_KEY,
+      JSON.stringify(updatedUser)
+    );
+
+    setUser(updatedUser);
+  };
+
+  const role =
+    user?.user_metadata?.role || "user";
+
+  const isAdmin = role === "admin";
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signOut, isSupabaseConfigured }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        session: user,
+        loading,
+
+        role,
+        isAdmin,
+
+        signUp,
+        signIn,
+        signOut,
+        switchRole,
+
+        // Important: this is a DEMO only
+        isSupabaseConfigured: false,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -116,8 +207,12 @@ export const AuthProvider = ({ children }) => {
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
+
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error(
+      "useAuth must be used within an AuthProvider"
+    );
   }
+
   return context;
 };

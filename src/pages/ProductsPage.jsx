@@ -1,128 +1,1321 @@
-import React, { useState } from 'react';
-import { REAL_PRODUCTS } from '../data/realData';
-import { Sparkles, Check, MessageSquare, ShieldCheck, ArrowRight } from 'lucide-react';
+import React, { useState } from "react";
+import { useData } from "../context/DataContext";
+import { useCart } from "../context/CartContext";
+import {
+  ShoppingCart,
+  Zap,
+  ArrowRight,
+  Search,
+} from "lucide-react";
 
-export const ProductsPage = () => {
-  const [selectedCategory, setSelectedCategory] = useState('All');
+export const ProductsPage = ({ openSkincareDetail }) => {
+  const { products } = useData();
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const categories = ['All', 'Hydration & Barrier Repair', 'Pigmentation & Radiance', 'Anti-Aging & Cellular Renewal', 'Acne & Sebum Control', 'Sun Protection'];
+  const { addToCart, buyNow, cartItems } = useCart();
 
-  const filteredProducts = selectedCategory === 'All'
-    ? REAL_PRODUCTS
-    : REAL_PRODUCTS.filter(p => p.category === selectedCategory);
+  const categories = [
+    "All",
+    "FACIAL SERUM",
+    "BRIGHTENING SERUM",
+    "RENEWAL CREAM",
+    "PROFESSIONAL PEEL",
+  ];
 
-  const handleWhatsAppEnquiry = (productName) => {
-    const text = encodeURIComponent(`Hi Fulcrum Cosmotech, I would like to enquire about B2B professional pricing for: ${productName}`);
-    window.open(`https://wa.me/911245678987?text=${text}`, '_blank');
+  /* =========================================================
+     FILTER PRODUCTS
+  ========================================================= */
+
+  const filteredProducts = (products || []).filter((product) => {
+    const matchesCategory =
+      selectedCategory === "All" ||
+      product.category === selectedCategory;
+
+    const query = searchQuery.trim().toLowerCase();
+
+    const matchesSearch =
+      query === "" ||
+      product.name?.toLowerCase().includes(query) ||
+      product.category?.toLowerCase().includes(query) ||
+      product.description?.toLowerCase().includes(query);
+
+    return matchesCategory && matchesSearch;
+  });
+
+  /* =========================================================
+     CART QUANTITY
+  ========================================================= */
+
+  const getItemQuantityInCart = (productId) => {
+    const found = cartItems?.find(
+      (item) => item.id === productId
+    );
+
+    return found ? found.quantity : 0;
+  };
+
+  /* =========================================================
+     OPEN PRODUCT
+  ========================================================= */
+
+  const handleProductClick = (product) => {
+    if (!openSkincareDetail) return;
+
+    openSkincareDetail(product.slug || product.id);
+  };
+
+  /* =========================================================
+     ADD TO CART
+  ========================================================= */
+
+  const handleAddToCart = (e, product) => {
+    e.stopPropagation();
+    addToCart(product);
+  };
+
+  /* =========================================================
+     BUY NOW
+  ========================================================= */
+
+  const handleBuyNow = (e, product) => {
+    e.stopPropagation();
+    buyNow(product);
   };
 
   return (
-    <div style={{ padding: '3.5rem 0 5rem 0', backgroundColor: '#F8FAFC' }}>
-      <div className="container">
-        
-        {/* Header */}
-        <div className="section-header" style={{ marginBottom: '2.5rem' }}>
-          <span className="text-eyebrow">CLINICAL FORMULATIONS</span>
-          <h1 className="heading-lg">Professional Skincare Catalogue</h1>
-          <p className="text-lead" style={{ marginTop: '0.5rem' }}>
-            Dermatologist-formulated post-procedure recovery creams, high-potency serums, and protective skin barriers.
+    <>
+      <main className="products-page">
+
+        {/* =====================================================
+            HEADER
+        ===================================================== */}
+
+        <section className="products-header">
+
+          <span className="products-eyebrow">
+            CLINICAL FORMULATIONS
+          </span>
+
+          <h1>
+            Professional Skincare Catalogue
+          </h1>
+
+          <p>
+            Dermatologist-formulated post-procedure recovery
+            creams, high-potency serums, and protective skin
+            barriers.
           </p>
+
+        </section>
+
+
+        {/* =====================================================
+            SEARCH
+        ===================================================== */}
+
+        <div className="product-search-wrapper">
+
+          <div className="product-search">
+
+            <Search
+              size={18}
+              className="product-search-icon"
+            />
+
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) =>
+                setSearchQuery(e.target.value)
+              }
+              placeholder="Search products, serums, creams..."
+            />
+
+            {searchQuery && (
+              <button
+                className="search-clear"
+                onClick={() => setSearchQuery("")}
+                type="button"
+              >
+                ×
+              </button>
+            )}
+
+          </div>
+
         </div>
 
-        {/* Category Filter Pills */}
-        <div style={{
-          display: 'flex',
-          gap: '0.5rem',
-          justifyContent: 'center',
-          flexWrap: 'wrap',
-          marginBottom: '3rem'
-        }}>
-          {categories.map((cat) => (
+
+        {/* =====================================================
+            CATEGORY FILTER
+        ===================================================== */}
+
+        <div className="product-category-filter">
+
+          {categories.map((category) => (
             <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              style={{
-                padding: '0.6rem 1.25rem',
-                borderRadius: 'var(--radius-pill)',
-                fontSize: '0.875rem',
-                fontWeight: selectedCategory === cat ? 700 : 500,
-                backgroundColor: selectedCategory === cat ? '#F36F21' : '#FFFFFF',
-                color: selectedCategory === cat ? '#FFFFFF' : '#334155',
-                border: '1px solid',
-                borderColor: selectedCategory === cat ? '#F36F21' : '#E2E8F0',
-                transition: 'all 0.2s'
-              }}
+              key={category}
+              type="button"
+              className={
+                selectedCategory === category
+                  ? "category-btn active"
+                  : "category-btn"
+              }
+              onClick={() =>
+                setSelectedCategory(category)
+              }
             >
-              {cat}
+              {category}
             </button>
           ))}
+
         </div>
 
-        {/* Product Cards Grid */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: '2rem'
-        }} className="prod-grid">
-          {filteredProducts.map((product) => (
-            <div key={product.id} className="glass-card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', backgroundColor: '#FFFFFF' }}>
-              <div style={{ position: 'relative', height: '230px', overflow: 'hidden' }}>
-                <img src={product.imageUrl} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                <span className="badge-pro badge-orange" style={{ position: 'absolute', top: '1rem', left: '1rem', backgroundColor: 'rgba(255,255,255,0.95)' }}>
-                  {product.size}
-                </span>
+
+        {/* =====================================================
+            PRODUCT GRID
+        ===================================================== */}
+
+        <div className="prod-grid">
+
+          {filteredProducts.length === 0 ? (
+
+            /* =================================================
+               EMPTY STATE
+            ================================================= */
+
+            <div className="products-empty">
+
+              <div className="empty-icon">
+                🔍
               </div>
 
-              <div style={{ padding: '1.75rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0B4DA2', textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                  {product.category}
-                </div>
+              <h3>
+                No products found
+              </h3>
 
-                <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1E293B', marginBottom: '0.5rem' }}>
-                  {product.name}
-                </h3>
+              <p>
+                Try searching for a different product or category.
+              </p>
 
-                <p style={{ fontSize: '0.875rem', color: '#64748B', lineHeight: 1.5, marginBottom: '1rem' }}>
-                  {product.description}
-                </p>
-
-                {/* Key Ingredients */}
-                <div style={{ marginBottom: '1.25rem' }}>
-                  <div style={{ fontSize: '0.775rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-                    Active Ingredients:
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                    {product.activeIngredients.map((ing, i) => (
-                      <span key={i} style={{ fontSize: '0.725rem', backgroundColor: '#FFF4EC', color: '#F36F21', padding: '0.2rem 0.5rem', borderRadius: '4px', fontWeight: 600 }}>
-                        {ing}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid #E2E8F0' }}>
-                  <button
-                    onClick={() => handleWhatsAppEnquiry(product.name)}
-                    className="btn btn-orange"
-                    style={{ width: '100%', padding: '0.65rem 1rem', fontSize: '0.85rem' }}
-                  >
-                    <MessageSquare size={16} /> Enquire / Order via WhatsApp
-                  </button>
-                </div>
-              </div>
             </div>
-          ))}
+
+          ) : (
+
+            filteredProducts.map((product) => {
+
+              const inCartQty =
+                getItemQuantityInCart(product.id);
+
+              return (
+
+                <article
+                  key={product.id}
+                  className="product-card"
+                  onClick={() =>
+                    handleProductClick(product)
+                  }
+                  title={`View details for ${product.name}`}
+                >
+
+                  {/* =================================================
+                      PRODUCT IMAGE
+                  ================================================= */}
+
+                  <div className="prod-card-image">
+
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                    />
+
+                    <span className="product-size-badge">
+                      60 ML
+                    </span>
+
+                  </div>
+
+
+                  {/* =================================================
+                      PRODUCT CONTENT
+                  ================================================= */}
+
+                  <div className="prod-card-content">
+
+                    {/* CATEGORY */}
+
+                    <div className="product-category">
+                      {product.category}
+                    </div>
+
+
+                    {/* PRODUCT NAME */}
+
+                    <h3 className="prod-card-title">
+                      {product.name}
+                    </h3>
+
+
+                    {/* SIZE */}
+
+                    <div className="product-size">
+                      Size: 60 ml
+                    </div>
+
+
+                    {/* PRICE */}
+
+                    <div className="product-price-row">
+
+                      <div className="product-price">
+                        {product.formattedPrice ||
+                          `₹ ${product.price?.toLocaleString(
+                            "en-IN"
+                          )}`}
+                      </div>
+
+
+                      {/* DESKTOP ONLY */}
+
+                      <span className="view-details-link">
+                        View Details
+                        <ArrowRight size={14} />
+                      </span>
+
+                    </div>
+
+
+                    {/* =================================================
+                        DESCRIPTION
+                        Desktop only.
+                        Automatically hidden on mobile.
+                    ================================================= */}
+
+                    <p className="prod-card-description">
+                      {product.description
+                        ? `${product.description.slice(0, 110)}...`
+                        : ""}
+                    </p>
+
+
+                    {/* =================================================
+                        ACTION BUTTONS
+                    ================================================= */}
+
+                    <div
+                      className="product-actions"
+                      onClick={(e) =>
+                        e.stopPropagation()
+                      }
+                    >
+
+                      {/* ADD TO CART */}
+
+                      <button
+                        type="button"
+                        className="product-action-btn cart-btn"
+                        onClick={(e) =>
+                          handleAddToCart(e, product)
+                        }
+                      >
+
+                        <ShoppingCart size={14} />
+
+                        <span>
+                          {inCartQty > 0
+                            ? `Added (${inCartQty})`
+                            : "Add to Cart"}
+                        </span>
+
+                      </button>
+
+
+                      {/* BUY NOW */}
+
+                      <button
+                        type="button"
+                        className="product-action-btn buy-btn"
+                        onClick={(e) =>
+                          handleBuyNow(e, product)
+                        }
+                      >
+
+                        <Zap size={14} />
+
+                        <span>
+                          Buy Now
+                        </span>
+
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                </article>
+
+              );
+            })
+
+          )}
+
         </div>
 
-      </div>
+      </main>
+
+
+      {/* =========================================================
+          PRODUCT PAGE STYLES
+      ========================================================= */}
+
       <style>{`
+
+        /* =======================================================
+           PAGE
+        ======================================================= */
+
+        .products-page {
+          width: 100%;
+          box-sizing: border-box;
+
+          padding:
+            3.5rem
+            clamp(1rem, 4vw, 4rem)
+            5rem;
+
+          background: #f8fafc;
+        }
+
+
+        /* =======================================================
+           HEADER
+        ======================================================= */
+
+        .products-header {
+          max-width: 760px;
+          margin: 0 auto 2.5rem;
+          text-align: center;
+        }
+
+        .products-eyebrow {
+          display: inline-block;
+
+          margin-bottom: 0.6rem;
+
+          font-size: 0.72rem;
+          font-weight: 800;
+
+          letter-spacing: 0.08em;
+
+          color: #f36f21;
+        }
+
+        .products-header h1 {
+          margin: 0;
+
+          font-size: clamp(2rem, 4vw, 3rem);
+          line-height: 1.1;
+
+          color: #0b4da2;
+          font-weight: 800;
+        }
+
+        .products-header p {
+          max-width: 650px;
+
+          margin: 0.7rem auto 0;
+
+          color: #64748b;
+
+          font-size: 0.95rem;
+          line-height: 1.6;
+        }
+
+
+        /* =======================================================
+           SEARCH
+        ======================================================= */
+
+        .product-search-wrapper {
+          display: flex;
+          justify-content: center;
+
+          width: 100%;
+
+          margin-bottom: 1.4rem;
+        }
+
+        .product-search {
+          position: relative;
+
+          width: 100%;
+          max-width: 600px;
+        }
+
+        .product-search input {
+          width: 100%;
+          height: 52px;
+
+          box-sizing: border-box;
+
+          padding:
+            0 3rem
+            0 3rem;
+
+          border: 1px solid #d9e2ec;
+          border-radius: 999px;
+
+          outline: none;
+
+          background: #ffffff;
+
+          color: #0b4da2;
+
+          font-size: 0.95rem;
+
+          box-shadow:
+            0 4px 18px
+            rgba(10, 25, 47, 0.05);
+
+          transition: 0.2s ease;
+        }
+
+        .product-search input:focus {
+          border-color: #0b4da2;
+
+          box-shadow:
+            0 0 0 3px
+            rgba(11, 77, 162, 0.08);
+        }
+
+        .product-search-icon {
+          position: absolute;
+
+          left: 1.1rem;
+          top: 50%;
+
+          transform: translateY(-50%);
+
+          color: #64748b;
+
+          pointer-events: none;
+        }
+
+        .search-clear {
+          position: absolute;
+
+          right: 1rem;
+          top: 50%;
+
+          transform: translateY(-50%);
+
+          border: none;
+          background: transparent;
+
+          color: #64748b;
+
+          font-size: 1.2rem;
+
+          cursor: pointer;
+        }
+
+
+        /* =======================================================
+           CATEGORY FILTER
+        ======================================================= */
+
+        .product-category-filter {
+          display: flex;
+
+          justify-content: center;
+          align-items: center;
+
+          flex-wrap: wrap;
+
+          gap: 0.5rem;
+
+          margin-bottom: 3rem;
+        }
+
+        .category-btn {
+          padding:
+            0.6rem
+            1.15rem;
+
+          border:
+            1px solid
+            #e2e8f0;
+
+          border-radius: 999px;
+
+          background: #ffffff;
+
+          color: #334155;
+
+          font-size: 0.82rem;
+          font-weight: 500;
+
+          cursor: pointer;
+
+          transition:
+            background 0.2s ease,
+            color 0.2s ease,
+            border 0.2s ease,
+            transform 0.2s ease;
+        }
+
+        .category-btn:hover {
+          border-color: #f36f21;
+
+          color: #f36f21;
+
+          transform: translateY(-1px);
+        }
+
+        .category-btn.active {
+          border-color: #f36f21;
+
+          background: #f36f21;
+
+          color: #ffffff;
+
+          font-weight: 700;
+        }
+
+
+        /* =======================================================
+           PRODUCT GRID
+           DESKTOP = 3
+        ======================================================= */
+
+        .prod-grid {
+          width: 100%;
+
+          display: grid;
+
+          grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+
+          gap: 2rem;
+        }
+
+
+        /* =======================================================
+           PRODUCT CARD
+        ======================================================= */
+
+        .product-card {
+          min-width: 0;
+
+          display: flex;
+          flex-direction: column;
+
+          overflow: hidden;
+
+          background: #ffffff;
+
+          border:
+            1px solid
+            #e2e8f0;
+
+          border-radius: 18px;
+
+          box-shadow:
+            0 8px 25px
+            rgba(15, 23, 42, 0.06);
+
+          cursor: pointer;
+
+          transition:
+            transform 0.25s ease,
+            box-shadow 0.25s ease;
+        }
+
+        .product-card:hover {
+          transform: translateY(-5px);
+
+          box-shadow:
+            0 16px 35px
+            rgba(15, 23, 42, 0.11);
+        }
+
+
+        /* =======================================================
+           IMAGE
+        ======================================================= */
+
+        .prod-card-image {
+          position: relative;
+
+          width: 100%;
+          height: 250px;
+
+          display: flex;
+
+          align-items: center;
+          justify-content: center;
+
+          box-sizing: border-box;
+
+          padding: 1rem;
+
+          background:
+            linear-gradient(
+              135deg,
+              #f8fafc 0%,
+              #f1f5f9 100%
+            );
+        }
+
+        .prod-card-image img {
+          width: 100%;
+          height: 100%;
+
+          max-width: 100%;
+          max-height: 100%;
+
+          object-fit: contain;
+
+          display: block;
+        }
+
+
+        /* =======================================================
+           60 ML BADGE
+        ======================================================= */
+
+        .product-size-badge {
+          position: absolute;
+
+          top: 0.85rem;
+          left: 0.85rem;
+
+          padding:
+            0.3rem
+            0.55rem;
+
+          border-radius: 6px;
+
+          background:
+            rgba(255, 255, 255, 0.95);
+
+          color: #f36f21;
+
+          font-size: 0.62rem;
+          font-weight: 800;
+
+          text-transform: uppercase;
+        }
+
+
+        /* =======================================================
+           CONTENT
+        ======================================================= */
+
+        .prod-card-content {
+          flex: 1;
+
+          display: flex;
+          flex-direction: column;
+
+          padding: 1.35rem;
+        }
+
+
+        /* =======================================================
+           CATEGORY
+        ======================================================= */
+
+        .product-category {
+          margin-bottom: 0.3rem;
+
+          color: #f36f21;
+
+          font-size: 0.68rem;
+          font-weight: 800;
+
+          text-transform: uppercase;
+        }
+
+
+        /* =======================================================
+           PRODUCT TITLE
+        ======================================================= */
+
+        .prod-card-title {
+          margin: 0 0 0.35rem;
+
+          color: #0b4da2;
+
+          font-size: 1.05rem;
+          line-height: 1.3;
+
+          font-weight: 700;
+        }
+
+
+        /* =======================================================
+           SIZE
+        ======================================================= */
+
+        .product-size {
+          margin-bottom: 0.7rem;
+
+          color: #64748b;
+
+          font-size: 0.78rem;
+          font-weight: 600;
+        }
+
+
+        /* =======================================================
+           PRICE
+        ======================================================= */
+
+        .product-price-row {
+          display: flex;
+
+          align-items: center;
+          justify-content: space-between;
+
+          gap: 0.5rem;
+
+          margin-bottom: 0.75rem;
+        }
+
+        .product-price {
+          color: #1e293b;
+
+          font-size: 1.2rem;
+
+          font-weight: 800;
+
+          white-space: nowrap;
+        }
+
+        .view-details-link {
+          display: flex;
+
+          align-items: center;
+
+          gap: 0.25rem;
+
+          color: #0b4da2;
+
+          font-size: 0.78rem;
+          font-weight: 600;
+
+          white-space: nowrap;
+        }
+
+
+        /* =======================================================
+           DESCRIPTION
+           DESKTOP ONLY
+        ======================================================= */
+
+        .prod-card-description {
+          margin: 0 0 1rem;
+
+          color: #64748b;
+
+          font-size: 0.82rem;
+
+          line-height: 1.5;
+        }
+
+
+        /* =======================================================
+           BUTTONS
+        ======================================================= */
+
+        .product-actions {
+          display: grid;
+
+          grid-template-columns:
+            1fr 1fr;
+
+          gap: 0.65rem;
+
+          margin-top: auto;
+
+          padding-top: 0.9rem;
+
+          border-top:
+            1px solid
+            #e2e8f0;
+        }
+
+        .product-action-btn {
+          min-width: 0;
+
+          display: flex;
+
+          align-items: center;
+          justify-content: center;
+
+          gap: 0.25rem;
+
+          padding:
+            0.65rem
+            0.4rem;
+
+          border: none;
+
+          border-radius: 999px;
+
+          color: #ffffff;
+
+          font-size: 0.72rem;
+          font-weight: 700;
+
+          white-space: nowrap;
+
+          cursor: pointer;
+
+          transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease;
+        }
+
+        .product-action-btn:hover {
+          transform: translateY(-1px);
+        }
+
+        .cart-btn {
+          background: #0b5fbd;
+
+          box-shadow:
+            0 5px 14px
+            rgba(11, 95, 189, 0.2);
+        }
+
+        .buy-btn {
+          background: #f36f21;
+
+          box-shadow:
+            0 5px 14px
+            rgba(243, 111, 33, 0.2);
+        }
+
+        .product-action-btn svg {
+          flex-shrink: 0;
+        }
+
+
+        /* =======================================================
+           EMPTY STATE
+        ======================================================= */
+
+        .products-empty {
+          grid-column: 1 / -1;
+
+          padding: 4rem 1rem;
+
+          text-align: center;
+
+          background: #ffffff;
+
+          border:
+            1px solid
+            #e2e8f0;
+
+          border-radius: 18px;
+        }
+
+        .empty-icon {
+          margin-bottom: 0.75rem;
+
+          font-size: 2rem;
+        }
+
+        .products-empty h3 {
+          margin: 0 0 0.4rem;
+
+          color: #0b4da2;
+        }
+
+        .products-empty p {
+          margin: 0;
+
+          color: #64748b;
+        }
+
+
+        /* =======================================================
+           TABLET
+        ======================================================= */
+
         @media (max-width: 992px) {
-          .prod-grid { grid-template-columns: repeat(2, 1fr) !important; }
+
+          .prod-grid {
+            grid-template-columns:
+              repeat(2, minmax(0, 1fr));
+
+            gap: 1rem;
+          }
+
         }
-        @media (max-width: 600px) {
-          .prod-grid { grid-template-columns: 1fr !important; }
+
+
+        /* =======================================================
+           MOBILE
+           ALWAYS 2 CARDS
+        ======================================================= */
+
+        @media (max-width: 768px) {
+
+          .products-page {
+            padding:
+              1.25rem
+              0.65rem
+              2.5rem;
+          }
+
+
+          /* HEADER */
+
+          .products-header {
+            margin-bottom: 1.1rem;
+          }
+
+          .products-eyebrow {
+            margin-bottom: 0.35rem;
+
+            font-size: 0.58rem;
+          }
+
+          .products-header h1 {
+            font-size: 1.35rem;
+
+            line-height: 1.15;
+          }
+
+          .products-header p {
+            margin-top: 0.35rem;
+
+            font-size: 0.68rem;
+
+            line-height: 1.4;
+
+            max-width: 340px;
+          }
+
+
+          /* SEARCH */
+
+          .product-search-wrapper {
+            margin-bottom: 0.75rem;
+          }
+
+          .product-search input {
+            height: 40px;
+
+            padding:
+              0 2.5rem
+              0 2.5rem;
+
+            font-size: 0.72rem;
+          }
+
+          .product-search-icon {
+            left: 0.8rem;
+
+            width: 15px;
+            height: 15px;
+          }
+
+
+          /* CATEGORIES */
+
+          .product-category-filter {
+            justify-content: flex-start;
+
+            flex-wrap: nowrap;
+
+            overflow-x: auto;
+
+            margin-bottom: 1rem;
+
+            padding:
+              0.15rem
+              0.05rem
+              0.4rem;
+
+            gap: 0.4rem;
+
+            scrollbar-width: none;
+          }
+
+          .product-category-filter::-webkit-scrollbar {
+            display: none;
+          }
+
+          .category-btn {
+            flex: 0 0 auto;
+
+            padding:
+              0.4rem
+              0.75rem;
+
+            font-size: 0.62rem;
+          }
+
+
+          /* ===============================================
+             EXACTLY TWO CARDS
+          =============================================== */
+
+          .prod-grid {
+            display: grid !important;
+
+            grid-template-columns:
+              repeat(2, minmax(0, 1fr)) !important;
+
+            gap: 0.55rem !important;
+
+            width: 100%;
+
+            margin: 0;
+
+            padding: 0;
+          }
+
+
+          /* CARD */
+
+          .product-card {
+            width: 100% !important;
+
+            min-width: 0 !important;
+
+            border-radius: 12px;
+
+            box-shadow:
+              0 4px 14px
+              rgba(15, 23, 42, 0.06);
+          }
+
+          .product-card:hover {
+            transform: none;
+          }
+
+
+          /* IMAGE */
+
+          .prod-card-image {
+            width: 100%;
+
+            height: 145px !important;
+
+            min-height: 145px !important;
+
+            padding: 0.35rem !important;
+          }
+
+          .prod-card-image img {
+            width: 100%;
+
+            height: 100%;
+
+            object-fit: contain;
+          }
+
+
+          /* BADGE */
+
+          .product-size-badge {
+            top: 0.4rem;
+
+            left: 0.4rem;
+
+            padding:
+              0.22rem
+              0.4rem;
+
+            border-radius: 4px;
+
+            font-size: 0.48rem;
+          }
+
+
+          /* CONTENT */
+
+          .prod-card-content {
+            padding:
+              0.62rem !important;
+          }
+
+
+          /* CATEGORY */
+
+          .product-category {
+            margin-bottom: 0.2rem;
+
+            font-size: 0.52rem;
+
+            line-height: 1.15;
+
+            white-space: nowrap;
+
+            overflow: hidden;
+
+            text-overflow: ellipsis;
+          }
+
+
+          /* TITLE */
+
+          .prod-card-title {
+            margin-bottom: 0.25rem;
+
+            font-size: 0.76rem !important;
+
+            line-height: 1.2;
+
+            display: -webkit-box;
+
+            -webkit-box-orient: vertical;
+
+            -webkit-line-clamp: 2;
+
+            line-clamp: 2;
+
+            overflow: hidden;
+          }
+
+
+          /* SIZE */
+
+          .product-size {
+            margin-bottom: 0.4rem;
+
+            font-size: 0.58rem;
+          }
+
+
+          /* PRICE */
+
+          .product-price-row {
+            margin-bottom: 0.45rem;
+
+            display: block;
+          }
+
+          .product-price {
+            font-size: 0.9rem;
+          }
+
+
+          /* =================================================
+             REMOVE DESCRIPTION COMPLETELY ON MOBILE
+          ================================================= */
+
+          .prod-card-description {
+            display: none !important;
+          }
+
+
+          /* =================================================
+             REMOVE VIEW DETAILS ON MOBILE
+          ================================================= */
+
+          .view-details-link {
+            display: none !important;
+          }
+
+
+          /* BUTTON AREA */
+
+          .product-actions {
+            padding-top: 0.5rem;
+
+            gap: 0.35rem;
+          }
+
+
+          /* BUTTONS */
+
+          .product-action-btn {
+            min-width: 0;
+
+            padding:
+              0.45rem
+              0.15rem;
+
+            gap: 0.15rem;
+
+            font-size: 0.5rem;
+
+            line-height: 1;
+
+            border-radius: 999px;
+          }
+
+          .product-action-btn svg {
+            width: 10px;
+            height: 10px;
+          }
+
         }
+
+
+        /* =======================================================
+           SMALL PHONES
+           STILL TWO CARDS — NEVER THREE
+        ======================================================= */
+
+        @media (max-width: 380px) {
+
+          .products-page {
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+          }
+
+          .prod-grid {
+            grid-template-columns:
+              repeat(2, minmax(0, 1fr)) !important;
+
+            gap: 0.45rem !important;
+          }
+
+          .prod-card-image {
+            height: 130px !important;
+
+            min-height: 130px !important;
+          }
+
+          .prod-card-content {
+            padding: 0.55rem !important;
+          }
+
+          .prod-card-title {
+            font-size: 0.7rem !important;
+          }
+
+          .product-price {
+            font-size: 0.84rem;
+          }
+
+          .product-action-btn {
+            font-size: 0.46rem;
+
+            padding:
+              0.42rem
+              0.1rem;
+          }
+
+          .product-action-btn svg {
+            width: 9px;
+            height: 9px;
+          }
+
+        }
+
       `}</style>
-    </div>
+    </>
   );
 };
+
+export default ProductsPage;

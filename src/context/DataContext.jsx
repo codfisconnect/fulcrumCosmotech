@@ -1,0 +1,278 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { REAL_PRODUCTS, REAL_TECHNOLOGIES } from '../data/realData';
+
+import productsHero from "../assets/hero/hero-products.png";
+import technologyHero from "../assets/hero/hero-technology.png";
+import faaastHero from "../assets/hero/hero-faaast.png";
+
+const DataContext = createContext();
+
+const STORAGE_KEYS = {
+  PRODUCTS: 'fulcrum_products_v3',
+  TECHNOLOGIES: 'fulcrum_technologies_v2',
+  HERO_SLIDES: 'fulcrum_hero_slides_v2',
+  ORDERS: 'fulcrum_orders_v2',
+  QUOTES: 'fulcrum_quotes_v2',
+  CUSTOMERS: 'fulcrum_customers_v2'
+};
+
+const defaultSlides = [
+  {
+    id: "products",
+    image: productsHero,
+    targetPage: "products",
+    eyebrow: "PREMIUM PRODUCTS • CLINICAL FORMULATIONS",
+    title: "Formulated for Superior Clinical Results.",
+    description: "Explore professional skincare solutions and medical-grade formulations engineered to complement aesthetic procedures.",
+    primaryBtn: "Explore Products",
+    secondaryBtn: "Get a Quote",
+    positionClass: "pos-right"
+  },
+  {
+    id: "technology",
+    image: technologyHero,
+    targetPage: "technology",
+    eyebrow: "ADVANCED TECHNOLOGY • PROFESSIONAL RESULTS",
+    title: "Powering the Future of Aesthetics.",
+    description: "Discover advanced aesthetic technology designed to help professionals deliver precision, performance and exceptional clinical results.",
+    primaryBtn: "Explore Technology",
+    secondaryBtn: "Get a Quote",
+    positionClass: "pos-right"
+  },
+  {
+    id: "faaast",
+    image: faaastHero,
+    targetPage: "academy",
+    eyebrow: "FAAAST ACADEMY • EXPERT EDUCATION",
+    title: "Empowering Aesthetics Specialists.",
+    description: "Hands-on clinical training, live procedure workshops, and career placement support led by industry-leading expert dermatologists.",
+    primaryBtn: "Explore Academy",
+    secondaryBtn: "Get a Quote",
+    positionClass: "pos-right"
+  }
+];
+
+const defaultOrders = [
+  {
+    id: 'FC-SKIN-2026-894210',
+    customer: 'Dr. Rajesh Varma',
+    email: 'user@fulcrum.com',
+    date: '2026-08-05',
+    items: [
+      { name: 'Fulcrum Xfoliate L-CAFFEINE-L Serum', qty: 2, price: 1999, img: '/images/products/caffeine-hero.jpg' }
+    ],
+    total: 3998,
+    status: 'Shipped',
+    trackingNo: 'EXP-BLR-902841',
+    estDelivery: '2026-08-09'
+  },
+  {
+    id: 'FC-SKIN-2026-731904',
+    customer: 'Dr. Ananya Sen',
+    email: 'ananya@aesthetica.in',
+    date: '2026-07-28',
+    items: [
+      { name: 'Fulcrum Xfoliate C VIT Brightening Serum', qty: 1, price: 2399, img: '/images/products/cvit-hero.jpg' },
+      { name: 'Fulcrum Radiance Cellular Renewal Cream', qty: 1, price: 2199, img: '/images/products/cream-hero.jpg' }
+    ],
+    total: 4598,
+    status: 'Delivered',
+    trackingNo: 'EXP-DEL-410928',
+    estDelivery: '2026-07-31'
+  },
+  {
+    id: 'FC-SKIN-2026-512093',
+    customer: 'Dr. Vikram Malhotra',
+    email: 'drvikram@skinclinic.com',
+    date: '2026-08-08',
+    items: [
+      { name: 'Fulcrum Radiance Cellular Renewal Cream', qty: 2, price: 2199, img: '/images/products/cream-hero.jpg' }
+    ],
+    total: 4398,
+    status: 'Processing',
+    trackingNo: 'EXP-MUM-712038',
+    estDelivery: '2026-08-12'
+  }
+];
+
+const defaultQuotes = [
+  {
+    id: 'LEAD-901',
+    name: 'Dr. Meera Kapur',
+    email: 'meera@kapurskin.com',
+    phone: '+91 98112 33445',
+    requestedDevice: 'Fulcrum Diode Master 808nm',
+    clinic: 'Kapur Skin & Laser Center, Delhi',
+    date: '2026-08-07',
+    status: 'New'
+  },
+  {
+    id: 'LEAD-902',
+    name: 'Dr. Rohan Deshmukh',
+    email: 'rohan@deshmukhaesthetics.com',
+    phone: '+91 97665 12345',
+    requestedDevice: 'Fulcrum Cosmofrax CO2 Fractional Laser',
+    clinic: 'Deshmukh Aesthetics, Mumbai',
+    date: '2026-08-06',
+    status: 'Contacted'
+  }
+];
+
+const defaultCustomers = [
+  { id: 'c_1', name: 'Dr. Rajesh Varma', email: 'user@fulcrum.com', phone: '+91 98765 43210', clinicName: 'Aura Medical Aesthetics', status: 'Active', joined: '2026-06-12' },
+  { id: 'c_2', name: 'Dr. Ananya Sen', email: 'ananya@aesthetica.in', phone: '+91 91234 56789', clinicName: 'Aesthetica Delhi', status: 'Active', joined: '2026-07-15' },
+  { id: 'c_3', name: 'Dr. Vikram Malhotra', email: 'drvikram@skinclinic.com', phone: '+91 93322 11000', clinicName: 'Malhotra Skin Clinic', status: 'Active', joined: '2026-08-01' }
+];
+
+export const DataProvider = ({ children }) => {
+  const [products, setProducts] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      const savedIds = new Set(parsed.map(p => p.id));
+      const newProducts = REAL_PRODUCTS.filter(p => !savedIds.has(p.id));
+      if (newProducts.length > 0) {
+        return [...parsed, ...newProducts];
+      }
+      return parsed;
+    }
+    return REAL_PRODUCTS;
+  });
+
+  const [technologies, setTechnologies] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.TECHNOLOGIES);
+    return saved ? JSON.parse(saved) : REAL_TECHNOLOGIES;
+  });
+
+  const [heroSlides, setHeroSlides] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.HERO_SLIDES);
+    return saved ? JSON.parse(saved) : defaultSlides;
+  });
+
+  const [orders, setOrders] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.ORDERS);
+    return saved ? JSON.parse(saved) : defaultOrders;
+  });
+
+  const [quotes, setQuotes] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.QUOTES);
+    return saved ? JSON.parse(saved) : defaultQuotes;
+  });
+
+  const [customers, setCustomers] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+    return saved ? JSON.parse(saved) : defaultCustomers;
+  });
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+  }, [products]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.TECHNOLOGIES, JSON.stringify(technologies));
+  }, [technologies]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.HERO_SLIDES, JSON.stringify(heroSlides));
+  }, [heroSlides]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+  }, [orders]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(quotes));
+  }, [quotes]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
+  }, [customers]);
+
+  // Skincare CRUD methods
+  const addProduct = (newProd) => {
+    setProducts((prev) => [newProd, ...prev]);
+  };
+
+  const updateProduct = (updatedProd) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === updatedProd.id ? updatedProd : p))
+    );
+  };
+
+  const deleteProduct = (prodId) => {
+    setProducts((prev) => prev.filter((p) => p.id !== prodId));
+  };
+
+  // Hero content methods
+  const updateHeroSlide = (updatedSlide) => {
+    setHeroSlides((prev) =>
+      prev.map((slide) => (slide.id === updatedSlide.id ? { ...slide, ...updatedSlide } : slide))
+    );
+  };
+
+  // Quote leads methods
+  const addQuoteLead = (lead) => {
+    setQuotes((prev) => [{ id: 'LEAD-' + Date.now(), date: new Date().toISOString().split('T')[0], status: 'New', ...lead }, ...prev]);
+  };
+
+  const updateQuoteStatus = (leadId, newStatus) => {
+    setQuotes((prev) =>
+      prev.map((q) => (q.id === leadId ? { ...q, status: newStatus } : q))
+    );
+  };
+
+  // Order methods
+  const addOrder = (newOrder) => {
+    setOrders((prev) => [newOrder, ...prev]);
+  };
+
+  const updateOrderStatus = (orderId, newStatus) => {
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
+    );
+  };
+
+  // Customer status methods
+  const addCustomer = (customer) => {
+    setCustomers((prev) => [...prev, { id: 'c_' + Date.now(), joined: new Date().toISOString().split('T')[0], status: 'Active', ...customer }]);
+  };
+
+  const updateCustomerStatus = (custId, newStatus) => {
+    setCustomers((prev) =>
+      prev.map((c) => (c.id === custId ? { ...c, status: newStatus } : c))
+    );
+  };
+
+  return (
+    <DataContext.Provider
+      value={{
+        products,
+        technologies,
+        heroSlides,
+        orders,
+        quotes,
+        customers,
+        addProduct,
+        updateProduct,
+        deleteProduct,
+        updateHeroSlide,
+        addQuoteLead,
+        updateQuoteStatus,
+        addOrder,
+        updateOrderStatus,
+        addCustomer,
+        updateCustomerStatus
+      }}
+    >
+      {children}
+    </DataContext.Provider>
+  );
+};
+
+export const useData = () => {
+  const context = useContext(DataContext);
+  if (!context) {
+    throw new Error('useData must be used within a DataProvider');
+  }
+  return context;
+};

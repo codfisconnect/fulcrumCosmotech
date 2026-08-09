@@ -1,0 +1,800 @@
+/* =====================================================================
+   FULCRUM COSMOTECH - SKINCARE DETAIL PAGE STYLES
+   ===================================================================== */
+
+.skincare-detail-wrapper {
+  background-color: #f8fafc;
+  min-height: 100vh;
+  padding-bottom: 4rem;
+}
+
+/* Breadcrumb Bar */
+.skincare-breadcrumb-bar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.85rem 0;
+}
+
+.breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.back-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  color: #0b4da2;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.back-link-btn:hover {
+  color: #f36f21;
+}
+
+.breadcrumb-divider {
+  color: #cbd5e1;
+}
+
+.breadcrumb-category {
+  font-weight: 600;
+  color: #475569;
+}
+
+.breadcrumb-current {
+  font-weight: 700;
+  color: #0b4da2;
+}
+
+/* Hero Section Grid */
+.skincare-detail-hero {
+  padding: 3rem 0;
+}
+
+.skincare-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3.5rem;
+  align-items: start;
+}
+
+/* LEFT COLUMN: Gallery */
+.skincare-gallery-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.skincare-main-image-box {
+  position: relative;
+  height: 480px;
+  background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 30px rgba(10, 25, 47, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.skincare-main-image-box:hover {
+  border-color: #bfdbfe;
+  box-shadow: 0 16px 40px rgba(11, 77, 162, 0.12);
+}
+
+.skincare-main-img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: drop-shadow(0 8px 24px rgba(11, 77, 162, 0.1));
+}
+
+.skincare-main-image-box:hover .skincare-main-img {
+  transform: scale(1.05);
+}
+
+.skincare-zoom-badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  padding: 0.35rem 0.8rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #0b4da2;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.skincare-view-tag {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  background: rgba(10, 25, 47, 0.85);
+  color: #ffffff;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* 3 Thumbnails Strip */
+.skincare-thumbnails-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.skincare-thumb-btn {
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.5rem;
+  height: 95px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  overflow: hidden;
+}
+
+.skincare-thumb-btn img {
+  max-height: 56px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.skincare-thumb-btn .thumb-caption {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #64748b;
+  margin-top: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.skincare-thumb-btn:hover {
+  border-color: #bfdbfe;
+  transform: translateY(-2px);
+}
+
+.skincare-thumb-btn.active {
+  border-color: #f36f21;
+  box-shadow: 0 4px 14px rgba(243, 111, 33, 0.25);
+  background-color: #fff4ec;
+}
+
+.skincare-thumb-btn.active .thumb-caption {
+  color: #f36f21;
+}
+
+/* RIGHT COLUMN: Buying Details */
+.skincare-info-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.skincare-meta-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.skincare-category-badge {
+  font-size: 0.775rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f36f21;
+}
+
+.skincare-stock-badge {
+  font-size: 0.775rem;
+  font-weight: 700;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #dcfce7;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+}
+
+.skincare-product-title {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #0b4da2;
+  margin-bottom: 0.85rem;
+  letter-spacing: -0.01em;
+}
+
+.skincare-reviews-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.stars-box {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.rating-score {
+  font-weight: 800;
+  color: #1e293b;
+  font-size: 0.925rem;
+}
+
+.rating-count {
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+/* Price Box */
+.skincare-price-card {
+  background: #ffffff;
+  padding: 1.25rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 1.5rem;
+}
+
+.price-value-box {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  color: #0b4da2;
+  line-height: 1;
+}
+
+.currency-symbol {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.price-num {
+  font-size: 2.4rem;
+  font-weight: 800;
+}
+
+.price-details-note {
+  font-size: 0.85rem;
+  color: #475569;
+  margin-top: 0.5rem;
+}
+
+/* Summary */
+.skincare-summary-text {
+  font-size: 0.95rem;
+  color: #40516a;
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+}
+
+/* Highlights */
+.skincare-highlights-box {
+  margin-bottom: 1.5rem;
+}
+
+.skincare-highlights-box h4 {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0b4da2;
+  margin-bottom: 0.75rem;
+}
+
+.skincare-highlights-box ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.skincare-highlights-box li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: #334155;
+}
+
+/* Suitable Pockets */
+.skincare-suitable-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+  flex-wrap: wrap;
+}
+
+.suitable-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.suitable-pills {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.suitable-pill {
+  font-size: 0.775rem;
+  font-weight: 700;
+  background: #fff4ec;
+  color: #f36f21;
+  padding: 0.3rem 0.75rem;
+  border-radius: 9999px;
+}
+
+/* Buy Box & Quantity */
+.skincare-buy-box {
+  background: #ffffff;
+  padding: 1.5rem;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(10, 25, 47, 0.04);
+  margin-bottom: 1.5rem;
+}
+
+.qty-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.qty-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.qty-picker {
+  display: flex;
+  align-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.qty-picker button {
+  background: none;
+  border: none;
+  padding: 0.4rem 0.75rem;
+  color: #334155;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease;
+}
+
+.qty-picker button:hover {
+  background: #e2e8f0;
+  color: #0b4da2;
+}
+
+.qty-picker span {
+  padding: 0 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0b4da2;
+}
+
+.skincare-dual-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.btn-add-to-cart-lg {
+  padding: 0.9rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  background: #0b4da2;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(11, 77, 162, 0.2);
+}
+
+.btn-add-to-cart-lg:hover {
+  background: #083b7e;
+  transform: translateY(-2px);
+}
+
+.btn-add-to-cart-lg.added {
+  background: #16a34a;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.2);
+}
+
+.btn-buy-now-lg {
+  padding: 0.9rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  background: #f36f21;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(243, 111, 33, 0.2);
+}
+
+.btn-buy-now-lg:hover {
+  background: #d95a0e;
+  transform: translateY(-2px);
+}
+
+/* Trust Footer */
+.skincare-trust-footer {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.trust-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.775rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+/* Information Tabs */
+.skincare-info-tabs-section {
+  padding: 3rem 0;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+}
+
+.tabs-bar {
+  display: flex;
+  gap: 1rem;
+  border-bottom: 2px solid #e2e8f0;
+  margin-bottom: 2rem;
+}
+
+.tab-btn {
+  padding: 0.85rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #64748b;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.2s ease;
+}
+
+.tab-btn.active {
+  color: #0b4da2;
+  border-bottom-color: #f36f21;
+}
+
+.tab-content-block h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0b4da2;
+  margin-bottom: 1rem;
+}
+
+.tab-content-block p {
+  font-size: 0.975rem;
+  color: #40516a;
+  line-height: 1.7;
+  margin-bottom: 1rem;
+  max-width: 900px;
+}
+
+.clinical-features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.c-feature-card {
+  background: #f8fafc;
+  padding: 1.5rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.c-feature-card h4 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0b4da2;
+  margin: 0.75rem 0 0.35rem 0;
+}
+
+.c-feature-card p {
+  font-size: 0.875rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.ingredients-pills-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.ing-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: #f8fafc;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.usage-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+  max-width: 800px;
+}
+
+.usage-step {
+  display: flex;
+  gap: 1.25rem;
+  background: #f8fafc;
+  padding: 1.25rem 1.5rem;
+  border-radius: 12px;
+  border-left: 4px solid #f36f21;
+}
+
+.step-num {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #f36f21;
+}
+
+.usage-step h4 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0b4da2;
+  margin-bottom: 0.25rem;
+}
+
+.usage-step p {
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.skincare-specs-table {
+  width: 100%;
+  max-width: 800px;
+  border-collapse: collapse;
+  margin-top: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.skincare-specs-table th, .skincare-specs-table td {
+  padding: 0.85rem 1.25rem;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.skincare-specs-table th {
+  background: #f8fafc;
+  font-weight: 700;
+  color: #0b4da2;
+  width: 35%;
+}
+
+.skincare-specs-table td {
+  color: #334155;
+  font-weight: 600;
+}
+
+/* Lightbox Modal */
+.skincare-lightbox-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 25, 47, 0.85);
+  backdrop-filter: blur(6px);
+}
+
+.lightbox-content {
+  position: relative;
+  z-index: 10;
+  width: 90%;
+  max-width: 900px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+}
+
+.lightbox-close-btn {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  background: #f1f5f9;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.lightbox-close-btn:hover {
+  background: #f36f21;
+  color: #ffffff;
+}
+
+.lightbox-image-wrapper {
+  width: 100%;
+  height: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.lightbox-img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.lightbox-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0b4da2;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.lightbox-arrow:hover {
+  background: #0b4da2;
+  color: #ffffff;
+}
+
+.lightbox-arrow.left { left: 1.5rem; }
+.lightbox-arrow.right { right: 1.5rem; }
+
+.lightbox-footer {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 1rem;
+}
+
+.lightbox-counter {
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.lightbox-thumbs {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lightbox-thumb-item {
+  width: 50px;
+  height: 50px;
+  border-radius: 8px;
+  border: 2px solid #e2e8f0;
+  background: #f8fafc;
+  padding: 0.25rem;
+  cursor: pointer;
+}
+
+.lightbox-thumb-item.active {
+  border-color: #f36f21;
+}
+
+.lightbox-thumb-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+  .skincare-hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .skincare-main-image-box {
+    height: 380px;
+  }
+  .clinical-features-grid, .ingredients-pills-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .skincare-product-title {
+    font-size: 1.75rem;
+  }
+  .skincare-dual-actions {
+    grid-template-columns: 1fr;
+  }
+  .skincare-thumbnails-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .skincare-thumb-btn {
+    height: 75px;
+  }
+}

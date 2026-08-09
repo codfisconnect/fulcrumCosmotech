@@ -3,11 +3,19 @@
 export const REAL_TECHNOLOGIES = [
   {
     id: 'tech-diode-master',
+    slug: 'fulcrum-diode-master-808nm',
     name: 'Fulcrum Diode Master 808nm',
     category: 'Laser Hair Removal',
     tagline: 'Gold-Standard Triple Wavelength Hair Removal Platform',
     description: 'High-speed triple wavelength (808nm, 755nm Alexandrite, and 1064nm YAG) laser hair removal console with real-time TEC sapphire contact cooling down to -10°C. Engineered for painless, high-frequency treatment across all Fitzpatrick skin types I-VI.',
-    imageUrl: '/images/diode.png',
+    imageUrl: '/images/products/diode-front.png',
+    mainImage: '/images/products/diode-front.png',
+    galleryImages: [
+      { id: 1, label: 'Front View', url: '/images/products/diode-front.png' },
+      { id: 2, label: 'Side / 3⁄4 Angle', url: '/images/products/diode-side.png' },
+      { id: 3, label: 'Back View', url: '/images/products/diode-back.png' },
+      { id: 4, label: 'Rear 3⁄4 Angle', url: '/images/products/diode-angle.png' }
+    ],
     isProfessionalOnly: true,
     wavelength: '808nm / 755nm / 1064nm',
     powerOutput: '1200W High Peak Power',
@@ -26,11 +34,19 @@ export const REAL_TECHNOLOGIES = [
   },
   {
     id: 'tech-cosmofrax-co2',
+    slug: 'fulcrum-cosmoflux-co2-fractional-laser',
     name: 'Fulcrum Cosmofrax CO2 Fractional Laser',
     category: 'Fractional Resurfacing',
     tagline: 'Precision Surgical & Micro-Ablative Skin Resurfacing',
     description: 'Advanced 10,600nm RF-excited metal tube CO2 fractional laser system designed for micro-ablative skin resurfacing, deep acne scar remodeling, surgical scar revision, and perioral rhytides treatment.',
-    imageUrl: '/images/cosmofrax.png',
+    imageUrl: '/images/products/cosmofrax-front.png',
+    mainImage: '/images/products/cosmofrax-front.png',
+    galleryImages: [
+      { id: 1, label: 'Front View', url: '/images/products/cosmofrax-front.png' },
+      { id: 2, label: 'Side / 3⁄4 Angle', url: '/images/products/cosmofrax-side.png' },
+      { id: 3, label: 'Back View', url: '/images/products/cosmofrax-back.png' },
+      { id: 4, label: 'Rear 3⁄4 Angle', url: '/images/products/cosmofrax-angle.png' }
+    ],
     isProfessionalOnly: true,
     wavelength: '10,600nm Fractional CO2 Laser',
     powerOutput: '60W Metal RF Excitation Tube',
@@ -50,11 +66,19 @@ export const REAL_TECHNOLOGIES = [
   },
   {
     id: 'tech-cosmofreeze',
+    slug: 'fulcrum-cosmofreeze-cryolipolysis-workstation',
     name: 'Fulcrum CosmoFreeze Cryolipolysis Workstation',
     category: 'Body Contouring & Cryo',
     tagline: '360° Surround Cooling Adipocyte Reduction System',
     description: 'Dual-handle 360-degree surround cooling cryolipolysis station engineered for non-invasive subcutaneous fat layer reduction, body sculpting, and targeted stubborn roll elimination.',
-    imageUrl: '/images/cosmofreeze-small.png',
+    imageUrl: '/images/products/cosmofreeze-front.png',
+    mainImage: '/images/products/cosmofreeze-front.png',
+    galleryImages: [
+      { id: 1, label: 'Front View', url: '/images/products/cosmofreeze-front.png' },
+      { id: 2, label: 'Side / 3⁄4 Angle', url: '/images/products/cosmofreeze-side.png' },
+      { id: 3, label: 'Back View', url: '/images/products/cosmofreeze-back.png' },
+      { id: 4, label: 'Rear 3⁄4 Angle', url: '/images/products/cosmofreeze-angle.png' }
+    ],
     isProfessionalOnly: true,
     wavelength: 'Controlled Cryo Cooling (-11°C to +5°C)',
     powerOutput: '800W System Power / Dual Vacuum Pump',
@@ -74,11 +98,19 @@ export const REAL_TECHNOLOGIES = [
   },
   {
     id: 'tech-koolvaq',
+    slug: 'fulcrum-koolvaq-skin-cryo-cooling',
     name: 'Fulcrum KoolVaq Skin Cryo Cooling Companion',
     category: 'Clinical Companion & Cooling',
     tagline: 'Continuous Forced Cold-Air Thermal Protection Unit',
-    description: 'Continuous forced cold-air skin cooling workstation delivering -30°C thermal protection for high-energy laser treatments, RF microneedling, and tattoo removal procedures to maximize patient comfort and prevent epidermal thermal shock.',
-    imageUrl: '/images/koolvaq-small.png',
+    description: 'Continuous forced cold-air skin cooling workstation delivering -30°C thermal protection for high-energy laser treatments, RF microneedling, and tattoo removal procedures.',
+    imageUrl: '/images/products/koolvaq-front.png',
+    mainImage: '/images/products/koolvaq-front.png',
+    galleryImages: [
+      { id: 1, label: 'Front View', url: '/images/products/koolvaq-front.png' },
+      { id: 2, label: 'Side / 3⁄4 Angle', url: '/images/products/koolvaq-side.png' },
+      { id: 3, label: 'Back View', url: '/images/products/koolvaq-back.png' },
+      { id: 4, label: 'Rear 3⁄4 Angle', url: '/images/products/koolvaq-angle.png' }
+    ],
     isProfessionalOnly: true,
     wavelength: 'Sub-Zero Air Blast Delivery',
     powerOutput: '1500L/min Variable Airflow Velocity',
@@ -98,11 +130,19 @@ export const REAL_TECHNOLOGIES = [
   },
   {
     id: 'tech-cosmosonic-us900',
+    slug: 'fulcrum-cosmosonic-us900-focused-ultrasound',
     name: 'Fulcrum Cosmosonic US-900 Focused Ultrasound',
     category: 'Non-Surgical Facelift & HIFU',
     tagline: 'Precision Diagnostic & SMAS Layer Ultrasonic Console',
-    description: 'Precision Focused Ultrasound diagnostic & therapeutic lifting console. Targets 1.5mm, 3.0mm, 4.5mm, and 13mm dermal tissue depths for non-invasive face lifting, submental contouring, and skin tightening.',
-    imageUrl: '/images/us900-tr.png',
+    description: 'Precision Focused Ultrasound diagnostic & therapeutic lifting console. Targets 1.5mm, 3.0mm, 4.5mm, and 13mm dermal tissue depths for non-invasive face lifting.',
+    imageUrl: '/images/products/us900-front.png',
+    mainImage: '/images/products/us900-front.png',
+    galleryImages: [
+      { id: 1, label: 'Front View', url: '/images/products/us900-front.png' },
+      { id: 2, label: 'Side / 3⁄4 Angle', url: '/images/products/us900-side.png' },
+      { id: 3, label: 'Back View', url: '/images/products/us900-back.png' },
+      { id: 4, label: 'Rear 3⁄4 Angle', url: '/images/products/us900-angle.png' }
+    ],
     isProfessionalOnly: true,
     wavelength: 'Focused Ultrasound (4MHz & 7MHz)',
     powerOutput: '0.1J - 3.0J Adjustable Energy Output',
@@ -122,11 +162,19 @@ export const REAL_TECHNOLOGIES = [
   },
   {
     id: 'tech-hydroderm-re1',
+    slug: 'fulcrum-hydroderm-microdermabrasion',
     name: 'Fulcrum HydroDerm Microdermabrasion System',
     category: 'Medical Hydro-Facial',
     tagline: 'Dual Microdermabrasion & Serum Infusion Workstation',
     description: 'Medical-grade dual micro-dermabrasion and serum hydro-infusion workstation featuring adjustable vacuum pressure gauges, diamond tips, and gentle vortex deep pore extraction.',
-    imageUrl: '/images/re1.png',
+    imageUrl: '/images/products/hydroderm-front.png',
+    mainImage: '/images/products/hydroderm-front.png',
+    galleryImages: [
+      { id: 1, label: 'Front View', url: '/images/products/hydroderm-front.png' },
+      { id: 2, label: 'Side / 3⁄4 Angle', url: '/images/products/hydroderm-side.png' },
+      { id: 3, label: 'Back View', url: '/images/products/hydroderm-back.png' },
+      { id: 4, label: 'Rear 3⁄4 Angle', url: '/images/products/hydroderm-angle.png' }
+    ],
     isProfessionalOnly: false,
     wavelength: 'Vacuum Micro-Suction (90kPa)',
     powerOutput: '350W Medical Vacuum Pump',
@@ -143,165 +191,217 @@ export const REAL_TECHNOLOGIES = [
       'Non-Invasive with Zero Downtime',
       'Variable Vacuum Control Dial'
     ]
-  },
-  {
-    id: 'tech-cosmopila-ipl',
-    name: 'Fulcrum CosmoPila Multi-Spectrum IPL System',
-    category: 'Phototherapy & IPL',
-    tagline: 'Multi-Wavelength Intense Pulsed Light Workstation',
-    description: 'Multi-wavelength Intense Pulsed Light (IPL) system for photo-rejuvenation, vascular lesion treatment, active acne reduction, and epidermal pigmentation lightening.',
-    imageUrl: '/images/cosmopilatelg-small.png',
-    isProfessionalOnly: true,
-    wavelength: '420nm / 530nm / 590nm / 640nm Cut-Off Filters',
-    powerOutput: '50J/cm² Maximum Fluence',
-    coolingSystem: 'Integrated Sapphire Crystal Contact Cooling',
-    applications: [
-      'Diffused Facial Redness & Telangiectasia',
-      'Sun Damage & Age Spot Lightening',
-      'Active Inflammatory Acne Phototherapy',
-      'Collagen Toning & Skin Refinement'
-    ],
-    benefits: [
-      'Interchangeable Precision Cut-off Filters',
-      'Large Spot Size for Rapid Treatment',
-      'Customizable Pulse Width & Delay Settings',
-      'High Safety Rating on Delicate Skin'
-    ]
-  },
-  {
-    id: 'tech-thermotherapy-rf',
-    name: 'Fulcrum Thermotherapy 5.1 Multi-Polar RF System',
-    category: 'RF Skin Tightening',
-    tagline: '5-in-1 Thermal Radiofrequency Body Sculpting Unit',
-    description: '5-in-1 Multi-polar radiofrequency thermal body sculpting workstation. Stimulates deep neocollagenesis and lymphatic drainage for facial V-shaping, arm tightening, and post-pregnancy skin firming.',
-    imageUrl: '/images/bs1.png',
-    isProfessionalOnly: true,
-    wavelength: '2MHz Multi-Polar RF + Thermal Heat',
-    powerOutput: '150W RF Power Output',
-    coolingSystem: 'Thermal Temperature Feedback Monitor',
-    applications: [
-      'Facial V-Line Contouring & Jowl Tightening',
-      'Arm & Abdomen Post-Pregnancy Firming',
-      'Cellulite Smoothening & Lymphatic Drainage',
-      'Dermal Collagen Matrix Remodeling'
-    ],
-    benefits: [
-      '5 Specialized Treatment Probes Included',
-      'Painless Thermal Warming Sensation',
-      'Immediate Fibroblast Stimulation',
-      'Suitable for Face, Neck & Full Body'
-    ]
-  },
-  {
-    id: 'tech-microderm-scope',
-    name: 'Fulcrum MicroDerm Digital Skin & Hair Scope',
-    category: 'Diagnostic & Imaging',
-    tagline: 'High-Resolution 200x Polarized Dermatoscope',
-    description: 'High-resolution digital dermatoscope with 200x magnification, polarized LED lighting, and AI skin follicle analysis software for pre-treatment clinical diagnosis.',
-    imageUrl: '/images/di1.png',
-    isProfessionalOnly: false,
-    wavelength: 'UV 365nm / Polarized White Light',
-    powerOutput: 'USB 3.0 / Wireless HD Connection',
-    coolingSystem: 'Solid State LED Engine',
-    applications: [
-      'Follicular Density & Scalp Analysis',
-      'Pigment Depth & Vascularity Diagnosis',
-      'Pre & Post-Treatment Clinical Documentation',
-      'Patient Consultation Visual Demo'
-    ],
-    benefits: [
-      '200x Optical & Digital Zoom',
-      'Instant Patient Report Generation',
-      'Polarized Filter Reduces Surface Glare',
-      'Lightweight Ergonomic Handpiece'
-    ]
-  },
-  {
-    id: 'tech-deluxe-chair',
-    name: 'Fulcrum Deluxe Ergonomic Treatment Chair',
-    category: 'Clinic Equipment & Furniture',
-    tagline: 'Multi-Motor Clinical Examination & Procedure Chair',
-    description: 'Multi-motor ergonomic clinical procedure chair with 360° rotation, foot pedal control, memory foam padding, and seamless medical-grade anti-bacterial upholstery.',
-    imageUrl: '/images/chair-new-small.png',
-    isProfessionalOnly: false,
-    wavelength: 'Motorized Height & Back Adjustment',
-    powerOutput: 'Heavy-Duty 250kg Weight Capacity',
-    coolingSystem: 'Breathable Medical PU Leather',
-    applications: [
-      'Laser & Light Treatment Positioning',
-      'Facial Rejuvenation & Injectables Ergonomics',
-      'Minor Clinical Surgical Procedures',
-      'Patient Consultation & Comfort'
-    ],
-    benefits: [
-      'Triple Heavy-Duty Linear Actuators',
-      'Hand Remote & Foot Controller Included',
-      'Seamless Wipe-Clean Sanitation Surface',
-      'Fully Flat Recline for Surgical Precision'
-    ]
   }
 ];
 
 export const REAL_PRODUCTS = [
   {
-    id: 'prod-hydra-serum',
-    name: 'Fulcrum Hydra Glow Serum',
-    category: 'Hydration & Barrier Repair',
-    size: '30ml / 1.01 fl. oz',
-    description: 'Clinical-grade triple molecular weight hyaluronic acid serum fortified with 5% Vitamin B5 (Panthenol) and Centella Asiatica for intensive post-laser hydration and barrier restoration.',
-    activeIngredients: ['3% Multi-Weight Hyaluronic Acid', '5% Vitamin B5 (Panthenol)', 'Centella Asiatica Extract', 'Madecassoside'],
-    skinType: ['All Skin Types', 'Dehydrated Skin', 'Post-Procedure Treated Skin'],
-    usageInstructions: 'Apply 4-5 drops onto clean skin morning and evening. Ideal immediately following clinical facials and light laser therapies.',
-    imageUrl: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80',
-    priceRange: 'B2B Professional Pricing Available'
+    id: 'serum-caffeine',
+    slug: 'fulcrum-xfoliate-l-caffeine-l-serum',
+    name: 'Fulcrum Xfoliate L-CAFFEINE-L Serum',
+    category: 'FACIAL SERUM',
+    price: 1999,
+    formattedPrice: '₹ 1,999',
+    imageUrl: '/images/products/caffeine-hero.jpg',
+    description: 'Clinical-grade L-Caffeine-L de-puffing and clarifying serum. Formulated with pure Caffeine, Lactic Acid, and multi-molecular weight Hyaluronic Acid to eliminate facial congestion, reduce puffiness, and smooth skin texture.',
+    size: '60 ml',
+    inStock: true,
+    galleryImages: [
+      { id: 1, label: 'Product', url: '/images/products/caffeine-hero.jpg' },
+      { id: 2, label: 'Packaging', url: '/images/products/caffeine-packaging.jpg' },
+      { id: 3, label: 'Ingredients', url: '/images/products/caffeine-ingredients.jpg' }
+    ],
+    activeIngredients: ['Caffeine Extract 5%', 'Lactic Acid 3%', 'Triple Hyaluronic Acid', 'Niacinamide 2%'],
+    keyBenefits: [
+      'De-puffs and clarifies tired or congested facial contours',
+      'Exfoliates dead epidermal micro-cells smoothly',
+      'Restores deep dermal hydration & moisture barrier',
+      'Formulated specifically for post-procedure skin calming'
+    ],
+    suitableFor: ['Tired & Dull Skin', 'Congested Pores', 'All Skin Types', 'Post-Treatment Skin'],
+    usageInstructions: 'Apply 3-4 drops onto clean face and neck morning and evening prior to heavy creams.'
   },
   {
-    id: 'prod-brightening-c20',
-    name: 'Fulcrum Brightening Serum 20% Vitamin C',
-    category: 'Pigmentation & Radiance',
-    size: '30ml / 1.01 fl. oz',
-    description: 'Stabilized 20% L-Ascorbic Acid combined with 0.5% Ferulic Acid and Vitamin E. Effectively reduces melasma, post-inflammatory hyperpigmentation (PIH), and environmental photo-damage.',
-    activeIngredients: ['20% L-Ascorbic Acid', '0.5% Ferulic Acid', '1% Tocopherol (Vitamin E)', 'Alpha Arbutin'],
-    skinType: ['Hyperpigmented Skin', 'Dull Skin', 'Sun Damaged Skin'],
-    usageInstructions: 'Apply 3-4 drops to face and neck every morning prior to sun protection. Avoid direct contact with broken post-ablative skin.',
-    imageUrl: 'https://images.unsplash.com/photo-1608248597359-9686e0154868?auto=format&fit=crop&w=800&q=80',
-    priceRange: 'B2B Professional Pricing Available'
+    id: 'serum-cvit',
+    slug: 'fulcrum-xfoliate-c-vit-brightening-serum',
+    name: 'Fulcrum Xfoliate C VIT Brightening Serum',
+    category: 'BRIGHTENING SERUM',
+    price: 2399,
+    formattedPrice: '₹ 2,399',
+    imageUrl: '/images/products/cvit-hero.jpg',
+    description: 'Stabilized 3-O-Ethyl Ascorbic Acid Vitamin C brightening serum fortified with Hyaluronic Acid and botanical radiance boosters. Effectively fades melasma, sun spots, and post-acne hyperpigmentation.',
+    size: '60 ml',
+    inStock: true,
+    galleryImages: [
+      { id: 1, label: 'Product', url: '/images/products/cvit-hero.jpg' },
+      { id: 2, label: 'Packaging', url: '/images/products/cvit-packaging.jpg' },
+      { id: 3, label: 'Ingredients', url: '/images/products/cvit-ingredients.jpg' }
+    ],
+    activeIngredients: ['3-O-Ethyl Ascorbic Acid 15%', 'Hyaluronic Acid 2%', 'Ferulic Acid 0.5%', 'Alpha Arbutin'],
+    keyBenefits: [
+      'High-potency stabilized Vitamin C brightens uneven skin tone',
+      'Inhibits melanin synthesis and fades dark spots',
+      'Provides intense antioxidant defense against urban pollution',
+      'Delivers immediate glass-skin luminosity and hydration'
+    ],
+    suitableFor: ['Hyperpigmented Skin', 'Uneven Skin Tone', 'Sun Damaged Skin', 'Dull Skin'],
+    usageInstructions: 'Dispense 4 drops every morning onto face and neck prior to applying moisturizer and SPF 50+.'
   },
   {
-    id: 'prod-radiance-cream',
-    name: 'Fulcrum Radiance Cream Professional Use',
-    category: 'Anti-Aging & Cellular Renewal',
+    id: 'cream-radiance',
+    slug: 'fulcrum-radiance-cellular-renewal-cream',
+    name: 'Fulcrum Radiance Cellular Renewal Cream',
+    category: 'RENEWAL CREAM',
+    price: 2199,
+    formattedPrice: '₹ 2,199',
+    imageUrl: '/images/products/cream-hero.jpg',
+    description: 'Biomimetic Copper Tripeptide night renewal cream fortified with 5% Niacinamide and Ceramide NP/AP/EOP complex to boost dermal density, repair skin barrier, and smooth fine lines.',
     size: '50g / 1.76 oz',
-    description: 'Professional night renewal treatment enriched with biomimetic copper peptides, Niacinamide, and ceramide complex to boost dermal matrix density and smooth texture.',
-    activeIngredients: ['Copper Tripeptide-1', '5% Niacinamide', 'Ceramide NP/AP/EOP', 'Squalane'],
-    skinType: ['Mature Skin', 'Sagging Skin', 'Fine Lines & Wrinkles'],
-    usageInstructions: 'Gently massage a nickel-sized amount onto clean face and neck in upward circular motions at night.',
-    imageUrl: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=800&q=80',
-    priceRange: 'B2B Professional Pricing Available'
+    inStock: true,
+    galleryImages: [
+      { id: 1, label: 'Product', url: '/images/products/cream-hero.jpg' },
+      { id: 2, label: 'Packaging', url: '/images/products/cream-packaging.jpg' },
+      { id: 3, label: 'Ingredients', url: '/images/products/cream-ingredients.jpg' }
+    ],
+    activeIngredients: ['Copper Tripeptide-1', 'Niacinamide 5%', 'Ceramide Complex (NP/AP/EOP)', 'Plant Squalane'],
+    keyBenefits: [
+      'Stimulates collagen & elastin matrix synthesis overnight',
+      'Restores lipid barrier function to prevent transepidermal water loss',
+      'Smooths fine lines, wrinkles, and rough surface texture',
+      'Nourishes dry and compromised post-laser skin'
+    ],
+    suitableFor: ['Mature & Dry Skin', 'Fine Lines & Wrinkles', 'Compromised Barrier', 'Post-Peel Skin'],
+    usageInstructions: 'Gently massage a nickel-sized amount over clean face and neck in upward circular motions at night.'
   },
   {
-    id: 'prod-niacinamide-10',
-    name: 'Fulcrum Pore Refining 10% Niacinamide Solution',
-    category: 'Acne & Sebum Control',
-    size: '30ml / 1.01 fl. oz',
-    description: 'Potent oil-regulating serum with 10% Niacinamide, 1% Zinc PCA, and Green Tea Extract to minimize enlarged pores, reduce sebum production, and smooth skin texture.',
-    activeIngredients: ['10% Pure Niacinamide', '1% Zinc PCA', 'Green Tea Polyphenols', 'Allantoin'],
-    skinType: ['Oily & Acne-Prone Skin', 'Enlarged Pores', 'Blemish-Prone Skin'],
-    usageInstructions: 'Dispense 3 drops onto clean skin before creams morning and evening.',
-    imageUrl: 'https://images.unsplash.com/photo-1617897903246-719242758050?auto=format&fit=crop&w=800&q=80',
-    priceRange: 'B2B Professional Pricing Available'
+    id: 'serum-mandi50',
+    slug: 'fulcrum-xfoliate-mandi50-serum',
+    name: 'Fulcrum Xfoliate MANDI-50 Serum',
+    category: 'FACIAL SERUM',
+    price: 2199,
+    formattedPrice: '₹ 2,199',
+    imageUrl: '/images/products/mandi50-hero.jpg',
+    description: 'Clinical-grade MANDI-50 gentle exfoliating solution. Specially formulated with Mandelic Acid and Tea Tree oil for acne-prone, congested, and uneven skin to clear surface blemishes, minimize redness, and smooth texture.',
+    size: '60 ml',
+    inStock: true,
+    galleryImages: [
+      { id: 1, label: 'Product Focus', url: '/images/products/mandi50-hero.jpg' },
+      { id: 2, label: 'Clinical Packaging', url: '/images/products/mandi50-hero.jpg' },
+      { id: 3, label: 'Active Ingredients', url: '/images/products/mandi50-hero.jpg' }
+    ],
+    activeIngredients: ['Mandelic Acid 10%', 'Tea Tree Oil 1%', 'Salicylic Acid (BHA) 0.5%', 'Centella Asiatica (Cica) Extract'],
+    keyBenefits: [
+      'Provides gentle surface exfoliation without micro-irritation',
+      'Unclogs pores and minimizes the appearance of acne lesions',
+      'Refines skin texture and boosts overall skin clarity',
+      'Soothes redness and inflammation associated with breakouts'
+    ],
+    suitableFor: ['Acne-Prone Skin', 'Uneven Skin Tone', 'Congested Pores', 'Sensitive Skin'],
+    usageInstructions: 'Apply 2-3 drops to clean, dry skin in the evening. Gently pat until fully absorbed. Start using 2-3 times a week, gradually increasing to daily use. Always follow with sunscreen during daytime.'
   },
   {
-    id: 'prod-uv-shield-50',
-    name: 'Fulcrum Advanced UV Defense SPF 50+ PA++++',
-    category: 'Sun Protection',
-    size: '50ml / 1.69 fl. oz',
-    description: 'Broad-spectrum mineral + chemical hybrid sunscreen specifically formulated for post-clinical procedure care. Leaves zero white cast, non-comedogenic, and water-resistant.',
-    activeIngredients: ['Zinc Oxide 12%', 'Titanium Dioxide 4%', 'Tinosorb S', 'Ectoin Skin Shield'],
-    skinType: ['All Skin Types', 'Sensitive Skin', 'Post-Laser Treated Skin'],
-    usageInstructions: 'Apply liberally 15 minutes before sun exposure. Reapply every 2 hours or after swimming.',
-    imageUrl: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80',
-    priceRange: 'B2B Professional Pricing Available'
+    id: 'serum-albright',
+    slug: 'fulcrum-xfoliate-albright-serum',
+    name: 'Fulcrum Xfoliate AL-BRIGHT Serum',
+    category: 'BRIGHTENING SERUM',
+    price: 2499,
+    formattedPrice: '₹ 2,499',
+    imageUrl: '/images/products/albright-hero.jpg',
+    description: 'High-potency AL-BRIGHT skin clarifying serum combining Alpha Arbutin and Lactic Acid. Specially engineered to fade stubborn hyperpigmentation, dark spots, and melasma while restoring smooth skin tone.',
+    size: '60 ml',
+    inStock: true,
+    galleryImages: [
+      { id: 1, label: 'Product Focus', url: '/images/products/albright-hero.jpg' },
+      { id: 2, label: 'Clinical Packaging', url: '/images/products/albright-hero.jpg' },
+      { id: 3, label: 'Active Ingredients', url: '/images/products/albright-hero.jpg' }
+    ],
+    activeIngredients: ['Alpha Arbutin 2%', 'Lactic Acid 5%', 'Hyaluronic Acid 1%', 'Licorice Root Extract'],
+    keyBenefits: [
+      'Visibly brightens skin and enhances overall radiance',
+      'Reduces the appearance of stubborn dark spots and melasma',
+      'Evens out skin tone and improves skin texture',
+      'Exfoliates gently while maintaining optimal hydration'
+    ],
+    suitableFor: ['Hyperpigmented Skin', 'Uneven Skin Tone', 'Dull Complexion', 'All Fitzpatrick Skin Types'],
+    usageInstructions: 'Apply 2-3 drops onto clean, dry skin after cleansing. Gently pat until fully absorbed. Suitable for daily use, preferably in the evening. Follow with moisturizer and broad-spectrum sunscreen (SPF 50+) during the day.'
+  },
+  {
+    id: 'serum-hexacomplex',
+    slug: 'fulcrum-xfoliate-hexacomplex-peel',
+    name: 'Fulcrum Xfoliate HEXA-COMPLEX Peel',
+    category: 'PROFESSIONAL PEEL',
+    price: 3199,
+    formattedPrice: '₹ 3,199',
+    imageUrl: '/images/products/hexacomplex-hero.jpg',
+    description: 'Professional-grade HEXA-COMPLEX resurfacing peel formulated with AHA, BHA, and PHA. Designed for weekly clinical resurfacing to clear congestion, refine pores, and boost cellular turnover.',
+    size: '60 ml',
+    inStock: true,
+    galleryImages: [
+      { id: 1, label: 'Product Focus', url: '/images/products/hexacomplex-hero.jpg' },
+      { id: 2, label: 'Clinical Packaging', url: '/images/products/hexacomplex-hero.jpg' },
+      { id: 3, label: 'Active Ingredients', url: '/images/products/hexacomplex-hero.jpg' }
+    ],
+    activeIngredients: ['AHA Complex (Glycolic + Lactic) 25%', 'BHA (Salicylic Acid) 2%', 'PHA (Gluconolactone) 5%', 'Centella Asiatica & Aloe Vera Extract'],
+    keyBenefits: [
+      'Provides deep chemical exfoliation to resurface skin texture',
+      'Fades hyperpigmentation, acne marks, and age spots',
+      'Clears congestion and refines appearance of enlarged pores',
+      'Enhances cellular turnover for a youthful, healthy glow'
+    ],
+    suitableFor: ['Dull & Rough Skin', 'Acne Scars & Marks', 'Weekly Resurfacing Treatment', 'Experienced Acid Users'],
+    usageInstructions: 'Apply a thin layer on clean, dry face, avoiding the eye area. Leave on for no more than 10 minutes, then rinse thoroughly with lukewarm water. Use once a week in the evening. Neutralize with cool water if tingling is intense. Always use sunscreen the following day.'
+  },
+  {
+    id: 'serum-salimandi',
+    slug: 'fulcrum-xfoliate-salimandi-serum',
+    name: 'Fulcrum Xfoliate SALI-MANDI Serum',
+    category: 'FACIAL SERUM',
+    price: 2299,
+    formattedPrice: '₹ 2,299',
+    imageUrl: '/images/products/salimandi-hero.jpg',
+    description: 'Double-action SALI-MANDI clarifying serum featuring Salicylic Acid and Mandelic Acid. Targeted to dissolve pore-clogging sebum, reduce active blemishes, and clear acne-prone skin.',
+    size: '60 ml',
+    inStock: true,
+    galleryImages: [
+      { id: 1, label: 'Product Focus', url: '/images/products/salimandi-hero.jpg' },
+      { id: 2, label: 'Clinical Packaging', url: '/images/products/salimandi-hero.jpg' },
+      { id: 3, label: 'Active Ingredients', url: '/images/products/salimandi-hero.jpg' }
+    ],
+    activeIngredients: ['Salicylic Acid (BHA) 2%', 'Mandelic Acid (AHA) 5%', 'Zinc PCA 1%', 'Niacinamide 2%'],
+    keyBenefits: [
+      'Deeply clarifies pores and regulates sebum production',
+      'Reduces active acne breakouts and blackheads',
+      'Exfoliates dead skin cells to prevent pore clogging',
+      'Soothes inflammation and smooths rough skin texture'
+    ],
+    suitableFor: ['Acne-Prone & Oily Skin', 'Congested Pores & Blackheads', 'Uneven Skin Texture', 'Blemish-Prone Skin'],
+    usageInstructions: 'Apply 2-3 drops to clean, dry skin, focusing on congested areas or active breakouts. Use once daily in the evening. Follow with a lightweight moisturizer and sunscreen during the day.'
+  },
+  {
+    id: 'serum-kclear',
+    slug: 'fulcrum-xfoliate-kclear-serum',
+    name: 'Fulcrum Xfoliate K-CLEAR Serum',
+    category: 'BRIGHTENING SERUM',
+    price: 2399,
+    formattedPrice: '₹ 2,399',
+    imageUrl: '/images/products/kclear-hero.jpg',
+    description: 'Advanced pigment correction solution incorporating Kojic Acid, AHA, and BHA. Specifically formulated to fade stubborn post-inflammatory hyperpigmentation, sun damage, and acne blemishes.',
+    size: '60 ml',
+    inStock: true,
+    galleryImages: [
+      { id: 1, label: 'Product Focus', url: '/images/products/kclear-hero.jpg' },
+      { id: 2, label: 'Clinical Packaging', url: '/images/products/kclear-hero.jpg' },
+      { id: 3, label: 'Active Ingredients', url: '/images/products/kclear-hero.jpg' }
+    ],
+    activeIngredients: ['Kojic Acid Dipalmitate 2%', 'Glycolic Acid (AHA) 3%', 'Salicylic Acid (BHA) 1%', 'Niacinamide 3%'],
+    keyBenefits: [
+      'Fades dark spots, sun damage, and acne-induced pigmentation',
+      'Visibly brightens and unifies uneven skin tone',
+      'Refines skin texture and minimizes blemishes',
+      'Supports cellular turnover for a fresh, luminous complexion'
+    ],
+    suitableFor: ['Hyperpigmented Skin', 'Stubborn Acne Marks & Scars', 'Dull & Uneven Complexion', 'All Skin Types'],
+    usageInstructions: 'Apply 2-3 drops onto clean, dry face in the evening, concentrating on areas with dark spots or pigmentation. Gently pat until absorbed. Always wear sunscreen (SPF 50+) during the day.'
   }
 ];
 
@@ -419,7 +519,7 @@ export const REAL_TESTIMONIALS = [
     id: 'test-3',
     name: 'Dr. Priya Nair, Cosmetic Physician',
     clinic: 'Lumiere Skin Institute, Bengaluru',
-    quote: 'Fulcrum’s turnkey consulting helped me open my second clinic branch within 60 days. From machine selection to staff SOPs, their team delivered 100% real results.',
+    quote: 'Fulcrum’s turnkey support helped me open my second clinic branch within 60 days. From machine selection to staff SOPs, their team delivered 100% real results.',
     rating: 5
   }
 ];
