@@ -209,7 +209,7 @@ export const SkincareDetailPage = ({ product, onBackToProducts, setActivePage })
                     backgroundColor: '#F0F6FF',
                     cursor: 'default'
                   }}>
-                       60 ml
+                    {product.size || '50 ml'}
                   </span>
                 </div>
               </div>
@@ -390,7 +390,7 @@ export const SkincareDetailPage = ({ product, onBackToProducts, setActivePage })
                     </tr>
                     <tr>
                       <th>Net Quantity / Size</th>
-                    <td>60 ml</td>
+                      <td>{product.size || '50 ml'}</td>
                     </tr>
                     <tr>
                       <th>Formulation Type</th>

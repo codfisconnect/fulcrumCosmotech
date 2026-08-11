@@ -12,7 +12,7 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
       <HeroSlider setActivePage={setActivePage} openQuoteModal={openQuoteModal} />
 
       {/* 2. Trust Metrics Counter Section */}
-      <section style={{ backgroundColor: '#0B4DA2', color: '#FFFFFF', padding: '2.5rem 0' }}>
+      <section style={{ backgroundColor: '#063970', color: '#FFFFFF', padding: '2.5rem 0' }}>
         <div className="container">
           <div style={{
             display: 'grid',
@@ -22,7 +22,7 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
           }} className="stats-grid">
             <div>
               <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#F36F21', lineHeight: 1 }}>500+</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#BFDBFE', marginTop: '0.35rem' }}>Aesthetic Clinics Served</div>
+              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#BFDBFE', marginTop: '0.35rem' }}>0</div>
             </div>
             <div>
               <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#F36F21', lineHeight: 1 }}>1,200+</div>

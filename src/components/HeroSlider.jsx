@@ -42,7 +42,7 @@ export const HeroSlider = ({ setActivePage, openQuoteModal }) => {
 
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, 4000);
+    }, 7000);
 
     return () => clearInterval(timer);
   }, [slides.length]);

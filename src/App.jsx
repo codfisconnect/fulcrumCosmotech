@@ -15,6 +15,7 @@ import { HomePage } from './pages/HomePage';
 import { TechnologyPage } from './pages/TechnologyPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { AcademyPage } from './pages/AcademyPage';
+import { ConsultingPage } from './pages/ConsultingPage';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -65,6 +66,8 @@ export function AppContent({ activePage, setActivePage }) {
         setActivePage('contact');
       } else if (path === '/academy') {
         setActivePage('academy');
+      } else if (path === '/consulting') {
+        setActivePage('consulting');
       } else {
         setActivePage('home');
       }
@@ -85,6 +88,7 @@ export function AppContent({ activePage, setActivePage }) {
     else if (activePage === 'about') expectedPath = '/about';
     else if (activePage === 'contact') expectedPath = '/contact';
     else if (activePage === 'academy') expectedPath = '/academy';
+    else if (activePage === 'consulting') expectedPath = '/consulting';
     else if (activePage === 'product-detail') expectedPath = `/products/${selectedProductSlug}`;
     else if (activePage === 'skincare-detail') expectedPath = `/products/${selectedSkincareSlug}`;
 
@@ -176,6 +180,13 @@ export function AppContent({ activePage, setActivePage }) {
         return <ProductsPage setActivePage={setActivePage} openSkincareDetail={openSkincareDetail} />;
       case 'academy':
         return <AcademyPage />;
+      case 'consulting':
+        return (
+          <ConsultingPage
+            setActivePage={setActivePage}
+            openQuoteModalForDevice={openQuoteModalForDevice}
+          />
+        );
       case 'about':
         return <AboutPage setActivePage={setActivePage} />;
       case 'contact':

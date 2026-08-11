@@ -42,6 +42,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
               <li><button onClick={() => setActivePage('technology')} style={{ color: '#CBD5E1' }}>Aesthetic Technology</button></li>
               <li><button onClick={() => setActivePage('products')} style={{ color: '#CBD5E1' }}>Professional Skincare</button></li>
               <li><button onClick={() => setActivePage('academy')} style={{ color: '#CBD5E1' }}>FAAAST Academy</button></li>
+              <li><button onClick={() => setActivePage('consulting')} style={{ color: '#CBD5E1' }}>Clinic Consulting</button></li>
               <li><button onClick={() => setActivePage('about')} style={{ color: '#CBD5E1' }}>About Fulcrum</button></li>
             </ul>
           </div>

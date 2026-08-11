@@ -204,7 +204,7 @@ export const REAL_PRODUCTS = [
     formattedPrice: '₹ 1,999',
     imageUrl: '/images/products/caffeine-hero.jpg',
     description: 'Clinical-grade L-Caffeine-L de-puffing and clarifying serum. Formulated with pure Caffeine, Lactic Acid, and multi-molecular weight Hyaluronic Acid to eliminate facial congestion, reduce puffiness, and smooth skin texture.',
-    size: '60 ml',
+    size: '50 ml',
     inStock: true,
     galleryImages: [
       { id: 1, label: 'Product', url: '/images/products/caffeine-hero.jpg' },
@@ -230,7 +230,7 @@ export const REAL_PRODUCTS = [
     formattedPrice: '₹ 2,399',
     imageUrl: '/images/products/cvit-hero.jpg',
     description: 'Stabilized 3-O-Ethyl Ascorbic Acid Vitamin C brightening serum fortified with Hyaluronic Acid and botanical radiance boosters. Effectively fades melasma, sun spots, and post-acne hyperpigmentation.',
-    size: '60 ml',
+    size: '50 ml',
     inStock: true,
     galleryImages: [
       { id: 1, label: 'Product', url: '/images/products/cvit-hero.jpg' },
@@ -282,7 +282,7 @@ export const REAL_PRODUCTS = [
     formattedPrice: '₹ 2,199',
     imageUrl: '/images/products/mandi50-hero.jpg',
     description: 'Clinical-grade MANDI-50 gentle exfoliating solution. Specially formulated with Mandelic Acid and Tea Tree oil for acne-prone, congested, and uneven skin to clear surface blemishes, minimize redness, and smooth texture.',
-    size: '60 ml',
+    size: '50 ml',
     inStock: true,
     galleryImages: [
       { id: 1, label: 'Product Focus', url: '/images/products/mandi50-hero.jpg' },
@@ -308,7 +308,7 @@ export const REAL_PRODUCTS = [
     formattedPrice: '₹ 2,499',
     imageUrl: '/images/products/albright-hero.jpg',
     description: 'High-potency AL-BRIGHT skin clarifying serum combining Alpha Arbutin and Lactic Acid. Specially engineered to fade stubborn hyperpigmentation, dark spots, and melasma while restoring smooth skin tone.',
-    size: '60 ml',
+    size: '50 ml',
     inStock: true,
     galleryImages: [
       { id: 1, label: 'Product Focus', url: '/images/products/albright-hero.jpg' },
@@ -334,7 +334,7 @@ export const REAL_PRODUCTS = [
     formattedPrice: '₹ 3,199',
     imageUrl: '/images/products/hexacomplex-hero.jpg',
     description: 'Professional-grade HEXA-COMPLEX resurfacing peel formulated with AHA, BHA, and PHA. Designed for weekly clinical resurfacing to clear congestion, refine pores, and boost cellular turnover.',
-    size: '60 ml',
+    size: '50 ml',
     inStock: true,
     galleryImages: [
       { id: 1, label: 'Product Focus', url: '/images/products/hexacomplex-hero.jpg' },
@@ -360,7 +360,7 @@ export const REAL_PRODUCTS = [
     formattedPrice: '₹ 2,299',
     imageUrl: '/images/products/salimandi-hero.jpg',
     description: 'Double-action SALI-MANDI clarifying serum featuring Salicylic Acid and Mandelic Acid. Targeted to dissolve pore-clogging sebum, reduce active blemishes, and clear acne-prone skin.',
-    size: '60 ml',
+    size: '50 ml',
     inStock: true,
     galleryImages: [
       { id: 1, label: 'Product Focus', url: '/images/products/salimandi-hero.jpg' },
@@ -386,7 +386,7 @@ export const REAL_PRODUCTS = [
     formattedPrice: '₹ 2,399',
     imageUrl: '/images/products/kclear-hero.jpg',
     description: 'Advanced pigment correction solution incorporating Kojic Acid, AHA, and BHA. Specifically formulated to fade stubborn post-inflammatory hyperpigmentation, sun damage, and acne blemishes.',
-    size: '60 ml',
+    size: '50 ml',
     inStock: true,
     galleryImages: [
       { id: 1, label: 'Product Focus', url: '/images/products/kclear-hero.jpg' },

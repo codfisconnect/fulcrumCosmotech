@@ -7,11 +7,11 @@
   background-color: #f8fafc;
 }
 
-/* EXACTLY THREE CARDS IN ONE HORIZONTAL ROW */
+/* FOUR CARDS IN ONE HORIZONTAL ROW ON DESKTOP */
 .ecosystem-grid-3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
   margin-top: 1rem;
 }
 
@@ -172,8 +172,8 @@
 
 @media (max-width: 1024px) {
   .ecosystem-grid-3 {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.25rem;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
   }
   .eco-pillar-card {
     height: 440px;
@@ -186,26 +186,14 @@
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 768px) {
   .ecosystem-grid-3 {
     grid-template-columns: 1fr;
-    gap: 1.75rem;
+    gap: 1.5rem;
   }
   .eco-pillar-card {
-    height: 380px;
-  }
-  .eco-pillar-title {
-    font-size: 1.6rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .eco-pillar-card {
-    height: 350px;
+    height: 310px;
     border-radius: 16px;
-  }
-  .eco-pillar-content {
-    padding: 1.5rem 1.25rem 1.25rem 1.25rem;
   }
   .eco-pillar-title {
     font-size: 1.4rem;
@@ -213,5 +201,22 @@
   .eco-pillar-desc {
     font-size: 0.875rem;
     margin-bottom: 0.85rem;
+    line-height: 1.45;
+  }
+  .eco-pillar-content {
+    padding: 1.5rem 1.25rem 1.25rem 1.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .eco-pillar-card {
+    height: 290px;
+  }
+  .eco-pillar-title {
+    font-size: 1.3rem;
+  }
+  .eco-pillar-desc {
+    font-size: 0.825rem;
+    margin-bottom: 0.75rem;
   }
 }

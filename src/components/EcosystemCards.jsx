@@ -5,6 +5,7 @@ import './EcosystemCards.css';
 import pillarTech from '../assets/cards/pillar-tech.png';
 import pillarProducts from '../assets/cards/pillar-products.png';
 import cardTraining from '../assets/cards/card-training.png';
+import cardConsulting from '../assets/cards/card-consulting.png';
 
 export const EcosystemCards = ({ setActivePage }) => {
   const cards = [
@@ -40,6 +41,17 @@ export const EcosystemCards = ({ setActivePage }) => {
       image: cardTraining,
       actionText: 'Explore Academy',
       targetPage: 'academy',
+      isFeatured: false
+    },
+    {
+      id: 'consulting',
+      label: '04 • BUSINESS CONSULTING',
+      title: 'Practice & Clinic Consulting',
+      description:
+        'Turnkey clinic setup, clinical protocols, operational workflow optimization, regulatory compliance, and patient growth strategy.',
+      image: cardConsulting,
+      actionText: 'Explore Consulting',
+      targetPage: 'consulting',
       isFeatured: false
     }
   ];

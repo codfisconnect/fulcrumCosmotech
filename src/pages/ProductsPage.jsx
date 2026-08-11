@@ -231,7 +231,7 @@ export const ProductsPage = ({ openSkincareDetail }) => {
                     />
 
                     <span className="product-size-badge">
-                      60 ML
+                      {product.size ? product.size.toUpperCase() : '50 ML'}
                     </span>
 
                   </div>
@@ -260,7 +260,7 @@ export const ProductsPage = ({ openSkincareDetail }) => {
                     {/* SIZE */}
 
                     <div className="product-size">
-                      Size: 60 ml
+                      Size: {product.size || '50 ml'}
                     </div>
 
 
@@ -682,7 +682,7 @@ export const ProductsPage = ({ openSkincareDetail }) => {
 
 
         /* =======================================================
-           60 ML BADGE
+           50 ML BADGE
         ======================================================= */
 
         .product-size-badge {

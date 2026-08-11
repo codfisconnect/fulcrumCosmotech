@@ -16,6 +16,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
     { id: 'technology', label: 'Technology' },
     { id: 'products', label: 'Products' },
     { id: 'academy', label: 'FAAAST Academy' },
+    { id: 'consulting', label: 'Clinic Consulting' },
     { id: 'contact', label: 'Contact' }
   ];
 
