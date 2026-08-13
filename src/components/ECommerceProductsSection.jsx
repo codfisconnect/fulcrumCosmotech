@@ -106,6 +106,21 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
               </div>
             );
           })}
+
+          {/* Explore All Products Card/Action on Mobile Only */}
+          <div
+            className="skincare-product-card explore-all-products-card-mobile"
+            onClick={() => setActivePage && setActivePage('products')}
+            style={{ cursor: 'pointer' }}
+          >
+            <div className="explore-all-inner">
+              <span className="text-eyebrow">CATALOGUE</span>
+              <h3>Explore All Products</h3>
+              <div className="explore-all-icon-circle">
+                <ArrowRight size={20} color="#FFFFFF" />
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* View All Skincare Products Button */}

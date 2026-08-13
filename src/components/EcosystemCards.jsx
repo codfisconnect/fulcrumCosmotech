@@ -14,7 +14,7 @@ export const EcosystemCards = ({ setActivePage }) => {
       label: '01 • ADVANCED TECHNOLOGY',
       title: 'Aesthetic & Cosmetic Technology',
       description:
-        'High-performance 808nm Diode Lasers, Fractional CO2, 7D HIFU, and RF Microneedling systems engineered for precision clinical outcomes.',
+        'Clinically verified medical lasers and aesthetic energy devices engineered for maximal efficacy.',
       image: pillarTech,
       actionText: 'Explore Technology',
       targetPage: 'technology',
@@ -26,7 +26,7 @@ export const EcosystemCards = ({ setActivePage }) => {
       badgeText: 'PRIMARY BUSINESS FOCUS',
       title: 'Premium Skincare Products',
       description:
-        'Discover professional skincare formulations, serums, creams, and clinical products designed to complement modern aesthetic care.',
+        'Dermatologist-formulated post-procedure recovery creams and high-potency skincare serums.',
       image: pillarProducts,
       actionText: 'Explore Products',
       targetPage: 'products',
@@ -37,7 +37,7 @@ export const EcosystemCards = ({ setActivePage }) => {
       label: '03 • EDUCATION & CLINIC SUPPORT',
       title: 'FAAAST Academy',
       description:
-        'Build your expertise with certified hands-on training, clinical workshops, placement support, and end-to-end clinic guidance.',
+        'Hands-on clinical training and procedure workshops led by industry-leading expert dermatologists.',
       image: cardTraining,
       actionText: 'Explore Academy',
       targetPage: 'academy',
@@ -48,7 +48,7 @@ export const EcosystemCards = ({ setActivePage }) => {
       label: '04 • BUSINESS CONSULTING',
       title: 'Practice & Clinic Consulting',
       description:
-        'Turnkey clinic setup, clinical protocols, operational workflow optimization, regulatory compliance, and patient growth strategy.',
+        'Turnkey clinic setup, clinical protocols, operational workflow, and patient growth strategy.',
       image: cardConsulting,
       actionText: 'Explore Consulting',
       targetPage: 'consulting',
@@ -104,7 +104,6 @@ export const EcosystemCards = ({ setActivePage }) => {
               <div className="eco-pillar-content">
                 <span className="eco-pillar-label">{card.label}</span>
                 <h3 className="eco-pillar-title">{card.title}</h3>
-                <p className="eco-pillar-desc">{card.description}</p>
                 <div className="eco-pillar-action">
                   <span>{card.actionText}</span>
                   <ArrowRight size={18} className="eco-pillar-arrow" />

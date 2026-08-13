@@ -1073,7 +1073,7 @@ export const ProductsPage = ({ openSkincareDetail }) => {
             grid-template-columns:
               repeat(2, minmax(0, 1fr)) !important;
 
-            gap: 0.55rem !important;
+            gap: 0.75rem !important;
 
             width: 100%;
 
@@ -1107,11 +1107,11 @@ export const ProductsPage = ({ openSkincareDetail }) => {
           .prod-card-image {
             width: 100%;
 
-            height: 145px !important;
+            height: 165px !important;
 
-            min-height: 145px !important;
+            min-height: 165px !important;
 
-            padding: 0.35rem !important;
+            padding: 0.5rem !important;
           }
 
           .prod-card-image img {
@@ -1136,7 +1136,7 @@ export const ProductsPage = ({ openSkincareDetail }) => {
 
             border-radius: 4px;
 
-            font-size: 0.48rem;
+            font-size: 0.55rem;
           }
 
 
@@ -1144,7 +1144,7 @@ export const ProductsPage = ({ openSkincareDetail }) => {
 
           .prod-card-content {
             padding:
-              0.62rem !important;
+              0.75rem !important;
           }
 
 
@@ -1153,7 +1153,7 @@ export const ProductsPage = ({ openSkincareDetail }) => {
           .product-category {
             margin-bottom: 0.2rem;
 
-            font-size: 0.52rem;
+            font-size: 0.65rem;
 
             line-height: 1.15;
 
@@ -1170,9 +1170,9 @@ export const ProductsPage = ({ openSkincareDetail }) => {
           .prod-card-title {
             margin-bottom: 0.25rem;
 
-            font-size: 0.76rem !important;
+            font-size: 0.95rem !important;
 
-            line-height: 1.2;
+            line-height: 1.35;
 
             display: -webkit-box;
 
@@ -1183,6 +1183,8 @@ export const ProductsPage = ({ openSkincareDetail }) => {
             line-clamp: 2;
 
             overflow: hidden;
+
+            height: 2.7em;
           }
 
 
@@ -1191,20 +1193,24 @@ export const ProductsPage = ({ openSkincareDetail }) => {
           .product-size {
             margin-bottom: 0.4rem;
 
-            font-size: 0.58rem;
+            font-size: 0.75rem;
           }
 
 
           /* PRICE */
 
           .product-price-row {
-            margin-bottom: 0.45rem;
+            margin-bottom: 0.5rem;
 
-            display: block;
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            gap: 4px !important;
           }
 
           .product-price {
-            font-size: 0.9rem;
+            font-size: 1.05rem;
           }
 
 
@@ -1231,7 +1237,9 @@ export const ProductsPage = ({ openSkincareDetail }) => {
           .product-actions {
             padding-top: 0.5rem;
 
-            gap: 0.35rem;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 6px !important;
           }
 
 
@@ -1240,13 +1248,15 @@ export const ProductsPage = ({ openSkincareDetail }) => {
           .product-action-btn {
             min-width: 0;
 
-            padding:
-              0.45rem
-              0.15rem;
+            height: 36px !important;
+            padding: 0 !important;
 
-            gap: 0.15rem;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 4px !important;
 
-            font-size: 0.5rem;
+            font-size: 0.72rem !important;
 
             line-height: 1;
 
@@ -1254,8 +1264,8 @@ export const ProductsPage = ({ openSkincareDetail }) => {
           }
 
           .product-action-btn svg {
-            width: 10px;
-            height: 10px;
+            width: 12px;
+            height: 12px;
           }
 
         }
@@ -1277,38 +1287,35 @@ export const ProductsPage = ({ openSkincareDetail }) => {
             grid-template-columns:
               repeat(2, minmax(0, 1fr)) !important;
 
-            gap: 0.45rem !important;
+            gap: 0.5rem !important;
           }
 
           .prod-card-image {
-            height: 130px !important;
+            height: 140px !important;
 
-            min-height: 130px !important;
+            min-height: 140px !important;
           }
 
           .prod-card-content {
-            padding: 0.55rem !important;
+            padding: 0.65rem !important;
           }
 
           .prod-card-title {
-            font-size: 0.7rem !important;
+            font-size: 0.85rem !important;
           }
 
           .product-price {
-            font-size: 0.84rem;
+            font-size: 0.95rem;
           }
 
           .product-action-btn {
-            font-size: 0.46rem;
-
-            padding:
-              0.42rem
-              0.1rem;
+            font-size: 0.68rem !important;
+            height: 32px !important;
           }
 
           .product-action-btn svg {
-            width: 9px;
-            height: 9px;
+            width: 10px;
+            height: 10px;
           }
 
         }

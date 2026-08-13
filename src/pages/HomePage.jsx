@@ -2,6 +2,7 @@ import React from 'react';
 import { HeroSlider } from '../components/HeroSlider';
 import { EcosystemCards } from '../components/EcosystemCards';
 import { ECommerceProductsSection } from '../components/ECommerceProductsSection';
+import { ReviewsCarousel } from '../components/ReviewsCarousel';
 import { REAL_TECHNOLOGIES, REAL_PRODUCTS, REAL_ACADEMY_COURSES, REAL_TESTIMONIALS } from '../data/realData';
 import { Cpu, Sparkles, GraduationCap, Building2, ShieldCheck, ArrowRight, Star, CheckCircle, MessageSquare } from 'lucide-react';
 
@@ -12,35 +13,81 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
       <HeroSlider setActivePage={setActivePage} openQuoteModal={openQuoteModal} />
 
       {/* 2. Trust Metrics Counter Section */}
-      <section style={{ backgroundColor: '#063970', color: '#FFFFFF', padding: '2.5rem 0' }}>
+      <section className="trust-metrics-section">
         <div className="container">
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: '1.5rem',
-            textAlign: 'center'
-          }} className="stats-grid">
-            <div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#F36F21', lineHeight: 1 }}>500+</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#BFDBFE', marginTop: '0.35rem' }}>0</div>
+          <div className="stats-grid">
+            <div className="stats-item">
+              <div className="stats-number">500+</div>
+              <div className="stats-label">Satisfied Clinics</div>
             </div>
-            <div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#F36F21', lineHeight: 1 }}>1,200+</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#BFDBFE', marginTop: '0.35rem' }}>Medical Devices Installed</div>
+            <div className="stats-item">
+              <div className="stats-number">1,200+</div>
+              <div className="stats-label">Medical Devices Installed</div>
             </div>
-            <div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#F36F21', lineHeight: 1 }}>2,500+</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#BFDBFE', marginTop: '0.35rem' }}>FAAAST Certified Doctors</div>
+            <div className="stats-item">
+              <div className="stats-number">2,500+</div>
+              <div className="stats-label">FAAAST Certified Doctors</div>
             </div>
-            <div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 800, color: '#F36F21', lineHeight: 1 }}>99.8%</div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#BFDBFE', marginTop: '0.35rem' }}>Clinical Uptime Guarantee</div>
+            <div className="stats-item">
+              <div className="stats-number">99.8%</div>
+              <div className="stats-label">Clinical Uptime Guarantee</div>
             </div>
           </div>
         </div>
         <style>{`
+        /* Hidden by default on desktop/tablet */
+        .explore-all-tech-card-mobile {
+          display: none !important;
+        }
+
+          .trust-metrics-section {
+            background-color: #063970;
+            color: #FFFFFF;
+            padding: 3rem 0;
+            position: relative;
+            z-index: 10;
+          }
+          .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            text-align: center;
+          }
+          .stats-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+          }
+          .stats-number {
+            font-size: 2.75rem;
+            font-weight: 800;
+            color: #F36F21;
+            line-height: 1.1;
+          }
+          .stats-label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #BFDBFE;
+            margin-top: 0.5rem;
+            line-height: 1.3;
+          }
+          
           @media (max-width: 768px) {
-            .stats-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 1.5rem !important; }
+            .trust-metrics-section {
+              padding: 2.25rem 0 !important;
+            }
+            .stats-grid {
+              grid-template-columns: repeat(2, 1fr) !important;
+              gap: 1.5rem !important;
+            }
+            .stats-number {
+              font-size: 2rem !important;
+            }
+            .stats-label {
+              font-size: 0.8rem !important;
+              margin-top: 0.25rem !important;
+              line-height: 1.25 !important;
+            }
           }
         `}</style>
       </section>
@@ -49,7 +96,7 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
       <EcosystemCards setActivePage={setActivePage} />
 
       {/* 4. Featured Technology Showcase */}
-      <section style={{ padding: '5rem 0' }}>
+      <section className="featured-tech-section" style={{ padding: '5rem 0' }}>
         <div className="container">
           <div className="section-header">
             <span className="text-eyebrow">FEATURED MEDICAL DEVICES</span>
@@ -64,76 +111,151 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
             gridTemplateColumns: 'repeat(3, 1fr)',
             gap: '2rem'
           }} className="tech-cards-grid">
-            {REAL_TECHNOLOGIES.slice(0, 3).map((tech) => (
-              <div key={tech.id} className="glass-card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <div
-                  onClick={() => openProductDetail && openProductDetail(tech.slug || tech.id)}
-                  style={{
-                    position: 'relative',
-                    height: '220px',
-                    background: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)',
+            {REAL_TECHNOLOGIES.slice(0, 3).map((tech) => {
+              const deviceStyle = {
+                'tech-diode-master': { scale: 1.45 },
+                'tech-cosmofrax-co2': { scale: 1.45 },
+                'tech-cosmofreeze': { scale: 1.55 },
+                'tech-koolvaq': { scale: 1.35 },
+                'tech-cosmosonic-us900': { scale: 1.45 },
+                'tech-hydroderm-re1': { scale: 1.7 }
+              }[tech.id] || { scale: 1.45 };
+
+              return (
+                <div key={tech.id} className="glass-card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', backgroundColor: '#FFFFFF' }}>
+                  <div
+                    className="tech-card-image"
+                    onClick={() => openProductDetail && openProductDetail(tech.slug || tech.id)}
+                    style={{
+                      position: 'relative',
+                      height: '220px',
+                      background: '#FFFFFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '0',
+                      borderBottom: '1px solid #E2E8F0',
+                      cursor: 'pointer',
+                      overflow: 'hidden'
+                    }}
+                    title={`View details for ${tech.name}`}
+                  >
+                    <img
+                      src={tech.imageUrl}
+                      alt={tech.name}
+                      style={{
+                        height: '100%',
+                        width: '100%',
+                        objectFit: 'contain',
+                        mixBlendMode: 'multiply',
+                        '--device-scale': String(deviceStyle.scale)
+                      }}
+                    />
+                  <span className="badge-pro" style={{
+                    position: 'absolute',
+                    top: '0.75rem',
+                    left: '0.75rem',
+                    zIndex: 2,
+                    backgroundColor: 'rgba(255,255,255,0.95)',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '1rem',
-                    borderBottom: '1px solid #E2E8F0',
-                    cursor: 'pointer'
-                  }}
-                  title={`View details for ${tech.name}`}
-                >
-                  <img
-                    src={tech.imageUrl}
-                    alt={tech.name}
-                    style={{
-                      maxHeight: '100%',
-                      maxWidth: '100%',
-                      objectFit: 'contain',
-                      filter: 'drop-shadow(0 6px 14px rgba(11,77,162,0.12))'
-                    }}
-                  />
-                  <span className="badge-pro" style={{ position: 'absolute', top: '0.75rem', left: '0.75rem', backgroundColor: 'rgba(255,255,255,0.95)', boxShadow: '0 2px 6px rgba(0,0,0,0.06)' }}>
-                    <ShieldCheck size={14} color="#0B4DA2" /> Professional Use
+                    gap: '0.3rem',
+                    padding: '0.35rem 0.75rem',
+                    borderRadius: '9999px',
+                    fontSize: '0.65rem',
+                    fontWeight: '800',
+                    color: '#0B4DA2',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em'
+                  }}>
+                    <ShieldCheck size={12} color="#0B4DA2" /> PROFESSIONAL USE
                   </span>
                 </div>
 
-                <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#F36F21', textTransform: 'uppercase', marginBottom: '0.25rem' }}>
-                    {tech.category}
-                  </div>
+                <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <h3
                     onClick={() => openProductDetail && openProductDetail(tech.slug || tech.id)}
-                    style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0B4DA2', marginBottom: '0.5rem', cursor: 'pointer' }}
+                    style={{
+                      fontSize: '1.15rem',
+                      fontWeight: 700,
+                      color: '#0B4DA2',
+                      marginBottom: '1.25rem',
+                      cursor: 'pointer',
+                      textAlign: 'center',
+                      lineHeight: '1.35'
+                    }}
                   >
                     {tech.name}
                   </h3>
-                  <p style={{ fontSize: '0.875rem', color: '#64748B', lineHeight: 1.5, marginBottom: '1.25rem' }}>
-                    {tech.description.slice(0, 115)}...
-                  </p>
 
-                  <div style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontSize: '0.8rem', color: '#0B4DA2', fontWeight: 700 }}>
-                      Specs: {tech.wavelength.split('/')[0]}
-                    </div>
+                  <div style={{ marginTop: 'auto' }}>
                     <button
                       onClick={() => openQuoteModalForDevice(tech.name)}
                       className="btn btn-orange"
-                      style={{ padding: '0.45rem 1rem', fontSize: '0.8rem' }}
+                      style={{
+                        width: '100%',
+                        padding: '0.65rem 1rem',
+                        fontSize: '0.875rem',
+                        fontWeight: '700',
+                        borderRadius: '999px',
+                        border: 'none',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 4px 12px rgba(243, 111, 33, 0.15)'
+                      }}
                     >
                       Get Quote
                     </button>
                   </div>
                 </div>
               </div>
-            ))}
+            )})}
+
+            {/* Explore All Medical Devices Card on Mobile Only */}
+            <div
+              className="glass-card explore-all-tech-card-mobile"
+              onClick={() => setActivePage && setActivePage('technology')}
+              style={{ cursor: 'pointer' }}
+            >
+              <div className="explore-all-inner">
+                <span className="text-eyebrow">CATALOGUE</span>
+                <h3>Explore All Medical Devices</h3>
+                <div className="explore-all-icon-circle">
+                  <ArrowRight size={20} color="#FFFFFF" />
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div style={{ textAlign: 'center', marginTop: '3rem' }}>
+          <div className="tech-explore-all-wrapper" style={{ textAlign: 'center', marginTop: '3rem' }}>
             <button onClick={() => setActivePage('technology')} className="btn btn-primary btn-pill">
-              View All 6 Medical Devices <ArrowRight size={18} />
+              Explore All Technologies <ArrowRight size={18} />
             </button>
           </div>
         </div>
-      <style>{`
+       <style>{`
+        .tech-card-image {
+          padding: 0 !important;
+          overflow: hidden !important;
+          background: #FFFFFF !important;
+        }
+         .tech-card-image img {
+           height: 100% !important;
+           width: 100% !important;
+           max-height: 100% !important;
+           max-width: 100% !important;
+           object-fit: contain !important;
+           mix-blend-mode: multiply !important;
+           transform: scale(var(--device-scale, 1.2)) !important;
+           transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+         }
+         .glass-card:hover .tech-card-image img {
+           transform: scale(calc(var(--device-scale, 1.2) * 1.03)) !important;
+         }
+
   @media (max-width: 992px) {
     .tech-cards-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -143,69 +265,140 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
 
   @media (max-width: 600px) {
     .tech-cards-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      gap: 0.45rem !important;
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      scroll-snap-type: x mandatory !important;
+      gap: 16px !important;
+      width: auto !important;
+      max-width: none !important;
+      margin: 0 -1.5rem !important; /* Bleed to screen edges */
+      padding: 0.5rem 1.5rem 1.5rem 1.5rem !important;
+      scrollbar-width: none !important;
+      -webkit-overflow-scrolling: touch;
     }
 
-    .tech-cards-grid .glass-card {
-      min-width: 0 !important;
-      border-radius: 10px !important;
-    }
-
-    .tech-cards-grid .glass-card > div:first-child {
-      height: 105px !important;
-      padding: 0.35rem !important;
-    }
-
-    .tech-cards-grid .glass-card > div:first-child img {
-      max-height: 80px !important;
-    }
-
-    .tech-cards-grid .badge-pro {
-      top: 0.3rem !important;
-      left: 0.3rem !important;
-      font-size: 0.42rem !important;
-      padding: 0.2rem 0.3rem !important;
-    }
-
-    .tech-cards-grid .badge-pro svg {
-      width: 8px !important;
-      height: 8px !important;
-    }
-
-    .tech-cards-grid .glass-card > div:nth-child(2) {
-      padding: 0.55rem !important;
-    }
-
-    .tech-cards-grid .glass-card > div:nth-child(2) > div:first-child {
-      font-size: 0.42rem !important;
-      margin-bottom: 0.2rem !important;
-    }
-
-    .tech-cards-grid h3 {
-      font-size: 0.58rem !important;
-      line-height: 1.15 !important;
-      margin-bottom: 0.25rem !important;
-    }
-
-    /* Hide description on mobile */
-    .tech-cards-grid p {
+    .tech-cards-grid::-webkit-scrollbar {
       display: none !important;
     }
 
-    .tech-cards-grid .glass-card > div:nth-child(2) > div:last-child {
-      padding-top: 0.4rem !important;
-      margin-top: 0.35rem !important;
+    .tech-cards-grid .glass-card {
+      flex: 0 0 80% !important; /* Prominent view + preview of next */
+      scroll-snap-align: center !important;
+      width: auto !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      border-radius: 16px !important;
+      box-sizing: border-box !important;
+      background: #ffffff !important;
+      box-shadow: 0 4px 16px rgba(10, 25, 47, 0.04) !important;
     }
 
-    .tech-cards-grid .glass-card > div:nth-child(2) > div:last-child > div {
-      font-size: 0.42rem !important;
+    .tech-cards-grid .glass-card > div:first-child {
+      height: 180px !important;
+      padding: 0 !important;
+    }
+
+    .tech-cards-grid .glass-card > div:first-child img {
+      max-height: 100% !important;
+      height: 100% !important;
+      width: 100% !important;
+    }
+
+    .tech-cards-grid .badge-pro {
+      top: 0.6rem !important;
+      left: 0.6rem !important;
+      font-size: 0.6rem !important;
+      padding: 0.28rem 0.6rem !important;
+      border-radius: 9999px !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 3px !important;
+    }
+
+    .tech-cards-grid .badge-pro svg {
+      width: 10px !important;
+      height: 10px !important;
+    }
+
+    .tech-cards-grid .glass-card > div:nth-child(2) {
+      padding: 1rem !important;
+    }
+
+    .tech-cards-grid h3 {
+      font-size: 0.95rem !important;
+      line-height: 1.3 !important;
+      margin-bottom: 0.85rem !important;
     }
 
     .tech-cards-grid .glass-card button {
-      padding: 0.25rem 0.4rem !important;
-      font-size: 0.42rem !important;
-      border-radius: 20px !important;
+      padding: 0.5rem 1rem !important;
+      font-size: 0.78rem !important;
+      border-radius: 999px !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      font-weight: 700 !important;
+    }
+
+    .tech-explore-all-wrapper {
+      display: none !important;
+    }
+
+    /* Explore All Card for mobile scroll */
+    .tech-cards-grid .explore-all-tech-card-mobile {
+      display: flex !important;
+      flex: 0 0 80% !important;
+      scroll-snap-align: center !important;
+      background: linear-gradient(135deg, #0a192f 0%, #0b4da2 100%) !important;
+      border: none !important;
+      align-items: center !important;
+      justify-content: center !important;
+      color: #ffffff !important;
+      padding: 2rem !important;
+      text-align: center !important;
+      box-sizing: border-box !important;
+      border-radius: 16px !important;
+      box-shadow: 0 10px 30px rgba(11, 77, 162, 0.15) !important;
+    }
+
+    .explore-all-tech-card-mobile .explore-all-inner {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+
+    .explore-all-tech-card-mobile .text-eyebrow {
+      color: #f36f21 !important;
+      font-size: 0.75rem !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.1em !important;
+      margin-bottom: 0.5rem !important;
+      display: block !important;
+    }
+
+    .tech-cards-grid .explore-all-tech-card-mobile h3 {
+      font-size: 1.3rem !important;
+      font-weight: 800 !important;
+      color: #ffffff !important;
+      margin: 0.5rem 0 1.5rem 0 !important;
+      line-height: 1.3 !important;
+      height: auto !important;
+      display: block !important;
+      -webkit-line-clamp: none !important;
+      overflow: visible !important;
+    }
+
+    .explore-all-tech-card-mobile .explore-all-icon-circle {
+      width: 46px !important;
+      height: 46px !important;
+      border-radius: 50% !important;
+      background-color: #f36f21 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 4px 14px rgba(243, 111, 33, 0.4) !important;
     }
   }
 `}</style>
@@ -215,66 +408,62 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
       <ECommerceProductsSection setActivePage={setActivePage} openSkincareDetail={openSkincareDetail} />
 
       {/* 6. Testimonials Section */}
-      <section style={{ padding: '5rem 0', backgroundColor: '#F0F6FF' }}>
+      <section className="testimonials-section" style={{ padding: '5rem 0', backgroundColor: '#F0F6FF' }}>
         <div className="container">
-          <div className="section-header">
+          <div className="section-header" style={{ marginBottom: '2.5rem' }}>
             <span className="text-eyebrow">CLIENT VERIFIED REVIEWS</span>
             <h2 className="heading-lg">Trusted by Leading Dermatologists & Surgeons</h2>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2rem' }} className="test-grid">
-            {REAL_TESTIMONIALS.map((test) => (
-              <div key={test.id} className="glass-card" style={{ padding: '2rem', backgroundColor: '#FFFFFF' }}>
-                <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '1rem' }}>
-                  {[...Array(test.rating)].map((_, i) => (
-                    <Star key={i} size={18} color="#F36F21" fill="#F36F21" />
-                  ))}
-                </div>
-                <p style={{ fontSize: '0.925rem', color: '#334155', fontStyle: 'italic', marginBottom: '1.5rem', lineHeight: 1.6 }}>
-                  "{test.quote}"
-                </p>
-                <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '1rem' }}>
-                  <div style={{ fontWeight: 700, color: '#0B4DA2', fontSize: '0.95rem' }}>{test.name}</div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{test.clinic}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <ReviewsCarousel testimonials={REAL_TESTIMONIALS} />
         </div>
-        <style>{`
-          @media (max-width: 992px) {
-            .test-grid { grid-template-columns: 1fr !important; }
-          }
-        `}</style>
       </section>
 
-      {/* 6. Call To Action Banner */}
-      <section style={{
-        background: 'linear-gradient(135deg, #0A192F 0%, #0B4DA2 100%)',
-        color: '#FFFFFF',
-        padding: '4.5rem 0',
-        textAlign: 'center'
-      }}>
-        <div className="container" style={{ maxWidth: '800px' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#F36F21', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-            READY TO ELEVATE YOUR CLINIC?
-          </span>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: 800, margin: '0.75rem 0 1.25rem 0' }}>
-            Partner with Fulcrum Cosmotech Today
+      {/* 7. Call To Action Banner */}
+      <section 
+        className="cta-banner-section" 
+        style={{
+          background: 'linear-gradient(135deg, #0A192F 0%, #0B4DA2 100%)',
+          color: '#FFFFFF',
+          padding: '3.5rem 0',
+          textAlign: 'center'
+        }}
+      >
+        <div className="container" style={{ maxWidth: '600px' }}>
+          <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.75rem' }}>
+            Fulcrum Cosmotech Today
           </h2>
-          <p style={{ fontSize: '1.1rem', color: '#CBD5E1', marginBottom: '2rem' }}>
-            Get in touch with our team of medical technology specialists for customized device demonstrations, B2B pricing, or FAAAST Academy training schedules.
+          <p style={{ fontSize: '1.05rem', color: '#CBD5E1', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+            Connect with our team for medical technology, products and clinic consulting.
           </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <button onClick={openQuoteModal} className="btn btn-orange btn-pill">
-              Request B2B Quote <ArrowRight size={18} />
-            </button>
-            <button onClick={() => setActivePage('contact')} className="btn btn-outline-blue btn-pill" style={{ color: '#FFFFFF', borderColor: '#FFFFFF' }}>
-              Contact Representative
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <button onClick={openQuoteModal} className="btn btn-orange btn-pill" style={{ padding: '0.75rem 2rem', fontSize: '0.95rem' }}>
+              Request B2B Quote
             </button>
           </div>
         </div>
       </section>
+
+      <style>{`
+        @media (max-width: 768px) {
+          .featured-tech-section {
+            padding: 2.5rem 0 !important;
+          }
+          .testimonials-section {
+            padding: 2.5rem 0 !important;
+          }
+          .cta-banner-section {
+            padding: 2.5rem 0 !important;
+          }
+          .cta-banner-section h2 {
+            font-size: 1.6rem !important;
+          }
+          .cta-banner-section p {
+            font-size: 0.95rem !important;
+            padding: 0 10px;
+          }
+        }
+      `}</style>
     </div>
   );
 };

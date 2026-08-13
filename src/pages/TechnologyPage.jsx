@@ -261,74 +261,59 @@ export const TechnologyPage = ({
             gap: "2rem",
           }}
         >
-          {filteredTechnologies.map((tech) => (
-            <div
-              key={tech.id}
-              className="glass-card"
-              style={{
-                overflow: "hidden",
-                display: "flex",
-                flexDirection: "column",
-                backgroundColor: "#FFFFFF",
-              }}
-            >
-              {/* =========================
-                  IMAGE
-              ========================= */}
+          {filteredTechnologies.map((tech) => {
+            const deviceStyle = {
+              'tech-diode-master': { scale: 1.45 },
+              'tech-cosmofrax-co2': { scale: 1.45 },
+              'tech-cosmofreeze': { scale: 1.55 },
+              'tech-koolvaq': { scale: 1.35 },
+              'tech-cosmosonic-us900': { scale: 1.45 },
+              'tech-hydroderm-re1': { scale: 1.7 }
+            }[tech.id] || { scale: 1.45 };
 
+            return (
               <div
-                className="tech-card-image"
-                onClick={() => handleViewSpecs(tech)}
+                key={tech.id}
+                className="glass-card"
                 style={{
-                  position: "relative",
-                  height: "240px",
-                  background:
-                    "linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)",
+                  overflow: "hidden",
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "1.25rem",
-                  borderBottom: "1px solid #E2E8F0",
-                  cursor: "pointer",
+                  flexDirection: "column",
+                  backgroundColor: "#FFFFFF",
                 }}
-                title={`View detailed specs for ${tech.name}`}
               >
-                <img
-                  src={tech.imageUrl}
-                  alt={tech.name}
+                {/* =========================
+                    IMAGE
+                ========================= */}
+                 <div
+                  className="tech-card-image"
+                  onClick={() => handleViewSpecs(tech)}
                   style={{
-                    maxHeight: "100%",
-                    maxWidth: "100%",
-                    objectFit: "contain",
-                    filter:
-                      "drop-shadow(0 8px 16px rgba(11,77,162,0.12))",
+                    position: "relative",
+                    height: "260px",
+                    background: "#FFFFFF",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "0",
+                    borderBottom: "1px solid #E2E8F0",
+                    cursor: "pointer",
+                    overflow: "hidden"
                   }}
-                />
-
-                {tech.isProfessionalOnly && (
-                  <span
-                    className="badge-pro"
+                  title={`View detailed specs for ${tech.name}`}
+                >
+                  <img
+                    src={tech.imageUrl}
+                    alt={tech.name}
                     style={{
-                      position: "absolute",
-                      top: "1rem",
-                      left: "1rem",
-                      backgroundColor:
-                        "rgba(255,255,255,0.95)",
-                      boxShadow:
-                        "0 2px 6px rgba(0,0,0,0.06)",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.3rem",
+                      height: "100%",
+                      width: "100%",
+                      objectFit: "contain",
+                      mixBlendMode: "multiply",
+                      '--device-scale': String(deviceStyle.scale)
                     }}
-                  >
-                    <ShieldCheck
-                      size={14}
-                      color="#0B4DA2"
-                    />
-                    Professional Medical Use
-                  </span>
-                )}
-              </div>
+                  />
+                </div>
 
               {/* =========================
                   CARD CONTENT
@@ -337,143 +322,48 @@ export const TechnologyPage = ({
               <div
                 className="tech-card-content"
                 style={{
-                  padding: "1.75rem",
+                  padding: "1.5rem",
                   flex: 1,
                   display: "flex",
                   flexDirection: "column",
+                  justifyContent: "space-between",
                 }}
               >
-                {/* CATEGORY */}
-
-                <div
-                  style={{
-                    fontSize: "0.75rem",
-                    fontWeight: 800,
-                    color: "#F36F21",
-                    textTransform: "uppercase",
-                    marginBottom: "0.25rem",
-                  }}
-                >
-                  {tech.category}
-                </div>
-
                 {/* NAME */}
-
                 <h3
                   onClick={() => handleViewSpecs(tech)}
                   style={{
-                    fontSize: "1.25rem",
+                    fontSize: "1.15rem",
                     fontWeight: 700,
                     color: "#0B4DA2",
-                    marginBottom: "0.5rem",
+                    marginBottom: "1.25rem",
                     cursor: "pointer",
+                    lineHeight: "1.35",
+                    textAlign: "center",
                   }}
                 >
                   {tech.name}
                 </h3>
 
-                {/* DESCRIPTION */}
-
-                <p
-                  className="tech-card-description"
-                  style={{
-                    fontSize: "0.875rem",
-                    color: "#64748B",
-                    lineHeight: 1.5,
-                    marginBottom: "1.25rem",
-                  }}
-                >
-                  {tech.description}
-                </p>
-
-                {/* =========================
-                    SPECS
-                ========================= */}
-
-                <div
-                  className="tech-card-specs"
-                  style={{
-                    backgroundColor: "#F0F6FF",
-                    padding: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    marginBottom: "1.25rem",
-                    fontSize: "0.8rem",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: "1rem",
-                      marginBottom: "0.35rem",
-                    }}
-                  >
-                    <span style={{ color: "#64748B" }}>
-                      Wavelength / Tech:
-                    </span>
-
-                    <strong style={{ color: "#0B4DA2" }}>
-                      {tech.wavelength}
-                    </strong>
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: "1rem",
-                    }}
-                  >
-                    <span style={{ color: "#64748B" }}>
-                      Cooling System:
-                    </span>
-
-                    <strong style={{ color: "#0B4DA2" }}>
-                      {tech.coolingSystem}
-                    </strong>
-                  </div>
-                </div>
-
-                {/* =========================
-                    BUTTONS
-                ========================= */}
-
-                <div
-                  className="tech-card-buttons"
-                  style={{
-                    marginTop: "auto",
-                    display: "flex",
-                    gap: "0.75rem",
-                  }}
-                >
-                  <button
-                    onClick={() => handleViewSpecs(tech)}
-                    className="btn btn-outline-blue"
-                    style={{
-                      flex: 1,
-                      padding: "0.6rem 0.85rem",
-                      fontSize: "0.825rem",
-                    }}
-                  >
-                    <ArrowRight
-                      size={14}
-                      style={{
-                        verticalAlign: "middle",
-                        marginRight: "0.25rem",
-                      }}
-                    />
-                    View Specs
-                  </button>
-
+                {/* GET QUOTE BUTTON */}
+                <div className="tech-card-actions" style={{ marginTop: "auto" }}>
                   <button
                     onClick={() =>
                       openQuoteModalForDevice(tech.name)
                     }
                     className="btn btn-orange"
                     style={{
-                      flex: 1,
-                      padding: "0.6rem 0.85rem",
-                      fontSize: "0.825rem",
+                      width: "100%",
+                      padding: "0.65rem 1rem",
+                      fontSize: "0.875rem",
+                      fontWeight: "700",
+                      borderRadius: "999px",
+                      border: "none",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      boxShadow: "0 4px 12px rgba(243, 111, 33, 0.15)",
                     }}
                   >
                     Get Quote
@@ -481,7 +371,7 @@ export const TechnologyPage = ({
                 </div>
               </div>
             </div>
-          ))}
+          )})}
         </div>
 
         {/* =========================
@@ -809,6 +699,26 @@ export const TechnologyPage = ({
       ========================= */}
 
       <style>{`
+        .tech-card-image {
+          padding: 0 !important;
+          overflow: hidden !important;
+          background: #FFFFFF !important;
+        }
+
+        .tech-card-image img {
+          max-height: 100% !important;
+          max-width: 100% !important;
+          height: 100% !important;
+          width: 100% !important;
+          object-fit: contain !important;
+          mix-blend-mode: multiply !important;
+          transform: scale(var(--device-scale, 1.2)) !important;
+          transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        }
+
+        .glass-card:hover .tech-card-image img {
+          transform: scale(calc(var(--device-scale, 1.2) * 1.03)) !important;
+        }
 
         .technology-search input:focus {
           border-color: #0B4DA2 !important;
@@ -862,76 +772,45 @@ export const TechnologyPage = ({
           /* IMAGE */
 
           .tech-card-image {
-            height: 125px !important;
-            padding: 0.5rem !important;
+            height: 165px !important;
+            padding: 0 !important;
           }
 
           .tech-card-image img {
-            max-height: 105px !important;
+            max-height: 100% !important;
+            height: 100% !important;
+            width: 100% !important;
           }
 
           /* CARD */
 
           .tech-card-content {
-            padding: 0.65rem !important;
-          }
-
-          .tech-card-content > div:first-child {
-            font-size: 0.55rem !important;
-            margin-bottom: 0.15rem !important;
+            padding: 0.75rem !important;
           }
 
           .tech-card-content h3 {
-            font-size: 0.82rem !important;
-            line-height: 1.15 !important;
-            margin-bottom: 0 !important;
+            font-size: 0.92rem !important;
+            line-height: 1.3 !important;
+            margin-bottom: 0.5rem !important;
           }
 
-          /* HIDE DESCRIPTION */
+          /* GET QUOTE BUTTON */
 
-          .tech-card-description {
-            display: none !important;
+          .tech-card-actions {
+            margin-top: auto !important;
+            width: 100% !important;
           }
 
-          /* HIDE SPECS */
-
-          .tech-card-specs {
-            display: none !important;
-          }
-
-          /* BUTTONS */
-
-          .tech-card-buttons {
-            gap: 0.35rem !important;
-            margin-top: 0.65rem !important;
-          }
-
-          .tech-card-buttons button {
-            min-height: 31px !important;
-            padding: 0.35rem 0.25rem !important;
-            font-size: 0.55rem !important;
-            border-radius: 7px !important;
-            white-space: nowrap;
-          }
-
-          .tech-card-buttons svg {
-            width: 10px !important;
-            height: 10px !important;
-            margin-right: 0.1rem !important;
-          }
-
-          /* PROFESSIONAL BADGE */
-
-          .tech-card-image .badge-pro {
-            top: 0.35rem !important;
-            left: 0.35rem !important;
-            font-size: 0.45rem !important;
-            padding: 0.2rem 0.3rem !important;
-          }
-
-          .tech-card-image .badge-pro svg {
-            width: 9px !important;
-            height: 9px !important;
+          .tech-card-actions button {
+            height: 32px !important;
+            min-height: 32px !important;
+            padding: 0 !important;
+            font-size: 0.72rem !important;
+            border-radius: 999px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-weight: 700 !important;
           }
 
           /* MODAL */

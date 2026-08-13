@@ -125,7 +125,7 @@ Fulcrum Cosmotech Digital Ecosystem
 
 ### 6.1 Header & Navigation (Global)
 * **Top Bar (Utility Nav):**
-  * Phone Direct Link: `+91 124 567 8987` (Click-to-Call enabled).
+  * Phone Direct Link: `+91 44 94443 01936` (Click-to-Call enabled).
   * Quick CTA: `Get a Quote` (Orange Pill Button).
 * **Main Header:**
   * Logo: Fulcrum Cosmotech high-resolution SVG logo with brand mark.

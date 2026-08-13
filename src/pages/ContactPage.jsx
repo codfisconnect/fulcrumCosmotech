@@ -80,7 +80,8 @@ export const ContactPage = () => {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Phone / Hotline</div>
-                  <a href="tel:+911245678987" style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0B4DA2' }}>+91 124 567 8987</a>
+                  <a href="tel:+91449444301936" style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0B4DA2', display: 'block' }}>+91 44 94443 01936</a>
+                  <a href="tel:+91449381112242" style={{ fontSize: '0.85rem', color: '#64748B', display: 'block', marginTop: '0.1rem' }}>Support: +91 44 93811 12242</a>
                 </div>
               </div>
 
@@ -90,18 +91,36 @@ export const ContactPage = () => {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Email Address</div>
-                  <a href="mailto:info@fulcrumcosmotech.com" style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0B4DA2' }}>info@fulcrumcosmotech.com</a>
+                  <a href="mailto:info@fulcrumcosmotech.com" style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0B4DA2', display: 'block' }}>info@fulcrumcosmotech.com</a>
+                  <a href="mailto:fulcrumcosmotech@gmail.com" style={{ fontSize: '0.85rem', color: '#64748B', display: 'block', marginTop: '0.1rem' }}>fulcrumcosmotech@gmail.com</a>
                 </div>
               </div>
 
-              <div className="glass-card" style={{ padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', backgroundColor: '#FFFFFF' }}>
+              <div className="glass-card" style={{ padding: '1.25rem', display: 'flex', alignItems: 'flex-start', gap: '1rem', backgroundColor: '#FFFFFF' }}>
                 <div style={{ width: '44px', height: '44px', borderRadius: '10px', backgroundColor: '#FFF4EC', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <MapPin size={22} color="#F36F21" />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Head Office Address</div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1E293B' }}>
-                    Sector 44, Gurugram, NCR Delhi 122003, India
+                  <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600, marginBottom: '0.25rem' }}>Corporate Office</div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1E293B', lineHeight: 1.4 }}>
+                    M/s Fulcrum Cosmotech<br />
+                    Plot No. 11A, Ground Floor,<br />
+                    1st Street, Mangali Nagar,<br />
+                    Arumbakkam, Chennai 600 106
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-card" style={{ padding: '1.25rem', display: 'flex', alignItems: 'flex-start', gap: '1rem', backgroundColor: '#FFFFFF' }}>
+                <div style={{ width: '44px', height: '44px', borderRadius: '10px', backgroundColor: '#EBF3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <MapPin size={22} color="#0B4DA2" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600, marginBottom: '0.25rem' }}>Factory Address</div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1E293B', lineHeight: 1.4 }}>
+                    D.P No: 23-C,<br />
+                    Sidco Industrial Estate,<br />
+                    Thirumazhisai, Chennai 602107
                   </div>
                 </div>
               </div>
@@ -114,7 +133,7 @@ export const ContactPage = () => {
                 <div style={{ fontSize: '0.85rem', opacity: 0.9 }}>Chat directly with a product specialist</div>
               </div>
               <button
-                onClick={() => window.open('https://wa.me/911245678987?text=Hi%20Fulcrum%20Cosmotech,%20I%20have%20an%20enquiry.', '_blank')}
+                onClick={() => window.open('https://wa.me/91449444301936?text=Hi%20Fulcrum%20Cosmotech,%20I%20have%20an%20enquiry.', '_blank')}
                 style={{ backgroundColor: '#FFFFFF', color: '#128C7E', fontWeight: 800, padding: '0.6rem 1.2rem', borderRadius: 'var(--radius-pill)', fontSize: '0.85rem' }}
               >
                 Chat Now

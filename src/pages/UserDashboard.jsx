@@ -800,8 +800,8 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                       <ShieldCheck size={28} color="#0B4DA2" />
                       <h4>B2B Logistics Hotline</h4>
                       <p>Contact for order processing and delivery status.</p>
-                      <strong>Email: support@fulcrumcosmotech.com</strong>
-                      <strong>Phone: +91 124 567 8987</strong>
+                      <strong>Email: <a href="mailto:info@fulcrumcosmotech.com" style={{ color: '#0B4DA2' }}>info@fulcrumcosmotech.com</a></strong>
+                      <strong>Phone: <a href="tel:+91449444301936" style={{ color: '#0B4DA2' }}>+91 44 94443 01936</a></strong>
                     </div>
 
                     <div className="support-box">

@@ -211,9 +211,9 @@
 
 @media (max-width: 768px) {
 
-  /* Section spacing */
-  .ecommerce-products-section {
-    padding: 35px 10px !important;
+  /* Correct padding class to fix the vertical spacing bug */
+  .skincare-ecommerce-section {
+    padding: 2.5rem 0 !important;
   }
 
   /* -------------------------------
@@ -221,155 +221,130 @@
      ------------------------------- */
 
   .section-header {
-    padding: 0 8px !important;
-    margin-bottom: 18px !important;
+    margin-bottom: 1.5rem !important;
     text-align: center;
   }
 
   .text-eyebrow {
-    font-size: 8px !important;
-    letter-spacing: 0.8px !important;
+    font-size: 11px !important;
+    letter-spacing: 0.1em !important;
   }
 
   .heading-lg {
-    font-size: 18px !important;
-    line-height: 1.15 !important;
-    margin: 5px 0 !important;
+    font-size: 24px !important;
+    line-height: 1.25 !important;
+    margin: 6px 0 !important;
   }
 
   .text-lead {
-    font-size: 9px !important;
-    line-height: 1.35 !important;
-    max-width: 300px !important;
-    margin: 5px auto 0 !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+    max-width: 100% !important;
+    margin-top: 6px !important;
   }
 
-
   /* =====================================================
-     3 PRODUCT CARDS SIDE-BY-SIDE
+     HORIZONTAL SWIPE FOR FEATURED PRODUCTS ON MOBILE
      ===================================================== */
 
   .skincare-products-grid {
-    display: grid !important;
-
-    /* THREE cards in ONE row */
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-
-    gap: 7px !important;
-
-    width: 100% !important;
-    max-width: 100% !important;
-
-    margin: 0 auto !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory !important;
+    gap: 16px !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 -1.5rem !important; /* Bleed to screen edges */
+    padding: 0.5rem 1.5rem 1.5rem 1.5rem !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
   }
 
+  .skincare-products-grid::-webkit-scrollbar {
+    display: none !important;
+  }
 
   /* -------------------------------
      CARD
      ------------------------------- */
 
   .skincare-product-card {
-    width: 100% !important;
+    flex: 0 0 80% !important; /* Prominent view + preview of next */
+    scroll-snap-align: center !important;
+    width: auto !important;
     min-width: 0 !important;
     max-width: none !important;
-
-    border-radius: 8px !important;
-
-    overflow: hidden !important;
-
+    border-radius: 16px !important;
     box-sizing: border-box !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 16px rgba(10, 25, 47, 0.04) !important;
   }
 
-
   /* -------------------------------
-     IMAGE AREA
+     IMAGE AREA - VISUALLY PROMINENT
      ------------------------------- */
 
   .skincare-img-frame {
-    height: 105px !important;
-    min-height: 105px !important;
-
-    padding: 7px !important;
-
+    height: 220px !important;
+    min-height: 220px !important;
+    padding: 1.25rem !important;
     position: relative !important;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
   }
 
   .skincare-prod-img {
     width: 100% !important;
     height: 100% !important;
-
     object-fit: contain !important;
-
     display: block !important;
   }
-
 
   /* Badge */
   .skincare-badge {
     position: absolute !important;
-
-    top: 5px !important;
-    left: 5px !important;
-
-    font-size: 5px !important;
-
-    padding: 3px 4px !important;
-
-    gap: 2px !important;
-
+    top: 10px !important;
+    left: 10px !important;
+    font-size: 10px !important;
+    padding: 4px 8px !important;
+    gap: 4px !important;
     white-space: nowrap !important;
   }
 
   .skincare-badge svg {
-    width: 7px !important;
-    height: 7px !important;
+    width: 12px !important;
+    height: 12px !important;
   }
-
 
   /* -------------------------------
      CARD CONTENT
      ------------------------------- */
 
   .skincare-card-content {
-    padding: 8px 7px 8px !important;
-
-    min-width: 0 !important;
+    padding: 1.25rem !important;
   }
-
 
   .skincare-card-cat {
     display: block !important;
-
-    font-size: 5.5px !important;
-
+    font-size: 10px !important;
     line-height: 1.2 !important;
-
-    margin-bottom: 3px !important;
-
+    margin-bottom: 4px !important;
     white-space: nowrap !important;
-
     overflow: hidden !important;
-
     text-overflow: ellipsis !important;
   }
 
-
   .skincare-card-title {
-    font-size: 8px !important;
-
-    line-height: 1.25 !important;
-
-    margin: 0 0 5px !important;
-
-    /* Keep card compact */
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+    margin: 0 0 6px 0 !important;
     display: -webkit-box !important;
     -webkit-line-clamp: 2 !important;
     -webkit-box-orient: vertical !important;
     overflow: hidden !important;
-
-    min-height: 20px !important;
+    min-height: 38px !important;
+    height: auto !important;
   }
-
 
   /* -------------------------------
      PRICE
@@ -377,99 +352,125 @@
 
   .skincare-card-price-row {
     display: flex !important;
-
-    flex-direction: column !important;
-
-    align-items: flex-start !important;
-
-    gap: 1px !important;
-
-    margin-bottom: 7px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+    padding-bottom: 10px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
   }
 
   .skincare-price {
-    font-size: 8px !important;
-
+    font-size: 15px !important;
     line-height: 1.2 !important;
-
     font-weight: 700 !important;
   }
 
   .skincare-b2b-tax {
-    display: none !important;
+    display: block !important;
+    font-size: 10px !important;
+    color: #94a3b8 !important;
   }
-
 
   /* -------------------------------
      BUTTONS
      ------------------------------- */
 
   .skincare-card-actions {
-    display: flex !important;
-
-    gap: 3px !important;
-
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
     width: 100% !important;
   }
 
-
   .skincare-card-actions button {
     flex: 1 !important;
-
     min-width: 0 !important;
-
-    height: 23px !important;
-
-    padding: 0 2px !important;
-
-    border-radius: 12px !important;
-
-    font-size: 5.5px !important;
-
+    height: 38px !important;
+    padding: 0 4px !important;
+    border-radius: 999px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
-
     white-space: nowrap !important;
-
     display: flex !important;
-
     align-items: center !important;
-
     justify-content: center !important;
-
-    gap: 2px !important;
+    gap: 4px !important;
   }
-
 
   .skincare-card-actions button svg {
-    width: 8px !important;
-    height: 8px !important;
-
+    width: 13px !important;
+    height: 13px !important;
     flex-shrink: 0 !important;
   }
-
 
   /* -------------------------------
      VIEW ALL BUTTON
      ------------------------------- */
 
   .skincare-all-btn-wrapper {
-    margin-top: 15px !important;
+    display: none !important;
+  }
 
+  /* Explore All Card for mobile scroll */
+  .explore-all-products-card-mobile {
+    display: flex !important;
+    flex: 0 0 80% !important;
+    scroll-snap-align: center !important;
+    background: linear-gradient(135deg, #0a192f 0%, #0b4da2 100%) !important;
+    border: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #ffffff !important;
+    padding: 2rem !important;
     text-align: center !important;
+    box-sizing: border-box !important;
+    border-radius: 16px !important;
   }
 
-  .skincare-all-btn-wrapper .btn {
-    font-size: 7px !important;
-
-    padding: 7px 12px !important;
-
-    min-height: 28px !important;
-
-    gap: 4px !important;
+  .explore-all-products-card-mobile .explore-all-inner {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 
-  .skincare-all-btn-wrapper svg {
-    width: 10px !important;
-    height: 10px !important;
+  .explore-all-products-card-mobile .text-eyebrow {
+    color: #f36f21 !important;
+    font-size: 0.75rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.1em !important;
+    margin-bottom: 0.5rem !important;
+    display: block !important;
   }
+
+  .explore-all-products-card-mobile h3 {
+    font-size: 1.3rem !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    margin: 0 0 1.5rem 0 !important;
+    line-height: 1.3 !important;
+    height: auto !important;
+    display: block !important;
+    -webkit-line-clamp: none !important;
+    overflow: visible !important;
+  }
+
+  .explore-all-products-card-mobile .explore-all-icon-circle {
+    width: 46px !important;
+    height: 46px !important;
+    border-radius: 50% !important;
+    background-color: #f36f21 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-shadow: 0 4px 14px rgba(243, 111, 33, 0.4) !important;
+  }
+}
+
+/* Hidden by default on desktop/tablet */
+.explore-all-products-card-mobile {
+  display: none;
 }

@@ -97,6 +97,11 @@ export function AppContent({ activePage, setActivePage }) {
     }
   }, [activePage, selectedProductSlug, selectedSkincareSlug]);
 
+  // Scroll to top on page navigation
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activePage, selectedProductSlug, selectedSkincareSlug]);
+
   // Guard routes for unauthenticated users
   useEffect(() => {
     const isDashboard = activePage === 'user-dashboard' || activePage === 'dashboard' || activePage === 'admin-dashboard' || activePage === 'admin/dashboard';

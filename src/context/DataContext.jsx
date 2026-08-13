@@ -1,16 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { REAL_PRODUCTS, REAL_TECHNOLOGIES } from '../data/realData';
 
-import productsHero from "../assets/hero/hero-products.png";
+import productsHero from "../assets/hero/hero-products.jpg";
 import technologyHero from "../assets/hero/hero-technology.png";
 import faaastHero from "../assets/hero/hero-faaast.png";
+import clinicHero from "../assets/hero/hero-clinic.png";
 
 const DataContext = createContext();
 
 const STORAGE_KEYS = {
   PRODUCTS: 'fulcrum_products_v3',
   TECHNOLOGIES: 'fulcrum_technologies_v2',
-  HERO_SLIDES: 'fulcrum_hero_slides_v2',
+  HERO_SLIDES: 'fulcrum_hero_slides_v4', // Incremented version to reload defaults with 4th slide
   ORDERS: 'fulcrum_orders_v2',
   QUOTES: 'fulcrum_quotes_v2',
   CUSTOMERS: 'fulcrum_customers_v2'
@@ -47,6 +48,17 @@ const defaultSlides = [
     title: "Empowering Aesthetics Specialists.",
     description: "Hands-on clinical training, live procedure workshops, and career placement support led by industry-leading expert dermatologists.",
     primaryBtn: "Explore Academy",
+    secondaryBtn: "Get a Quote",
+    positionClass: "pos-right"
+  },
+  {
+    id: "clinic",
+    image: clinicHero,
+    targetPage: "consulting",
+    eyebrow: "04 • CLINICAL CONSULTATION",
+    title: "Practice & Clinic Consulting",
+    description: "Turnkey clinic setup, clinical protocols, operational workflow, regulatory compliance, and patient growth strategy.",
+    primaryBtn: "Explore Consulting",
     secondaryBtn: "Get a Quote",
     positionClass: "pos-right"
   }
@@ -146,7 +158,23 @@ export const DataProvider = ({ children }) => {
 
   const [heroSlides, setHeroSlides] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.HERO_SLIDES);
-    return saved ? JSON.parse(saved) : defaultSlides;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          if (parsed.length < defaultSlides.length) {
+            // Append missing default slides (e.g. the 4th clinic consulting slide)
+            const parsedIds = new Set(parsed.map(s => s.id));
+            const missing = defaultSlides.filter(s => !parsedIds.has(s.id));
+            return [...parsed, ...missing];
+          }
+          return parsed;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return defaultSlides;
   });
 
   const [orders, setOrders] = useState(() => {

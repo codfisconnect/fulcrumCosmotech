@@ -575,7 +575,7 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
                 <div style={{ borderTop: '1px solid rgba(255,255,255,0.15)', paddingTop: '1.5rem', marginTop: '2.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
                     <Phone size={14} color="var(--accent-orange)" />
-                    <span>Direct Hotline: <strong>+91 124 567 8987</strong></span>
+                    <span>Direct Hotline: <strong><a href="tel:+91449444301936" style={{ color: '#FFFFFF', textDecoration: 'underline' }}>+91 44 94443 01936</a></strong></span>
                   </div>
                 </div>
               </div>
