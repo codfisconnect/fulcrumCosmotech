@@ -1,4 +1,7 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+const BASE_URL = 
+  import.meta.env.VITE_API_URL || 
+  import.meta.env.VITE_API_BASE_URL || 
+  'http://localhost:8080';
 
 export const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('fulcrum_jwt');
@@ -11,25 +14,41 @@ export const apiFetch = async (endpoint, options = {}) => {
     headers['Authorization'] = `Bearer ${token}`;
   }
   
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
-  
-  if (!response.ok) {
-    let errorMsg = 'API request failed';
-    try {
-      const errData = await response.json();
-      errorMsg = errData.message || errorMsg;
-    } catch (e) {
-      // ignore
+  try {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
+    
+    if (!response.ok) {
+      let errorMsg = `API request failed (Status: ${response.status})`;
+      try {
+        const errData = await response.json();
+        errorMsg = errData.message || errData.error || errorMsg;
+      } catch (e) {
+        if (response.status === 401) {
+          errorMsg = 'Unauthorized: Please check your email and password or sign in again.';
+        } else if (response.status === 403) {
+          errorMsg = 'Forbidden: You do not have permission to perform this action.';
+        } else if (response.status === 404) {
+          errorMsg = 'Requested resource was not found on the server.';
+        } else if (response.status >= 500) {
+          errorMsg = 'Internal server error. Please try again in a few moments.';
+        }
+      }
+      throw new Error(errorMsg);
     }
-    throw new Error(errorMsg);
+    
+    if (response.status === 204) {
+      return null;
+    }
+    
+    return await response.json();
+  } catch (error) {
+    if (error.name === 'TypeError' || error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
+      throw new Error("We're temporarily unable to connect to our server. Please ensure the backend service is running and try again.");
+    }
+    throw error;
   }
-  
-  if (response.status === 204) {
-    return null;
-  }
-  
-  return response.json();
 };
+

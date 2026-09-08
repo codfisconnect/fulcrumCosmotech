@@ -46,8 +46,11 @@ export const CheckoutModal = () => {
 
   if (!isCheckoutOpen) return null;
 
+  const [checkoutError, setCheckoutError] = useState('');
+
   const handleProceedToPayment = (e) => {
     e.preventDefault();
+    setCheckoutError('');
     setPaymentData(prev => ({
       ...prev,
       cardholderName: formData.fullName
@@ -58,53 +61,50 @@ export const CheckoutModal = () => {
   const handleProcessPaymentAndPlaceOrder = async (e) => {
     e.preventDefault();
     setIsPaying(true);
+    setCheckoutError('');
 
-    // Simulate secure B2B gateway validation & clearing
-    setTimeout(async () => {
-      try {
-        const payload = {
-          fullName: formData.fullName,
-          email: formData.email,
-          phone: formData.phone,
-          clinicName: formData.clinicName,
-          address: formData.address,
-          city: formData.city,
-          postalCode: formData.postalCode,
-          paymentMethod: formData.paymentMethod,
-          items: cartItems.map(item => ({
-            productId: item.id,
-            quantity: item.quantity,
-            price: item.price
-          }))
-        };
-        await apiFetch('/api/orders', {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-        if (refreshOrders) {
-          await refreshOrders();
-        }
-        setOrderComplete(true);
-        clearCart();
-        setCheckoutStep('form');
-      } catch (err) {
-        console.error("Failed to place order on backend:", err);
-        // Fallback demo support in case API experiences disruption
-        setOrderComplete(true);
-        clearCart();
-        setCheckoutStep('form');
-      } finally {
-        setIsPaying(false);
+    try {
+      const payload = {
+        fullName: formData.fullName,
+        email: formData.email,
+        phone: formData.phone,
+        clinicName: formData.clinicName,
+        address: formData.address,
+        city: formData.city,
+        postalCode: formData.postalCode,
+        paymentMethod: formData.paymentMethod,
+        items: cartItems.map(item => ({
+          productId: item.id,
+          quantity: item.quantity,
+          price: item.price
+        }))
+      };
+      await apiFetch('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      if (refreshOrders) {
+        await refreshOrders();
       }
-    }, 2000);
+      setOrderComplete(true);
+      clearCart();
+      setCheckoutStep('form');
+    } catch (err) {
+      console.error("Failed to place order on backend:", err);
+      setCheckoutError(err.message || "Failed to submit order to the backend server. Please try again.");
+    } finally {
+      setIsPaying(false);
+    }
   };
 
   const handleClose = () => {
     setOrderComplete(false);
+    setCheckoutError('');
     setCheckoutStep('form');
     setIsPaying(false);
     closeCheckout();
   };
+
 
   return (
     <div className="modal-overlay" onClick={handleClose}>
@@ -224,6 +224,21 @@ export const CheckoutModal = () => {
                 Complete transaction to confirm and register your order.
               </p>
             </div>
+
+            {checkoutError && (
+              <div style={{
+                backgroundColor: '#FEE2E2',
+                color: '#991B1B',
+                padding: '0.85rem 1rem',
+                borderRadius: '10px',
+                fontSize: '0.875rem',
+                marginBottom: '1.25rem',
+                fontWeight: 700,
+                border: '1px solid #FCA5A5'
+              }}>
+                ⚠️ {checkoutError}
+              </div>
+            )}
 
             {/* Total due banner */}
             <div style={{
