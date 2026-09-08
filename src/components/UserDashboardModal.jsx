@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, User, FileText, Clock, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
 import { localAuthStore } from '../lib/supabase';
 
 export const UserDashboardModal = ({ isOpen, onClose }) => {
@@ -9,13 +10,20 @@ export const UserDashboardModal = ({ isOpen, onClose }) => {
   const [applications, setApplications] = useState([]);
 
   useEffect(() => {
-    if (isOpen) {
-      const storedQuotes = localAuthStore.getQuotes();
-      const storedApps = localAuthStore.getApplications();
-      setQuotes(storedQuotes);
-      setApplications(storedApps);
-    }
-  }, [isOpen]);
+    const fetchUserData = async () => {
+      if (isOpen && user) {
+        try {
+          const fetchedQuotes = await apiFetch('/api/quotes');
+          setQuotes(fetchedQuotes);
+        } catch (e) {
+          console.error("Failed to fetch user quotes:", e);
+          setQuotes(localAuthStore.getQuotes());
+        }
+        setApplications(localAuthStore.getApplications());
+      }
+    };
+    fetchUserData();
+  }, [isOpen, user]);
 
   if (!isOpen || !user) return null;
 
@@ -51,7 +59,7 @@ export const UserDashboardModal = ({ isOpen, onClose }) => {
             </h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.85rem', color: '#64748B', marginTop: '0.2rem' }}>
               <span>{user?.email || ''}</span>
-              <span className="badge-pro">{user?.user_metadata?.role || 'Doctor'}</span>
+              <span className="badge-pro">{user?.user_metadata?.role || 'CUSTOMER'}</span>
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck, Package, ShoppingBag, Users, Plus, Edit2, Trash2, 
   CheckCircle2, Clock, Truck, TrendingUp, AlertTriangle, FileText, 
@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
+import { apiFetch } from '../lib/api';
 import './AdminDashboard.css';
 
 export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
@@ -18,6 +19,35 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   } = useData();
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadStats = async () => {
+      try {
+        setStatsLoading(true);
+        setStatsError(null);
+        const data = await apiFetch('/api/admin/stats');
+        if (active) {
+          setStats(data);
+        }
+      } catch (err) {
+        if (active) {
+          setStatsError(err.message || 'Failed to load platform analytics.');
+        }
+      } finally {
+        if (active) {
+          setStatsLoading(false);
+        }
+      }
+    };
+    loadStats();
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -257,29 +287,53 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
                 {/* Analytical Card Grid */}
                 <div className="admin-kpi-grid">
-                  <div className="admin-kpi-card">
-                    <span className="kpi-label">TOTAL REVENUE</span>
-                    <span className="kpi-value">₹ {totalRevenue.toLocaleString('en-IN')}</span>
-                    <span className="kpi-subtext green">↑ 12% Month-over-Month</span>
-                  </div>
+                  {statsLoading ? (
+                    <div style={{ gridColumn: 'span 4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', color: '#0B4DA2', gap: '0.75rem', fontWeight: 700 }}>
+                      <RefreshCw size={20} style={{ animation: 'spin 1.2s linear infinite' }} /> Loading backend statistics...
+                    </div>
+                  ) : statsError ? (
+                    <div style={{ gridColumn: 'span 4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', backgroundColor: '#FEF2F2', borderRadius: '16px', border: '1px solid #FCA5A5', color: '#DC2626', gap: '0.75rem', fontWeight: 700 }}>
+                      <AlertTriangle size={20} /> {statsError}
+                      <button onClick={async () => {
+                        try {
+                          setStatsLoading(true);
+                          setStatsError(null);
+                          const data = await apiFetch('/api/admin/stats');
+                          setStats(data);
+                        } catch (err) {
+                          setStatsError(err.message || 'Failed to load platform analytics.');
+                        } finally {
+                          setStatsLoading(false);
+                        }
+                      }} style={{ background: 'none', border: 'none', color: '#B91C1C', textDecoration: 'underline', fontWeight: 800, cursor: 'pointer', marginLeft: '0.5rem' }}>Retry</button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="admin-kpi-card">
+                        <span className="kpi-label">TOTAL REVENUE</span>
+                        <span className="kpi-value">₹ {stats?.totalRevenue ? Number(stats.totalRevenue).toLocaleString('en-IN') : '0.00'}</span>
+                        <span className="kpi-subtext orange">Backend Database State</span>
+                      </div>
 
-                  <div className="admin-kpi-card">
-                    <span className="kpi-label">SKINCARE CATALOGUE</span>
-                    <span className="kpi-value">{products.length} Products</span>
-                    <span className="kpi-subtext blue">{products.filter(p => p.inStock).length} Active Online</span>
-                  </div>
+                      <div className="admin-kpi-card">
+                        <span className="kpi-label">SKINCARE CATALOGUE</span>
+                        <span className="kpi-value">{stats?.totalProducts || 0} Products</span>
+                        <span className="kpi-subtext blue">Real-time Service Data</span>
+                      </div>
 
-                  <div className="admin-kpi-card">
-                    <span className="kpi-label">TOTAL CLINIC ORDERS</span>
-                    <span className="kpi-value">{orders.length} Placed</span>
-                    <span className="kpi-subtext orange">{orders.filter(o => o.status === 'Processing').length} Pending Dispatch</span>
-                  </div>
+                      <div className="admin-kpi-card">
+                        <span className="kpi-label">TOTAL CLINIC ORDERS</span>
+                        <span className="kpi-value">{stats?.totalOrders || 0} Placed</span>
+                        <span className="kpi-subtext orange">{stats?.pendingOrders || 0} Pending Dispatch</span>
+                      </div>
 
-                  <div className="admin-kpi-card">
-                    <span className="kpi-label">REGISTERED PRACTITIONERS</span>
-                    <span className="kpi-value">{customers.length} Clinics</span>
-                    <span className="kpi-subtext green">100% Verified Professionals</span>
-                  </div>
+                      <div className="admin-kpi-card">
+                        <span className="kpi-label">REGISTERED PRACTITIONERS</span>
+                        <span className="kpi-value">{stats?.totalCustomers || 0} Clinics</span>
+                        <span className="kpi-subtext green">Authenticated B2B Customers</span>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {/* Revenue Analytical SVG Bar Chart */}
@@ -458,12 +512,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                   }}
                                   style={{ padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.825rem' }}
                                 >
-                                  <option value="Pending">Pending</option>
-                                  <option value="Confirmed">Confirmed</option>
-                                  <option value="Processing">Processing</option>
-                                  <option value="Shipped">Shipped</option>
-                                  <option value="Delivered">Delivered</option>
-                                  <option value="Cancelled">Cancelled</option>
+                                  <option value="PLACED">PLACED</option>
+                                  <option value="CONFIRMED">CONFIRMED</option>
+                                  <option value="PROCESSING">PROCESSING</option>
+                                  <option value="SHIPPED">SHIPPED</option>
+                                  <option value="DELIVERED">DELIVERED</option>
                                 </select>
                               </td>
                             </tr>

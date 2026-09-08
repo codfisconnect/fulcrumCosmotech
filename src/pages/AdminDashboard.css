@@ -35,7 +35,7 @@
 /* Layout */
 .admin-dashboard-layout {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 2rem;
   margin-top: 2rem;
   align-items: start;
@@ -149,7 +149,7 @@
 /* KPI Grid */
 .admin-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 1.25rem;
 }
 
@@ -159,10 +159,38 @@
   border-radius: 16px;
   padding: 1.25rem;
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.5rem;
   box-shadow: 0 4px 16px rgba(10, 25, 47, 0.03);
 }
+
+.kpi-label {
+  display: block;
+  font-size: 0.775rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.kpi-value {
+  display: block;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0b4da2;
+  margin: 0.1rem 0;
+}
+
+.kpi-subtext {
+  font-size: 0.725rem;
+  font-weight: 700;
+}
+
+.kpi-subtext.green { color: #16a34a; }
+.kpi-subtext.blue { color: #2563eb; }
+.kpi-subtext.orange { color: #ea580c; }
 
 .admin-kpi-icon {
   width: 52px;
@@ -242,6 +270,12 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Tables */
@@ -566,6 +600,15 @@
   
   .admin-card {
     padding: 1.25rem;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 

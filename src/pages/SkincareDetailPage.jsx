@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   Star,
@@ -20,14 +20,48 @@ import {
   Share2
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { apiFetch } from '../lib/api';
 import './SkincareDetailPage.css';
 
-export const SkincareDetailPage = ({ product, onBackToProducts, setActivePage }) => {
+export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, setActivePage }) => {
   const { addToCart, buyNow, cartItems } = useCart();
+  const [product, setProduct] = useState(initialProduct);
+
+  useEffect(() => {
+    setProduct(initialProduct);
+  }, [initialProduct]);
+
+  useEffect(() => {
+    if (!initialProduct || !initialProduct.id) return;
+    const fetchDetail = async () => {
+      try {
+        const data = await apiFetch(`/api/products/${initialProduct.id}`);
+        if (data) {
+          setProduct(data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch product details from backend API:", err);
+      }
+    };
+    fetchDetail();
+  }, [initialProduct.id]);
+
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [qty, setQty] = useState(1);
   const [activeTab, setActiveTab] = useState('description');
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  const handleMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 12;
+    const y = ((e.clientY - rect.top) / rect.height - 0.5) * -12;
+    setTilt({ x, y });
+  };
+
+  const handleMouseLeave = () => {
+    setTilt({ x: 0, y: 0 });
+  };
 
   if (!product) {
     return (
@@ -90,46 +124,7 @@ export const SkincareDetailPage = ({ product, onBackToProducts, setActivePage })
         <div className="container">
           <div className="skincare-hero-grid">
             
-            {/* LEFT COLUMN: Large Main Image + 4 Thumbnails */}
-            <div className="skincare-gallery-column">
-              <div
-                className="skincare-main-image-box"
-                onClick={() => setLightboxOpen(true)}
-                title="Click to view full screen gallery"
-              >
-                <img
-                  src={currentImage.url}
-                  alt={`${product.name} - ${currentImage.label}`}
-                  className="skincare-main-img"
-                />
-
-                <div className="skincare-zoom-badge">
-                  <Maximize2 size={14} />
-                  <span>Click to zoom</span>
-                </div>
-
-                <div className="skincare-view-tag">
-                  <span>{currentImage.label}</span>
-                </div>
-              </div>
-
-              {/* 4 Thumbnail Strip */}
-              <div className="skincare-thumbnails-grid">
-                {galleryImages.map((img, idx) => (
-                  <button
-                    key={img.id || idx}
-                    className={`skincare-thumb-btn ${activeImageIdx === idx ? 'active' : ''}`}
-                    onClick={() => setActiveImageIdx(idx)}
-                    aria-label={`View ${img.label}`}
-                  >
-                    <img src={img.url} alt={img.label} />
-                    <span className="thumb-caption">{img.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* RIGHT COLUMN: Amazon-Style Buying Panel */}
+            {/* LEFT COLUMN: Amazon-Style Buying Panel */}
             <div className="skincare-info-column">
               <div className="skincare-meta-header">
                 <span className="skincare-category-badge">{product.category}</span>
@@ -259,7 +254,51 @@ export const SkincareDetailPage = ({ product, onBackToProducts, setActivePage })
                   <span>ISO 13485 Manufacturing Quality</span>
                 </div>
               </div>
+            </div>
 
+            {/* RIGHT COLUMN: Large Main Image + 4 Thumbnails */}
+            <div className="skincare-gallery-column">
+              <div
+                className="skincare-main-image-box"
+                onClick={() => setLightboxOpen(true)}
+                title="Click to view full screen gallery"
+                onMouseMove={handleMouseMove}
+                onMouseLeave={handleMouseLeave}
+                style={{
+                  transform: `rotateY(${tilt.x}deg) rotateX(${tilt.y}deg)`,
+                  transition: tilt.x === 0 && tilt.y === 0 ? 'transform 0.5s ease' : 'none'
+                }}
+              >
+                <img
+                  src={currentImage.url}
+                  alt={`${product.name} - ${currentImage.label}`}
+                  className="skincare-main-img"
+                />
+
+                <div className="skincare-zoom-badge">
+                  <Maximize2 size={14} />
+                  <span>Click to zoom</span>
+                </div>
+
+                <div className="skincare-view-tag">
+                  <span>{currentImage.label}</span>
+                </div>
+              </div>
+
+              {/* 4 Thumbnail Strip */}
+              <div className="skincare-thumbnails-grid">
+                {galleryImages.map((img, idx) => (
+                  <button
+                    key={img.id || idx}
+                    className={`skincare-thumb-btn ${activeImageIdx === idx ? 'active' : ''}`}
+                    onClick={() => setActiveImageIdx(idx)}
+                    aria-label={`View ${img.label}`}
+                  >
+                    <img src={img.url} alt={img.label} />
+                    <span className="thumb-caption">{img.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
           </div>

@@ -3,6 +3,7 @@ import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle } from 'lucide-re
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { apiFetch } from '../lib/api';
 
 export const ContactPage = () => {
   const { user } = useAuth();
@@ -26,6 +27,22 @@ export const ContactPage = () => {
     setSubmitting(true);
 
     try {
+      // POST enquiry to Spring Boot backend
+      try {
+        await apiFetch('/api/enquiries', {
+          method: 'POST',
+          body: JSON.stringify({
+            fullName: formData.fullName,
+            email: formData.email,
+            phone: formData.phone,
+            subject: formData.subject,
+            message: formData.message
+          })
+        });
+      } catch (err) {
+        console.error("Backend enquiry submission failed:", err);
+      }
+
       if (isSupabaseConfigured) {
         await supabase.from('enquiries').insert([
           {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   ShieldCheck,
@@ -16,12 +16,47 @@ import {
   Layers,
   PhoneCall
 } from 'lucide-react';
+import { apiFetch } from '../lib/api';
 import './ProductDetailPage.css';
 
-export const ProductDetailPage = ({ device, onBackToTech, openQuoteModalForDevice, setActivePage }) => {
+export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuoteModalForDevice, setActivePage }) => {
+  const [device, setDevice] = useState(initialDevice);
+
+  useEffect(() => {
+    setDevice(initialDevice);
+  }, [initialDevice]);
+
+  useEffect(() => {
+    if (!initialDevice || (!initialDevice.id && !initialDevice.slug)) return;
+    const fetchDetail = async () => {
+      try {
+        const idOrSlug = initialDevice.id || initialDevice.slug;
+        const data = await apiFetch(`/api/technologies/${idOrSlug}`);
+        if (data) {
+          setDevice(data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch technology device details from backend API:", err);
+      }
+    };
+    fetchDetail();
+  }, [initialDevice.id, initialDevice.slug]);
+
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  const handleMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 12;
+    const y = ((e.clientY - rect.top) / rect.height - 0.5) * -12;
+    setTilt({ x, y });
+  };
+
+  const handleMouseLeave = () => {
+    setTilt({ x: 0, y: 0 });
+  };
 
   if (!device) {
     return (
@@ -73,47 +108,8 @@ export const ProductDetailPage = ({ device, onBackToTech, openQuoteModalForDevic
       <section className="product-hero-section">
         <div className="container">
           <div className="product-grid-layout">
-            
-            {/* LEFT COLUMN: 4-View Image Gallery & Lightbox Trigger */}
-            <div className="product-gallery-col">
-              <div
-                className="product-main-image-box"
-                onClick={() => setLightboxOpen(true)}
-                title="Click to view 4-angle full screen lightbox"
-              >
-                <img
-                  src={currentImage.url}
-                  alt={`${device.name} - ${currentImage.label}`}
-                  className="product-main-img"
-                />
-                
-                <div className="image-zoom-badge">
-                  <Maximize2 size={15} />
-                  <span>Click to view 4-angle lightbox</span>
-                </div>
 
-                <div className="image-view-label">
-                  <span>View {activeImageIndex + 1}/4: {currentImage.label}</span>
-                </div>
-              </div>
-
-              {/* 4-Thumbnail View Selection Strip */}
-              <div className="product-thumbnails-strip">
-                {galleryImages.map((img, idx) => (
-                  <button
-                    key={img.id || idx}
-                    className={`thumb-btn ${activeImageIndex === idx ? 'active' : ''}`}
-                    onClick={() => setActiveImageIndex(idx)}
-                    aria-label={`View ${img.label}`}
-                  >
-                    <img src={img.url} alt={img.label} />
-                    <span className="thumb-caption">{img.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* RIGHT COLUMN: Product Details & Buying Actions */}
+            {/* LEFT COLUMN: Product Details & Buying Actions */}
             <div className="product-info-col">
               <div className="product-category-tag">{device.category}</div>
               <h1 className="product-title">{device.name}</h1>
@@ -180,6 +176,51 @@ export const ProductDetailPage = ({ device, onBackToTech, openQuoteModalForDevic
                 >
                   <PhoneCall size={16} /> Schedule Live Clinic Demo
                 </button>
+              </div>
+            </div>
+
+            {/* RIGHT COLUMN: 4-View Image Gallery & Lightbox Trigger */}
+            <div className="product-gallery-col">
+              <div
+                className="product-main-image-box"
+                onClick={() => setLightboxOpen(true)}
+                title="Click to view 4-angle full screen lightbox"
+                onMouseMove={handleMouseMove}
+                onMouseLeave={handleMouseLeave}
+                style={{
+                  transform: `rotateY(${tilt.x}deg) rotateX(${tilt.y}deg)`,
+                  transition: tilt.x === 0 && tilt.y === 0 ? 'transform 0.5s ease' : 'none'
+                }}
+              >
+                <img
+                  src={currentImage.url}
+                  alt={`${device.name} - ${currentImage.label}`}
+                  className="product-main-img"
+                />
+
+                <div className="image-zoom-badge">
+                  <Maximize2 size={15} />
+                  <span>Click to view 4-angle lightbox</span>
+                </div>
+
+                <div className="image-view-label">
+                  <span>View {activeImageIndex + 1}/4: {currentImage.label}</span>
+                </div>
+              </div>
+
+              {/* 4-Thumbnail View Selection Strip */}
+              <div className="product-thumbnails-strip">
+                {galleryImages.map((img, idx) => (
+                  <button
+                    key={img.id || idx}
+                    className={`thumb-btn ${activeImageIndex === idx ? 'active' : ''}`}
+                    onClick={() => setActiveImageIndex(idx)}
+                    aria-label={`View ${img.label}`}
+                  >
+                    <img src={img.url} alt={img.label} />
+                    <span className="thumb-caption">{img.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
 

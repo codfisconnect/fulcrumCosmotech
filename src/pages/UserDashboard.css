@@ -291,9 +291,12 @@
   text-transform: uppercase;
 }
 
+.status-pill.placed { background: #f1f5f9; color: #475569; }
+.status-pill.confirmed { background: #e0e7ff; color: #4338ca; }
+.status-pill.processing { background: #fef3c7; color: #d97706; }
 .status-pill.shipped { background: #dbeafe; color: #1e40af; }
 .status-pill.delivered { background: #dcfce7; color: #16a34a; }
-.status-pill.processing { background: #fef3c7; color: #d97706; }
+.status-pill.pending { background: #f1f5f9; color: #475569; }
 
 .btn-table-action {
   background: #ebf3ff;

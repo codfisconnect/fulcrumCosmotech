@@ -70,22 +70,32 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
           return;
         }
 
-        await signUp(formData);
+        const resSignUp = await signUp(formData);
         try { confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } }); } catch (e) {}
-        setSuccessMsg('User account created successfully! Welcome to Fulcrum.');
+        
+        if (resSignUp?.role?.toLowerCase() === 'admin') {
+          setSuccessMsg('Admin account created successfully!');
+        } else {
+          setSuccessMsg('User account created successfully! Welcome to Fulcrum.');
+        }
 
         setTimeout(() => {
           onClose();
-          if (onLoginSuccess) onLoginSuccess('user');
+          if (onLoginSuccess) onLoginSuccess(resSignUp?.role || 'CUSTOMER');
         }, 800);
       } else {
-        const res = await signIn({ email: formData.email, password: formData.password, expectedRole: 'user' });
+        const resSignIn = await signIn({ email: formData.email, password: formData.password, expectedRole: 'user' });
         try { confetti({ particleCount: 50, spread: 50, origin: { y: 0.6 } }); } catch (e) {}
-        setSuccessMsg('Signed in successfully as Customer!');
+        
+        if (resSignIn?.role?.toLowerCase() === 'admin') {
+          setSuccessMsg('Authenticated as Executive Administrator!');
+        } else {
+          setSuccessMsg('Signed in successfully as Customer!');
+        }
 
         setTimeout(() => {
           onClose();
-          if (onLoginSuccess) onLoginSuccess('user');
+          if (onLoginSuccess) onLoginSuccess(resSignIn?.role || 'CUSTOMER');
         }, 700);
       }
     } catch (err) {
@@ -106,11 +116,16 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
     try {
       const res = await signIn({ email: adminData.email, password: adminData.password, expectedRole: 'admin' });
       try { confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } }); } catch (e) {}
-      setSuccessMsg('Authenticated as Executive Administrator!');
+      
+      if (res?.role?.toLowerCase() === 'admin') {
+        setSuccessMsg('Authenticated as Executive Administrator!');
+      } else {
+        setSuccessMsg('Signed in successfully as Customer!');
+      }
 
       setTimeout(() => {
         onClose();
-        if (onLoginSuccess) onLoginSuccess('admin');
+        if (onLoginSuccess) onLoginSuccess(res?.role || 'ADMIN');
       }, 700);
     } catch (err) {
       console.error("Admin auth error:", err);

@@ -4,6 +4,7 @@ import { GraduationCap, Calendar, Clock, Award, CheckCircle, Send, X } from 'luc
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured, localAuthStore } from '../lib/supabase';
+import { apiFetch } from '../lib/api';
 
 export const AcademyPage = () => {
   const { user } = useAuth();
@@ -28,6 +29,23 @@ export const AcademyPage = () => {
     setSubmitting(true);
 
     try {
+      // POST application to Spring Boot backend
+      try {
+        await apiFetch('/api/academy/apply', {
+          method: 'POST',
+          body: JSON.stringify({
+            fullName: formData.fullName,
+            email: formData.email,
+            phone: formData.phone,
+            qualification: formData.qualification,
+            courseTitle: activeCourseModal.title,
+            city: formData.city
+          })
+        });
+      } catch (err) {
+        console.error("Backend application submission failed:", err);
+      }
+
       if (isSupabaseConfigured) {
         await supabase.from('academy_applications').insert([
           {

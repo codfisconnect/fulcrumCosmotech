@@ -83,6 +83,23 @@
   object-position: center center;
 }
 
+/* Individual Slide Image Positions to shift visual subjects to the right */
+.hero-slide.slide-products .hero-slide-img {
+  object-position: 84% center !important;
+}
+
+.hero-slide.slide-technology .hero-slide-img {
+  object-position: 82% center !important;
+}
+
+.hero-slide.slide-faaast .hero-slide-img {
+  object-position: 80% center !important;
+}
+
+.hero-slide.slide-clinic .hero-slide-img {
+  object-position: 80% center !important;
+}
+
 
 /* =========================================================
    OVERLAY
@@ -98,10 +115,10 @@
   background:
     linear-gradient(
       90deg,
-      rgba(238, 245, 255, 0.92) 0%,
-      rgba(238, 245, 255, 0.70) 27%,
-      rgba(238, 245, 255, 0.20) 58%,
-      rgba(238, 245, 255, 0.05) 100%
+      rgba(238, 245, 255, 0.98) 0%,
+      rgba(238, 245, 255, 0.90) 35%,
+      rgba(238, 245, 255, 0.40) 65%,
+      rgba(238, 245, 255, 0.0) 100%
     );
 }
 
@@ -131,8 +148,10 @@
 ========================================================= */
 
 .hero-content {
-  width: 58%;
-  max-width: 760px;
+  width: 44%;
+  max-width: 600px;
+  position: relative;
+  z-index: 10;
 }
 
 .hero-animated-text {
@@ -2111,6 +2130,20 @@
     object-position: center center !important; /* Centered layout for clean product scene display */
     display: block !important;
     border-radius: 0 !important;
+  }
+
+  /* Custom mobile image alignments per slide to prevent awkward cropping */
+  .mobile-hero-img.mobile-slide-products {
+    object-position: 70% center !important;
+  }
+  .mobile-hero-img.mobile-slide-technology {
+    object-position: 78% center !important;
+  }
+  .mobile-hero-img.mobile-slide-faaast {
+    object-position: 65% center !important;
+  }
+  .mobile-hero-img.mobile-slide-clinic {
+    object-position: 65% center !important;
   }
 
   /* 2. TEXT SECTION BELOW IMAGE */

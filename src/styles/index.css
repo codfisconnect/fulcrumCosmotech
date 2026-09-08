@@ -295,3 +295,19 @@ button {
   .heading-lg { font-size: 1.75rem; }
   .btn { padding: 0.75rem 1.25rem; font-size: 0.9rem; }
 }
+
+/* Status Pills Global */
+.status-pill {
+  font-size: 0.725rem;
+  font-weight: 800;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  display: inline-block;
+}
+.status-pill.placed { background: #e2e8f0; color: #475569; }
+.status-pill.confirmed { background: #e0e7ff; color: #4338ca; }
+.status-pill.processing { background: #fef3c7; color: #d97706; }
+.status-pill.shipped { background: #dbeafe; color: #1e40af; }
+.status-pill.delivered { background: #dcfce7; color: #16a34a; }
+.status-pill.pending { background: #e2e8f0; color: #475569; }

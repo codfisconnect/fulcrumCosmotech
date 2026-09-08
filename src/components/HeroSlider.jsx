@@ -120,7 +120,7 @@ export const HeroSlider = ({ setActivePage, openQuoteModal }) => {
         {slides.map((slide, index) => (
           <div
             key={slide.id || index}
-            className={`hero-slide ${
+            className={`hero-slide slide-${slide.id} ${
               index === currentSlide ? "active" : ""
             }`}
             onClick={openCurrentPage}
@@ -219,7 +219,7 @@ export const HeroSlider = ({ setActivePage, openQuoteModal }) => {
           </div>
 
           {/* RIGHT-SIDE FEATURE CARDS (Desktop & Tablet) */}
-          {activeSlide.id === 'products' && (
+          {activeSlide.showFeatureCards && (
             <div className="hero-feature-cards-desktop" onClick={(e) => e.stopPropagation()}>
               <div className="hero-feature-card">
                 <div className="feature-card-icon-wrap icon-blue">
@@ -325,12 +325,12 @@ export const HeroSlider = ({ setActivePage, openQuoteModal }) => {
             <img 
               src={activeSlide.image} 
               alt={activeSlide.title} 
-              className="mobile-hero-img" 
+              className={`mobile-hero-img mobile-slide-${activeSlide.id}`} 
             />
           </div>
 
           {/* Overlay Feature Cards on Mobile (only for products slide) */}
-          {activeSlide.id === 'products' && (
+          {activeSlide.showFeatureCards && (
             <div className="mobile-hero-feature-cards" onClick={(e) => e.stopPropagation()}>
               <div className="mobile-feature-card">
                 <div className="mobile-feature-card-icon-wrap">

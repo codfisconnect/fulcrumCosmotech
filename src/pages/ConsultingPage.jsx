@@ -7,6 +7,7 @@ import {
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { apiFetch } from '../lib/api';
 import heroClinic from '../assets/hero/hero-clinic.png';
 
 export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
@@ -32,6 +33,22 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
     setSubmitting(true);
 
     try {
+      // POST enquiry to Spring Boot backend
+      try {
+        await apiFetch('/api/enquiries', {
+          method: 'POST',
+          body: JSON.stringify({
+            fullName: formData.fullName,
+            email: formData.email,
+            phone: formData.phone,
+            subject: `Consulting Booking: ${formData.projectScope}`,
+            message: `City: ${formData.city}. Scope: ${formData.projectScope}. Details: ${formData.message}`
+          })
+        });
+      } catch (err) {
+        console.error("Backend enquiry submission failed:", err);
+      }
+
       if (isSupabaseConfigured) {
         await supabase.from('enquiries').insert([
           {

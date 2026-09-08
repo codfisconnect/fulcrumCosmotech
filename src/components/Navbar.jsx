@@ -163,16 +163,16 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                   gap: '0.5rem',
                   padding: '0.4rem 0.85rem',
                   borderRadius: 'var(--radius-pill)',
-                  backgroundColor: role === 'admin' ? '#FFF4EC' : '#EBF3FF',
-                  color: role === 'admin' ? '#F36F21' : '#0B4DA2',
-                  border: role === 'admin' ? '1px solid #FDBA74' : 'none',
+                  backgroundColor: role?.toLowerCase() === 'admin' ? '#FFF4EC' : '#EBF3FF',
+                  color: role?.toLowerCase() === 'admin' ? '#F36F21' : '#0B4DA2',
+                  border: role?.toLowerCase() === 'admin' ? '1px solid #FDBA74' : 'none',
                   fontWeight: 700,
                   fontSize: '0.875rem',
                   cursor: 'pointer'
                 }}
               >
                 <User size={16} />
-                <span>{role === 'admin' ? 'Admin Executive' : (user?.user_metadata?.full_name || (user?.email || 'User').split('@')[0])}</span>
+                <span>{role?.toLowerCase() === 'admin' ? 'Admin Executive' : (user?.user_metadata?.full_name || (user?.email || 'User').split('@')[0])}</span>
               </button>
 
               {userDropdownOpen && (
@@ -180,7 +180,8 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                   position: 'absolute',
                   right: 0,
                   top: '110%',
-                  width: '220px',
+                  width: '280px',
+                  maxWidth: 'calc(100vw - 32px)',
                   backgroundColor: '#FFFFFF',
                   borderRadius: 'var(--radius-md)',
                   boxShadow: '0 10px 30px rgba(10, 25, 47, 0.15)',
@@ -188,14 +189,16 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                   border: '1px solid var(--border-light)',
                   zIndex: 200
                 }}>
-                  <div style={{ padding: '0.5rem 0.75rem', borderBottom: '1px solid var(--border-light)', marginBottom: '0.5rem' }}>
-                    <div style={{ fontSize: '0.75rem', fontWeight: 800, color: role === 'admin' ? '#F36F21' : '#0B4DA2' }}>
-                      {role === 'admin' ? 'ADMINISTRATOR' : 'CUSTOMER ACCOUNT'}
+                  <div style={{ padding: '0.65rem 0.85rem', borderBottom: '1px solid var(--border-light)', marginBottom: '0.5rem' }}>
+                    <div style={{ fontSize: '0.725rem', fontWeight: 800, color: role?.toLowerCase() === 'admin' ? '#F36F21' : '#0B4DA2', letterSpacing: '0.05em', marginBottom: '0.25rem' }}>
+                      {role?.toLowerCase() === 'admin' ? 'ADMINISTRATOR' : 'CUSTOMER ACCOUNT'}
                     </div>
-                    <div style={{ fontSize: '0.825rem', fontWeight: 700, color: '#1E293B' }}>{user?.email || 'User'}</div>
+                    <div style={{ fontSize: '0.825rem', fontWeight: 700, color: '#1E293B', wordBreak: 'break-all', overflowWrap: 'anywhere' }}>
+                      {user?.email || 'User'}
+                    </div>
                   </div>
 
-                  {role === 'admin' ? (
+                  {role?.toLowerCase() === 'admin' ? (
                     <>
                       <button
                         onClick={() => {

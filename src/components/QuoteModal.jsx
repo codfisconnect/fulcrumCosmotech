@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { supabase, isSupabaseConfigured, localAuthStore } from '../lib/supabase';
 import { REAL_TECHNOLOGIES } from '../data/realData';
+import { apiFetch } from '../lib/api';
 
 export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
   const { user } = useAuth();
@@ -49,6 +50,24 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
     setLoading(true);
 
     try {
+      // POST quote request to Spring Boot backend
+      try {
+        await apiFetch('/api/quotes', {
+          method: 'POST',
+          body: JSON.stringify({
+            fullName: formData.fullName,
+            email: formData.email,
+            phone: formData.phone,
+            clinicName: formData.clinicName,
+            city: formData.city,
+            interestedDevice: formData.interestedDevice,
+            notes: formData.notes
+          })
+        });
+      } catch (err) {
+        console.error("Backend quote submission failed:", err);
+      }
+
       if (isSupabaseConfigured) {
         await supabase.from('quote_requests').insert([
           {

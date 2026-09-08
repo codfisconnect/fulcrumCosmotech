@@ -26,11 +26,13 @@ import { AdminDashboard } from './pages/AdminDashboard';
 import './styles/index.css';
 
 export function AppContent({ activePage, setActivePage }) {
-  const { user, role, isAdmin } = useAuth();
+  const { 
+    user, role, isAdmin, authModalOpen, setAuthModalOpen, 
+    onLoginSuccessCallback, setOnLoginSuccessCallback 
+  } = useAuth();
   const { products, technologies } = useData();
   const [selectedProductSlug, setSelectedProductSlug] = useState('');
   const [selectedSkincareSlug, setSelectedSkincareSlug] = useState('');
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [dashboardModalOpen, setDashboardModalOpen] = useState(false);
   const [selectedDeviceForQuote, setSelectedDeviceForQuote] = useState('');
@@ -111,6 +113,25 @@ export function AppContent({ activePage, setActivePage }) {
     }
   }, [activePage, user]);
 
+  // Enforce role-based routing/guards
+  useEffect(() => {
+    if (!user) return;
+    
+    const userRole = role?.toLowerCase();
+    const isAdminPage = activePage === 'admin-dashboard' || activePage === 'admin/dashboard';
+    const isUserPage = activePage === 'user-dashboard' || activePage === 'dashboard';
+    
+    if (userRole === 'admin') {
+      if (isUserPage) {
+        setActivePage('admin-dashboard');
+      }
+    } else {
+      if (isAdminPage) {
+        setActivePage('user-dashboard');
+      }
+    }
+  }, [activePage, user, role]);
+
   const openQuoteModalForDevice = (deviceName) => {
     setSelectedDeviceForQuote(deviceName || '');
     setQuoteModalOpen(true);
@@ -137,10 +158,15 @@ export function AppContent({ activePage, setActivePage }) {
   ) || products[0];
 
   const handleLoginSuccess = (userRole) => {
-    if (userRole === 'admin') {
-      setActivePage('admin-dashboard');
+    if (onLoginSuccessCallback) {
+      onLoginSuccessCallback(userRole);
+      setOnLoginSuccessCallback(null);
     } else {
-      setActivePage('user-dashboard');
+      if (userRole?.toLowerCase() === 'admin') {
+        setActivePage('admin-dashboard');
+      } else {
+        setActivePage('user-dashboard');
+      }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -232,7 +258,7 @@ export function AppContent({ activePage, setActivePage }) {
             />
           );
         }
-        if (role !== 'admin') {
+        if (role?.toLowerCase() !== 'admin') {
           return (
             <UserDashboard
               setActivePage={setActivePage}
@@ -267,7 +293,7 @@ export function AppContent({ activePage, setActivePage }) {
         setActivePage={setActivePage}
         openQuoteModal={() => openQuoteModalForDevice('')}
         openAuthModal={() => setAuthModalOpen(true)}
-        openDashboardModal={() => setActivePage(role === 'admin' ? 'admin-dashboard' : 'user-dashboard')}
+        openDashboardModal={() => setActivePage(role?.toLowerCase() === 'admin' ? 'admin-dashboard' : 'user-dashboard')}
       />
 
       <main style={{ flex: 1 }}>

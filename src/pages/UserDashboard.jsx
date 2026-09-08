@@ -88,7 +88,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
   };
 
   // Filter orders for current logged in user
-  const userOrders = orders.filter(ord => ord.email === user?.email || ord.email === 'user@fulcrum.com');
+  const userOrders = orders.filter(ord => ord.email === user?.email);
 
   return (
     <div className="user-dashboard-wrapper">
@@ -96,7 +96,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
       <div className="demo-role-banner">
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
           <span>Logged in as: <strong>{profile.fullName}</strong> ({profile.clinicName || 'Practitioner'})</span>
-          {role === 'admin' && (
+          {role?.toLowerCase() === 'admin' && (
             <button onClick={() => setActivePage('admin-dashboard')} className="btn-switch-admin">
               <ShieldCheck size={14} /> Go to Admin Executive Center
             </button>
@@ -123,7 +123,9 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
               <div className="user-avatar-info">
                 <h4>{profile.fullName}</h4>
-                <span className="user-role-badge">CUSTOMER ACCOUNT</span>
+                <span className="user-role-badge">
+                  {role?.toLowerCase() === 'admin' ? 'ADMINISTRATOR' : 'CUSTOMER ACCOUNT'}
+                </span>
               </div>
             </div>
 
@@ -248,7 +250,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                     </div>
                     <div>
                       <span className="kpi-val">
-                        {userOrders.filter(o => o.status === 'Processing' || o.status === 'Shipped').length}
+                        {userOrders.filter(o => ['PLACED', 'CONFIRMED', 'PROCESSING', 'SHIPPED'].includes(o.status?.toUpperCase())).length}
                       </span>
                       <span className="kpi-lbl">Active Orders</span>
                     </div>
@@ -554,9 +556,9 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                             <td className="font-bold">₹ {ord.total.toLocaleString('en-IN')}</td>
                             <td>{ord.trackingNo || 'N/A'}</td>
                             <td>
-                              <span className={`status-pill ${ord.status.toLowerCase()}`}>
-                                {ord.status === 'Delivered' ? 'Archived' : ord.status}
-                              </span>
+                               <span className={`status-pill ${ord.status.toLowerCase()}`}>
+                                 {ord.status?.toUpperCase() === 'DELIVERED' ? 'Archived' : ord.status}
+                               </span>
                             </td>
                           </tr>
                         ))}

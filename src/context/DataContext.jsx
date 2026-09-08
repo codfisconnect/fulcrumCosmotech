@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { REAL_PRODUCTS, REAL_TECHNOLOGIES } from '../data/realData';
+import { apiFetch } from '../lib/api';
+import { useAuth } from './AuthContext';
 
 import productsHero from "../assets/hero/hero-products.jpg";
 import technologyHero from "../assets/hero/hero-technology.png";
@@ -135,7 +137,6 @@ const defaultCustomers = [
   { id: 'c_2', name: 'Dr. Ananya Sen', email: 'ananya@aesthetica.in', phone: '+91 91234 56789', clinicName: 'Aesthetica Delhi', status: 'Active', joined: '2026-07-15' },
   { id: 'c_3', name: 'Dr. Vikram Malhotra', email: 'drvikram@skinclinic.com', phone: '+91 93322 11000', clinicName: 'Malhotra Skin Clinic', status: 'Active', joined: '2026-08-01' }
 ];
-
 export const DataProvider = ({ children }) => {
   const [products, setProducts] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
@@ -177,10 +178,59 @@ export const DataProvider = ({ children }) => {
     return defaultSlides;
   });
 
-  const [orders, setOrders] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.ORDERS);
-    return saved ? JSON.parse(saved) : defaultOrders;
-  });
+  const { user } = useAuth();
+
+  const [orders, setOrders] = useState([]);
+
+  const refreshOrders = async () => {
+    if (user) {
+      try {
+        const fetchedOrders = await apiFetch('/api/orders');
+        if (fetchedOrders && Array.isArray(fetchedOrders)) {
+          const mapped = fetchedOrders.map(ord => {
+            const shortId = ord.id ? ord.id.toString().split('-')[0].toUpperCase() : 'FC-ORD-' + Math.floor(Math.random() * 100000);
+            const fullOrderId = ord.id ? `FC-SKIN-2026-${shortId}` : 'FC-SKIN-2026-PEND';
+            return {
+              id: fullOrderId,
+              rawId: ord.id,
+              customer: ord.fullName || 'Customer',
+              email: ord.email,
+              phone: ord.phone,
+              clinicName: ord.clinicName,
+              address: ord.address,
+              city: ord.city,
+              postalCode: ord.postalCode,
+              paymentMethod: ord.paymentMethod,
+              total: ord.totalAmount || 0,
+              status: ord.status || 'Pending',
+              date: ord.createdAt ? ord.createdAt.split('T')[0] : new Date().toISOString().split('T')[0],
+              trackingNo: (ord.status?.toLowerCase() === 'shipped' || ord.status?.toLowerCase() === 'delivered') ? `EXP-BLR-${shortId}` : 'Pending Shipment',
+              estDelivery: ord.createdAt ? new Date(new Date(ord.createdAt).getTime() + 4 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : 'To be calculated',
+              items: (ord.items || []).map(item => {
+                const matchedProduct = products.find(p => p.id === item.productId || p.slug === item.productId);
+                return {
+                  productId: item.productId,
+                  name: item.productName || 'Clinical Formulation',
+                  qty: item.quantity,
+                  price: item.price || 0,
+                  img: matchedProduct ? matchedProduct.imageUrl : '/images/products/caffeine-hero.jpg'
+                };
+              })
+            };
+          });
+          setOrders(mapped);
+        }
+      } catch (err) {
+        console.error("Failed to load orders from backend API:", err);
+      }
+    } else {
+      setOrders([]);
+    }
+  };
+
+  useEffect(() => {
+    refreshOrders();
+  }, [user, products]);
 
   const [quotes, setQuotes] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.QUOTES);
@@ -191,6 +241,34 @@ export const DataProvider = ({ children }) => {
     const saved = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
     return saved ? JSON.parse(saved) : defaultCustomers;
   });
+
+  useEffect(() => {
+    const loadProducts = async () => {
+      try {
+        const data = await apiFetch('/api/products');
+        if (data && Array.isArray(data)) {
+          setProducts(data);
+        }
+      } catch (err) {
+        console.error("Failed to load products from backend API, falling back to local data:", err);
+      }
+    };
+    loadProducts();
+  }, []);
+
+  useEffect(() => {
+    const loadTechnologies = async () => {
+      try {
+        const data = await apiFetch('/api/technologies');
+        if (data && Array.isArray(data)) {
+          setTechnologies(data);
+        }
+      } catch (err) {
+        console.error("Failed to load technologies from backend API, falling back to local data:", err);
+      }
+    };
+    loadTechnologies();
+  }, []);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
@@ -205,7 +283,7 @@ export const DataProvider = ({ children }) => {
   }, [heroSlides]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+    // Orders are database persisted now
   }, [orders]);
 
   useEffect(() => {
@@ -254,10 +332,20 @@ export const DataProvider = ({ children }) => {
     setOrders((prev) => [newOrder, ...prev]);
   };
 
-  const updateOrderStatus = (orderId, newStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
-    );
+  const updateOrderStatus = async (orderId, newStatus) => {
+    try {
+      const targetOrder = orders.find(o => o.id === orderId || o.rawId === orderId);
+      const dbId = targetOrder ? (targetOrder.rawId || targetOrder.id) : orderId;
+
+      await apiFetch(`/api/orders/${dbId}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: newStatus })
+      });
+      await refreshOrders();
+    } catch (err) {
+      console.error("Failed to update order status on backend:", err);
+      throw err;
+    }
   };
 
   // Customer status methods
@@ -289,7 +377,8 @@ export const DataProvider = ({ children }) => {
         addOrder,
         updateOrderStatus,
         addCustomer,
-        updateCustomerStatus
+        updateCustomerStatus,
+        refreshOrders
       }}
     >
       {children}

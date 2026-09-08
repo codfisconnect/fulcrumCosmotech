@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useAuth } from './AuthContext';
 
 const CartContext = createContext();
 
 const CART_STORAGE_KEY = 'fulcrum_cosmotech_cart_v1';
 
 export const CartProvider = ({ children }) => {
+  const { user, setAuthModalOpen, setOnLoginSuccessCallback } = useAuth();
 
   const [cartItems, setCartItems] = useState(() => {
     try {
@@ -78,11 +80,26 @@ export const CartProvider = ({ children }) => {
     setCartItems([]);
   };
 
-  // Buy Now Action: Adds to cart & opens checkout immediately
+  // Helper to open checkout or redirect guest to login
+  const triggerCheckoutFlow = () => {
+    if (!user) {
+      setIsCartOpen(false);
+      setOnLoginSuccessCallback(() => (role) => {
+        if (role?.toLowerCase() !== 'admin') {
+          setIsCheckoutOpen(true);
+        }
+      });
+      setAuthModalOpen(true);
+    } else {
+      setIsCartOpen(false);
+      setIsCheckoutOpen(true);
+    }
+  };
+
+  // Buy Now Action: Adds to cart & triggers checkout flow
   const buyNow = (product) => {
     addToCart(product, 1);
-    setIsCartOpen(false);
-    setIsCheckoutOpen(true);
+    triggerCheckoutFlow();
   };
 
   // Calculated properties
@@ -94,8 +111,7 @@ export const CartProvider = ({ children }) => {
   const toggleCart = () => setIsCartOpen((prev) => !prev);
 
   const openCheckout = () => {
-    setIsCartOpen(false);
-    setIsCheckoutOpen(true);
+    triggerCheckoutFlow();
   };
   const closeCheckout = () => setIsCheckoutOpen(false);
 

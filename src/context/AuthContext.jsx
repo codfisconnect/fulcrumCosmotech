@@ -9,28 +9,38 @@ const AuthContext = createContext(null);
 
 const DEMO_USER_KEY = "fulcrum_demo_user";
 
+import { apiFetch } from "../lib/api";
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [onLoginSuccessCallback, setOnLoginSuccessCallback] = useState(null);
 
-  // Load demo user when app starts
+  // Fetch real profile on startup using JWT
   useEffect(() => {
-    try {
-      const savedUser = localStorage.getItem(DEMO_USER_KEY);
-
-      if (savedUser) {
-        setUser(JSON.parse(savedUser));
+    const fetchProfile = async () => {
+      const token = localStorage.getItem('fulcrum_jwt');
+      if (!token) {
+        setLoading(false);
+        return;
       }
-    } catch (error) {
-      console.error("Demo auth load error:", error);
-      localStorage.removeItem(DEMO_USER_KEY);
-    } finally {
-      setLoading(false);
-    }
+      try {
+        const userProfile = await apiFetch('/api/auth/profile');
+        setUser(userProfile);
+      } catch (error) {
+        console.error("Auth profile load error:", error);
+        localStorage.removeItem('fulcrum_jwt');
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfile();
   }, []);
 
   // ------------------------------------------
-  // DEMO SIGN UP
+  // REAL SIGN UP
   // ------------------------------------------
   const signUp = async ({
     email,
@@ -45,43 +55,34 @@ export const AuthProvider = ({ children }) => {
       throw new Error("Please enter your email address.");
     }
 
-    const demoUser = {
-      id: "demo_user_" + Date.now(),
-      email: cleanEmail,
+    const response = await apiFetch('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: cleanEmail,
+        password,
+        fullName,
+        phone,
+        clinicName,
+        role: "Doctor"
+      })
+    });
 
-      user_metadata: {
-        full_name:
-          fullName ||
-          cleanEmail.split("@")[0].replace(/[._]/g, " "),
-
-        phone: phone || "",
-
-        clinic_name: clinicName || "",
-
-        role: "user",
-      },
-    };
-
-    localStorage.setItem(
-      DEMO_USER_KEY,
-      JSON.stringify(demoUser)
-    );
-
-    setUser(demoUser);
+    localStorage.setItem('fulcrum_jwt', response.token);
+    setUser(response.user);
 
     return {
-      user: demoUser,
-      role: "user",
+      user: response.user,
+      role: response.role,
     };
   };
 
   // ------------------------------------------
-  // DEMO SIGN IN
+  // REAL SIGN IN
   // ------------------------------------------
   const signIn = async ({
     email,
     password,
-    expectedRole = "user",
+    expectedRole,
   }) => {
     const cleanEmail = (email || "").trim().toLowerCase();
 
@@ -89,51 +90,21 @@ export const AuthProvider = ({ children }) => {
       throw new Error("Please enter your email address.");
     }
 
-    // Determine role from login selection
-    const role =
-      expectedRole === "admin"
-        ? "admin"
-        : "user";
+    const response = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: cleanEmail,
+        password,
+        expectedRole,
+      })
+    });
 
-    const demoUser = {
-      id:
-        role === "admin"
-          ? "demo_admin_001"
-          : "demo_user_" + Date.now(),
-
-      email: cleanEmail,
-
-      user_metadata: {
-        full_name:
-          role === "admin"
-            ? "Administrator"
-            : cleanEmail
-                .split("@")[0]
-                .replace(/[._]/g, " "),
-
-        clinic_name:
-          role === "admin"
-            ? "Fulcrum Cosmotech"
-            : "Demo Aesthetic Clinic",
-
-        phone: "",
-
-        role: role,
-      },
-    };
-
-    // Save demo session locally
-    localStorage.setItem(
-      DEMO_USER_KEY,
-      JSON.stringify(demoUser)
-    );
-
-    // Update React state
-    setUser(demoUser);
+    localStorage.setItem('fulcrum_jwt', response.token);
+    setUser(response.user);
 
     return {
-      user: demoUser,
-      role: role,
+      user: response.user,
+      role: response.role,
     };
   };
 
@@ -141,45 +112,32 @@ export const AuthProvider = ({ children }) => {
   // SIGN OUT
   // ------------------------------------------
   const signOut = async () => {
-    localStorage.removeItem(DEMO_USER_KEY);
+    localStorage.removeItem('fulcrum_jwt');
     setUser(null);
   };
 
   // ------------------------------------------
-  // SWITCH ROLE
-  // Useful for demo/testing
+  // SWITCH ROLE (Demo/Local state support)
   // ------------------------------------------
   const switchRole = (newRole) => {
     if (!user) return;
 
     const updatedUser = {
       ...user,
-
       user_metadata: {
         ...(user.user_metadata || {}),
-
         role: newRole,
-
-        full_name:
-          newRole === "admin"
-            ? "Administrator"
-            : user.user_metadata?.full_name ||
-              "Demo User",
+        full_name: newRole === "admin" ? "Administrator" : user.user_metadata?.full_name || "Doctor",
       },
     };
-
-    localStorage.setItem(
-      DEMO_USER_KEY,
-      JSON.stringify(updatedUser)
-    );
 
     setUser(updatedUser);
   };
 
   const role =
-    user?.user_metadata?.role || "user";
+    user?.user_metadata?.role || "CUSTOMER";
 
-  const isAdmin = role === "admin";
+  const isAdmin = role?.toLowerCase() === "admin";
 
   return (
     <AuthContext.Provider
@@ -195,6 +153,11 @@ export const AuthProvider = ({ children }) => {
         signIn,
         signOut,
         switchRole,
+
+        authModalOpen,
+        setAuthModalOpen,
+        onLoginSuccessCallback,
+        setOnLoginSuccessCallback,
 
         // Important: this is a DEMO only
         isSupabaseConfigured: false,
