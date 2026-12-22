@@ -202,6 +202,9 @@ router.post('/admin/channel-partners/applications/:id/review', ...adminOnly, asy
       reviewNote: z.string().trim().max(1000).optional(),
       commissionRateBps: z.number().int().min(0).max(10000).optional(),
     }).parse(req.body);
+    if (input.status === 'APPROVED' && (!input.commissionRateBps || input.commissionRateBps < 1)) {
+      throw new HttpError(400, 'Set a commission rate greater than 0 basis points before approving a partner.');
+    }
     const application = await prisma.channelPartnerApplication.findUnique({ where: { id: req.params.id } });
     if (!application) throw new HttpError(404, 'Application not found.');
     const result = await prisma.$transaction(async (tx) => {
