@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import Razorpay from 'razorpay';
-import { OrderStatus, PaymentStatus, Role } from '@prisma/client';
+import { OrderStatus, PaymentStatus, RefundStatus, Role } from '@prisma/client';
 import { prisma } from '../config/database.js';
 import { env } from '../config/env.js';
 import { HttpError } from '../middleware/errorHandler.js';
@@ -64,6 +64,114 @@ async function recordCapturedPayment(tx: any, order: any, payment: any, actorId?
   return { alreadyProcessed: false };
 }
 
+async function recordProcessedRefund(tx: any, refundRecord: any) {
+  const current = await tx.refund.findUnique({ where: { id: refundRecord.id } });
+  if (!current || current.status === RefundStatus.PROCESSED) return;
+  const order = await tx.order.findUnique({ where: { id: current.orderId } });
+  if (!order) throw new HttpError(404, 'Refund order not found.');
+
+  const refundedPaise = Math.min(order.totalPaise, order.refundedPaise + current.amountPaise);
+  const fullyRefunded = refundedPaise >= order.totalPaise;
+  await tx.refund.update({
+    where: { id: current.id },
+    data: { status: RefundStatus.PROCESSED, processedAt: new Date() },
+  });
+  await tx.order.update({
+    where: { id: order.id },
+    data: {
+      refundedPaise,
+      paymentStatus: fullyRefunded ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED,
+    },
+  });
+
+  const commission = await tx.partnerCommission.findUnique({ where: { orderId: order.id } });
+  if (commission && commission.status !== 'PAID') {
+    const remainingValuePaise = Math.max(0, order.totalPaise - refundedPaise);
+    const adjustedCommissionPaise = Math.floor((remainingValuePaise * commission.rateBps) / 10000);
+    await tx.partnerCommission.update({
+      where: { id: commission.id },
+      data: {
+        amountPaise: adjustedCommissionPaise,
+        ...(fullyRefunded || adjustedCommissionPaise === 0 ? { status: 'REVERSED' } : {}),
+      },
+    });
+  }
+}
+
+export async function createRazorpayRefund(input: {
+  orderId: string;
+  amountPaise?: number;
+  reason: string;
+  actorId: string;
+}) {
+  if (!isRazorpayConfigured()) {
+    throw new HttpError(503, 'Razorpay is not configured. Refunds cannot be submitted until gateway credentials are configured.');
+  }
+
+  const order = await prisma.order.findUnique({
+    where: { id: input.orderId },
+    include: {
+      paymentTransactions: {
+        where: { status: { in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED] } },
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+      },
+    },
+  });
+  if (!order) throw new HttpError(404, 'Order not found.');
+  if (![PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED].includes(order.paymentStatus)) {
+    throw new HttpError(409, 'Only successfully paid orders can be refunded.');
+  }
+
+  const paymentId = order.razorpayPaymentId || order.paymentTransactions[0]?.razorpayPaymentId;
+  if (!paymentId) throw new HttpError(409, 'No captured Razorpay payment is linked to this order.');
+  const remainingPaise = Math.max(0, order.totalPaise - order.refundedPaise);
+  const amountPaise = input.amountPaise ?? remainingPaise;
+  if (!Number.isInteger(amountPaise) || amountPaise <= 0 || amountPaise > remainingPaise) {
+    throw new HttpError(400, 'Refund amount must be a positive whole-paise amount no greater than the remaining refundable amount.');
+  }
+
+  const localRefund = await prisma.refund.create({
+    data: {
+      orderId: order.id,
+      paymentTransactionId: order.paymentTransactions[0]?.id ?? null,
+      amountPaise,
+      reason: input.reason.trim(),
+      createdById: input.actorId,
+      status: RefundStatus.PENDING,
+    },
+  });
+
+  try {
+    const providerRefund = await getRazorpayClient().payments.refund(paymentId, {
+      amount: amountPaise,
+      notes: {
+        fulcrumRefundId: localRefund.id,
+        orderNumber: order.orderNumber,
+        reason: input.reason.trim().slice(0, 200),
+      },
+    });
+    const savedRefund = await prisma.refund.update({
+      where: { id: localRefund.id },
+      data: {
+        razorpayRefundId: providerRefund.id,
+        status: providerRefund.status === 'processed' ? RefundStatus.PROCESSED : RefundStatus.PENDING,
+        processedAt: providerRefund.status === 'processed' ? new Date() : null,
+      },
+    });
+    if (providerRefund.status === 'processed') {
+      await prisma.$transaction((tx) => recordProcessedRefund(tx, savedRefund), { isolationLevel: 'Serializable' });
+    }
+    return savedRefund;
+  } catch (error) {
+    await prisma.refund.update({
+      where: { id: localRefund.id },
+      data: { status: RefundStatus.FAILED },
+    });
+    throw error;
+  }
+}
+
 export async function createRazorpayOrder(orderId: string, userId: string, role: Role) {
   const order = await prisma.order.findUnique({ where: { id: orderId } });
   if (!order) throw new HttpError(404, 'Order not found.');
@@ -124,6 +232,15 @@ export async function processRazorpayWebhook(rawBody: string, signature: string 
       } else if (eventType === 'payment.failed' && payment?.order_id) {
         const order = await tx.order.findUnique({ where: { razorpayOrderId: payment.order_id } });
         if (order && order.paymentStatus === PaymentStatus.PENDING && order.orderStatus !== OrderStatus.CANCELLED) await tx.order.update({ where: { id: order.id }, data: { paymentStatus: PaymentStatus.FAILED } });
+      } else if (eventType === 'refund.processed' && payload.payload?.refund?.entity?.id) {
+        const refundEntity = payload.payload.refund.entity;
+        const refundRecord = await tx.refund.findUnique({ where: { razorpayRefundId: refundEntity.id } });
+        if (refundRecord) await recordProcessedRefund(tx, refundRecord);
+      } else if (eventType === 'refund.failed' && payload.payload?.refund?.entity?.id) {
+        await tx.refund.updateMany({
+          where: { razorpayRefundId: payload.payload.refund.entity.id, status: { not: RefundStatus.PROCESSED } },
+          data: { status: RefundStatus.FAILED },
+        });
       }
       await tx.webhookEvent.update({ where: { eventId: resolvedId }, data: { processedAt: new Date(), error: null } });
     }, { isolationLevel: 'Serializable' });
