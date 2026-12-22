@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { apiFetch } from '../lib/api';
 
 export const ContactPage = () => {
   const { user } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
   const [formData, setFormData] = useState({
     fullName: user?.user_metadata?.full_name || '',
@@ -25,41 +25,23 @@ export const ContactPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    setError('');
 
     try {
-      // POST enquiry to Spring Boot backend
-      try {
-        await apiFetch('/api/enquiries', {
-          method: 'POST',
-          body: JSON.stringify({
-            fullName: formData.fullName,
-            email: formData.email,
-            phone: formData.phone,
-            subject: formData.subject,
-            message: formData.message
-          })
-        });
-      } catch (err) {
-        console.error("Backend enquiry submission failed:", err);
-      }
-
-      if (isSupabaseConfigured) {
-        await supabase.from('enquiries').insert([
-          {
-            user_id: user?.id || null,
-            full_name: formData.fullName,
-            email: formData.email,
-            phone: formData.phone,
-            subject: formData.subject,
-            message: formData.message
-          }
-        ]);
-      }
-
+      await apiFetch('/api/enquiries', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName: formData.fullName,
+          email: formData.email,
+          phone: formData.phone,
+          subject: formData.subject,
+          message: formData.message,
+        }),
+      });
       confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
       setSubmitted(true);
     } catch (err) {
-      console.error(err);
+      setError(err.message || 'Unable to send your message. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -211,6 +193,7 @@ export const ContactPage = () => {
                     <textarea name="message" required rows={4} placeholder="How can we assist your practice?" value={formData.message} onChange={handleChange} className="form-textarea" />
                   </div>
 
+                  {error && <p role="alert" style={{ color: '#B91C1C', fontSize: 13 }}>{error}</p>}
                   <button type="submit" disabled={submitting} className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }}>
                     {submitting ? 'Sending...' : 'Send Message'} <Send size={16} />
                   </button>
