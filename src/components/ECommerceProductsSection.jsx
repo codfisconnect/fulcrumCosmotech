@@ -6,6 +6,7 @@ import './ECommerceProductsSection.css';
 
 export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) => {
   const { products } = useData();
+  const personalProducts = (products || []).filter((product) => (product.audience || 'PERSONAL') === 'PERSONAL').slice(0, 3);
   const { addToCart, buyNow, cartItems } = useCart();
 
   const getItemQuantityInCart = (productId) => {
@@ -36,7 +37,7 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
 
         {/* 3 Product Cards Grid */}
         <div className="skincare-products-grid">
-          {products.slice(0, 3).map((prod) => {
+          {personalProducts.map((prod) => {
             const inCartQty = getItemQuantityInCart(prod.id);
 
             return (
