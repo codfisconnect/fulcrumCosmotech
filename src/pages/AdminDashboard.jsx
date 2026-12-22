@@ -510,7 +510,8 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                           <th>Thumbnail</th>
                           <th>Product Name</th>
                           <th>Category</th>
-                          <th>B2B Price</th>
+                          <th>Price (INR)</th>
+                          <th>Audience</th>
                           <th>Size</th>
                           <th>Stock Status</th>
                           <th>Actions</th>
@@ -527,6 +528,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                               <td className="font-bold text-blue">{prod.name}</td>
                               <td><span className="cat-badge">{prod.category}</span></td>
                               <td className="font-bold">₹ {prod.price ? prod.price.toLocaleString('en-IN') : '1,500'}</td>
+                              <td><span className="cat-badge">{prod.audience === 'PROFESSIONAL' ? 'Professional' : 'Personal'}</span></td>
                               <td>{prod.size}</td>
                               <td>
                                 <button
@@ -1025,7 +1027,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>B2B Price (INR) *</label>
+                <label>Price (INR) *</label>
                 <input type="number" required value={newProdData.price} onChange={(e) => setNewProdData({ ...newProdData, price: e.target.value })} />
               </div>
 
