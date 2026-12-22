@@ -165,40 +165,43 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   };
 
   // Add Product Submit
-  const handleAddProduct = (e) => {
+  const handleAddProduct = async (e) => {
     e.preventDefault();
-    const newId = 'prod-' + Date.now();
-    const slug = newProdData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    addProduct({
-      id: newId,
-      slug,
-      formattedPrice: `₹ ${Number(newProdData.price).toLocaleString('en-IN')}`,
-      ...newProdData
-    });
-    setShowAddModal(false);
-    setNewProdData({
-      name: '',
-      category: 'FACIAL SERUM',
-      price: 1500,
-     size: '50 ml',
-      description: '',
-      inStock: true,
-      imageUrl: '/images/products/caffeine-hero.jpg',
-      packagingUrl: '/images/products/caffeine-pack.jpg',
-      ingredientsUrl: '/images/products/caffeine-ing.jpg'
-    });
-    showNotification('New skincare product added to products successfully!');
+    try {
+      await addProduct({
+        ...newProdData,
+        slug: newProdData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        stock: Number(newProdData.stock || 0),
+      });
+      setShowAddModal(false);
+      setNewProdData({
+        name: '',
+        category: 'FACIAL SERUM',
+        price: 1500,
+        size: '50 ml',
+        description: '',
+        stock: 0,
+        audience: 'PERSONAL',
+        imageUrl: '/images/products/caffeine-hero.jpg',
+        packagingUrl: '/images/products/caffeine-pack.jpg',
+        ingredientsUrl: '/images/products/caffeine-ing.jpg'
+      });
+      showNotification('Product created successfully.');
+    } catch (error) {
+      showNotification(error.message || 'Unable to create this product.');
+    }
   };
 
   // Edit Product Save
-  const handleSaveProductEdit = (e) => {
+  const handleSaveProductEdit = async (e) => {
     e.preventDefault();
-    updateProduct({
-      ...editingProduct,
-      formattedPrice: `₹ ${Number(editingProduct.price).toLocaleString('en-IN')}`
-    });
-    setEditingProduct(null);
-    showNotification('Product details updated successfully!');
+    try {
+      await updateProduct(editingProduct);
+      setEditingProduct(null);
+      showNotification('Product details updated successfully.');
+    } catch (error) {
+      showNotification(error.message || 'Unable to save product changes.');
+    }
   };
 
   // Edit Slide Save
@@ -212,16 +215,20 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   };
 
   // Save Product Images
-  const handleSaveProductImages = (e) => {
+  const handleSaveProductImages = async (e) => {
     e.preventDefault();
     const prod = products.find(p => p.id === imgManageProdId);
     if (prod) {
-      updateProduct({
-        ...prod,
-        ...manageImages
-      });
-      setImgManageProdId(null);
-      showNotification('Product gallery images updated successfully!');
+      try {
+        await updateProduct({
+          ...prod,
+          ...manageImages
+        });
+        setImgManageProdId(null);
+        showNotification('Product details saved. Use the image upload control to update gallery files.');
+      } catch (error) {
+        showNotification(error.message || 'Unable to save product details.');
+      }
     }
   };
 
