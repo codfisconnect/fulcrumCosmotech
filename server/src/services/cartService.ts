@@ -26,6 +26,7 @@ export async function getCart(userId: string) {
               mrpPaise: true,
               stock: true,
               isActive: true,
+              audience: true,
               images: { orderBy: { sortOrder: 'asc' }, take: 1 },
             },
           },
@@ -49,10 +50,13 @@ export async function getCart(userId: string) {
     return { id: null, items: [], itemCount: 0, subtotalPaise: 0 };
   }
 
+  const doctorVerification = await prisma.doctorVerification.findUnique({ where: { userId }, select: { status: true } });
+  const canViewProfessional = doctorVerification?.status === 'APPROVED';
+  const visibleCartItems = cart.items.filter((item) => item.product.audience !== ProductAudience.PROFESSIONAL || canViewProfessional);
   let subtotalPaise = 0;
   let itemCount = 0;
 
-  const items = cart.items.map((item) => {
+  const items = visibleCartItems.map((item) => {
     const unitPricePaise = item.variant ? item.variant.pricePaise : item.product.pricePaise;
     const availableStock = item.variant ? item.variant.stock : item.product.stock;
     const lineTotalPaise = unitPricePaise * item.quantity;
