@@ -5,8 +5,9 @@ const BASE_URL =
 
 export const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('fulcrum_jwt');
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
     ...(options.headers || {}),
   };
   
