@@ -246,15 +246,24 @@ export const DataProvider = ({ children }) => {
     const loadProducts = async () => {
       try {
         const data = await apiFetch('/api/products');
-        if (data && Array.isArray(data)) {
-          setProducts(data);
+        const rows = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+        if (rows.length || Array.isArray(data?.items)) {
+          setProducts(rows.map((product) => ({
+            ...product,
+            audience: product.audience || 'PERSONAL',
+            price: Number(product.pricePaise || 0) / 100,
+            formattedPrice: '₹ ' + (Number(product.pricePaise || 0) / 100).toLocaleString('en-IN'),
+            imageUrl: product.images?.[0]?.url || product.imageUrl || '/images/products/caffeine-hero.jpg',
+            category: product.category?.name || product.category?.slug || product.category || 'SKINCARE',
+            inStock: Number(product.stock || 0) > 0,
+          })));
         }
       } catch (err) {
         console.error("Failed to load products from backend API, falling back to local data:", err);
       }
     };
     loadProducts();
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     const loadTechnologies = async () => {
