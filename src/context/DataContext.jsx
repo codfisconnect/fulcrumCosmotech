@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { REAL_PRODUCTS, REAL_TECHNOLOGIES } from '../data/realData';
+import { REAL_TECHNOLOGIES } from '../data/realData';
 import { apiFetch } from '../lib/api';
 import { useAuth } from './AuthContext';
 
@@ -26,7 +26,7 @@ const mapBackendProduct = (product) => ({
 const STORAGE_KEYS = {
   PRODUCTS: 'fulcrum_products_v3',
   TECHNOLOGIES: 'fulcrum_technologies_v2',
-  HERO_SLIDES: 'fulcrum_hero_slides_v4', // Incremented version to reload defaults with 4th slide
+  HERO_SLIDES: 'fulcrum_hero_slides_v5', // Reload the updated homepage hero content
   ORDERS: 'fulcrum_orders_v2',
   QUOTES: 'fulcrum_quotes_v2',
   CUSTOMERS: 'fulcrum_customers_v2'
@@ -39,7 +39,7 @@ const defaultSlides = [
     targetPage: "products",
     eyebrow: "SKINCARE PRODUCTS",
     title: "Formulated for Superior Clinical Results.",
-    description: "Explore professional skincare solutions and medical-grade formulations engineered to complement aesthetic procedures.",
+    description: "Explore professional skincare solutions engineered to complement aesthetic procedures.",
     primaryBtn: "Explore Products",
     secondaryBtn: "Get a Quote",
     positionClass: "pos-right"
