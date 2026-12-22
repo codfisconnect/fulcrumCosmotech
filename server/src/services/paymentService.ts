@@ -83,6 +83,12 @@ async function recordProcessedRefund(tx: any, refundRecord: any) {
       paymentStatus: fullyRefunded ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED,
     },
   });
+  if (current.paymentTransactionId) {
+    await tx.paymentTransaction.update({
+      where: { id: current.paymentTransactionId },
+      data: { status: fullyRefunded ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED },
+    });
+  }
 
   const commission = await tx.partnerCommission.findUnique({ where: { orderId: order.id } });
   if (commission && commission.status !== 'PAID') {
@@ -155,8 +161,8 @@ export async function createRazorpayRefund(input: {
       where: { id: localRefund.id },
       data: {
         razorpayRefundId: providerRefund.id,
-        status: providerRefund.status === 'processed' ? RefundStatus.PROCESSED : RefundStatus.PENDING,
-        processedAt: providerRefund.status === 'processed' ? new Date() : null,
+        status: RefundStatus.PENDING,
+        processedAt: null,
       },
     });
     if (providerRefund.status === 'processed') {
