@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import { ProductsPage } from './ProductsPage';
 
+const PARTNER_AGREEMENT_VERSION = 'FC-CHANNEL-PARTNER-ACK-2026-12-1';
+
 const fieldStyle = {
   width: '100%', padding: '0.85rem 1rem', border: '1px solid #CBD5E1',
   borderRadius: 10, fontSize: '0.95rem', color: '#0F172A', background: '#FFFFFF',
@@ -20,6 +22,8 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincar
   const [uploadingDocument, setUploadingDocument] = useState(false);
   const [error, setError] = useState('');
   const [account, setAccount] = useState(null);
+  const [agreementChecked, setAgreementChecked] = useState(false);
+  const [acceptingAgreement, setAcceptingAgreement] = useState(false);
   const [form, setForm] = useState({
     licenseNumber: '', clinicName: '', businessName: '', contactName: '',
     phone: user?.phone || '', email: user?.email || '', address: '', city: '', state: '', message: '',
@@ -45,6 +49,34 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincar
     };
     load();
   }, [user?.id, isPartner]);
+
+  const acceptPartnerAcknowledgment = async (event) => {
+    event.preventDefault();
+    if (!agreementChecked) {
+      setError('Please confirm that you have read the partner program acknowledgment.');
+      return;
+    }
+    setAcceptingAgreement(true);
+    setError('');
+    try {
+      const agreement = await apiFetch('/api/channel-partners/me/agreement', {
+        method: 'POST',
+        body: JSON.stringify({ agreementVersion: PARTNER_AGREEMENT_VERSION }),
+      });
+      setAccount((current) => ({
+        ...current,
+        partner: {
+          ...current?.partner,
+          agreements: [agreement, ...(current?.partner?.agreements || []).filter((item) => item.agreementVersion !== PARTNER_AGREEMENT_VERSION)],
+        },
+      }));
+      setNotice('Partner program acknowledgment recorded.');
+    } catch (e) {
+      setError(e.message || 'Unable to record the acknowledgment.');
+    } finally {
+      setAcceptingAgreement(false);
+    }
+  };
 
   const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
@@ -129,8 +161,28 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincar
               <div style={{ textAlign: 'center' }}>
                 <ShieldCheck size={34} color="#15803D" />
                 <h2 style={{ color: '#0A192F' }}>Channel partner account approved</h2>
-                <p style={{ color: '#64748B' }}>Your active territory and commission activity are shown below.</p>
+                <p style={{ color: '#64748B' }}>Review the program acknowledgment before viewing your partner dashboard.</p>
               </div>
+              {!(account?.partner?.agreements || []).some((item) => item.agreementVersion === PARTNER_AGREEMENT_VERSION) ? (
+                <form onSubmit={acceptPartnerAcknowledgment} style={{ border: '1px solid #E2E8F0', borderRadius: 14, padding: '1.1rem', display: 'grid', gap: '0.9rem' }}>
+                  <h3 style={{ color: '#0A192F', margin: 0 }}>Partner Program Acknowledgment</h3>
+                  <p style={{ color: '#64748B', fontSize: 13, lineHeight: 1.6, margin: 0 }}>This operational acknowledgment records that you have read the current partner program notes. It does not replace a separate signed commercial agreement or define tax, payment-cycle, or exclusivity terms.</p>
+                  <ul style={{ color: '#334155', fontSize: 14, lineHeight: 1.7, paddingLeft: 20, margin: 0 }}>
+                    <li>PIN-code territories identify the delivery areas used to attribute qualifying orders. Allocation does not by itself grant exclusive distribution rights.</li>
+                    <li>The commission percentage assigned to your account is the rate used to calculate commission on orders attributed to your active territory after payment is successfully captured.</li>
+                    <li>Commission records are provisional until reviewed and marked approved or paid by Fulcrum Cosmotech. Refunds, cancellations, disputes, and other adjustments may affect settlement.</li>
+                    <li>You are responsible for keeping your business and contact information accurate and following applicable laws and Fulcrum brand guidelines.</li>
+                  </ul>
+                  <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', color: '#334155', fontSize: 13, lineHeight: 1.5 }}>
+                    <input type="checkbox" checked={agreementChecked} onChange={(event) => setAgreementChecked(event.target.checked)} style={{ marginTop: 3 }} />
+                    I have read and acknowledge these partner program operating notes.
+                  </label>
+                  <button type="submit" disabled={acceptingAgreement || !agreementChecked} style={{ border: 0, borderRadius: 999, padding: '0.85rem 1.25rem', background: '#0B4DA2', color: '#FFFFFF', fontWeight: 800, opacity: acceptingAgreement || !agreementChecked ? 0.55 : 1, cursor: acceptingAgreement ? 'wait' : 'pointer' }}>
+                    {acceptingAgreement ? 'Recording...' : 'Acknowledge and Continue'}
+                  </button>
+                </form>
+              ) : (
+                <>
               <div style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem' }}>
                 <strong style={{ color: '#0A192F' }}>Assigned PIN-code territories</strong>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
@@ -148,6 +200,8 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincar
                   </div>
                 )) : <p style={{ color: '#64748B', marginBottom: 0 }}>No commission records yet.</p>}
               </div>
+                </>
+              )}
             </div>
           ) : status === 'APPROVED' && !isPartner ? (
             <div style={{ padding: '0.25rem' }}>
