@@ -78,14 +78,6 @@ export async function createOrderFromCart(userId: string, addressId: string) {
       totalPaise: number;
     }> = [];
 
-    const stockDeductions: Array<{
-      productId: string;
-      variantId: string | null;
-      beforeStock: number;
-      afterStock: number;
-      quantity: number;
-    }> = [];
-
     for (const item of cart.items) {
       if (!item.product.isActive) {
         throw new HttpError(400, `Product "${item.product.name}" is no longer available.`);
@@ -116,18 +108,6 @@ export async function createOrderFromCart(userId: string, addressId: string) {
           totalPaise,
         });
 
-        stockDeductions.push({
-          productId: item.productId,
-          variantId: item.variantId,
-          beforeStock: item.variant.stock,
-          afterStock: item.variant.stock - item.quantity,
-          quantity: item.quantity,
-        });
-
-        await tx.productVariant.update({
-          where: { id: item.variantId },
-          data: { stock: { decrement: item.quantity } },
-        });
       } else {
         if (item.product.stock < item.quantity) {
           throw new HttpError(
@@ -150,18 +130,6 @@ export async function createOrderFromCart(userId: string, addressId: string) {
           totalPaise,
         });
 
-        stockDeductions.push({
-          productId: item.productId,
-          variantId: null,
-          beforeStock: item.product.stock,
-          afterStock: item.product.stock - item.quantity,
-          quantity: item.quantity,
-        });
-
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { decrement: item.quantity } },
-        });
       }
     }
 
@@ -204,21 +172,7 @@ export async function createOrderFromCart(userId: string, addressId: string) {
       include: ORDER_INCLUDE,
     });
 
-    for (const d of stockDeductions) {
-      await tx.inventoryAdjustment.create({
-        data: {
-          productId: d.productId,
-          variantId: d.variantId,
-          delta: -d.quantity,
-          beforeStock: d.beforeStock,
-          afterStock: d.afterStock,
-          reason: InventoryReason.ORDER_PLACED,
-          referenceId: order.id,
-          createdById: userId,
-        },
-      });
-    }
-
+    // Inventory is deducted only after Razorpay confirms a captured payment.
     await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
 
     return order;
