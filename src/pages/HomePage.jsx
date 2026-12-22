@@ -217,7 +217,7 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
               style={{ cursor: 'pointer' }}
             >
               <div className="explore-all-inner">
-                <span className="text-eyebrow">CATALOGUE</span>
+                <span className="text-eyebrow">COLLECTION</span>
                 <h3>Explore All Medical Devices</h3>
                 <div className="explore-all-icon-circle">
                   <ArrowRight size={20} color="#FFFFFF" />
