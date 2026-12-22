@@ -125,7 +125,7 @@ export async function createRazorpayRefund(input: {
     },
   });
   if (!order) throw new HttpError(404, 'Order not found.');
-  if (![PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED].includes(order.paymentStatus)) {
+  if (order.paymentStatus !== PaymentStatus.PAID && order.paymentStatus !== PaymentStatus.PARTIALLY_REFUNDED) {
     throw new HttpError(409, 'Only successfully paid orders can be refunded.');
   }
 
