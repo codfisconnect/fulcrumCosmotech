@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }) => {
       }
       try {
         const userProfile = await apiFetch('/api/auth/profile');
-        setUser({ ...userProfile, user_metadata: { role: userProfile.role, full_name: userProfile.fullName } });
+        setUser({ ...userProfile, user_metadata: { role: userProfile.role, full_name: userProfile.fullName, phone: userProfile.phone || '', clinic_name: userProfile.clinicName || '' } });
       } catch (error) {
         console.error("Auth profile load error:", error);
         localStorage.removeItem('fulcrum_jwt');
@@ -68,7 +68,7 @@ export const AuthProvider = ({ children }) => {
     });
 
     localStorage.setItem('fulcrum_jwt', response.token);
-    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName } });
+    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName, phone: response.user.phone || '', clinic_name: response.user.clinicName || '' } });
 
     return {
       user: response.user,
