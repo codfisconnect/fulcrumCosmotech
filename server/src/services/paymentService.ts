@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import Razorpay from 'razorpay';
-import { InventoryReason, OrderStatus, PaymentStatus, Role } from '@prisma/client';
+import { OrderStatus, PaymentStatus, Role } from '@prisma/client';
 import { prisma } from '../config/database.js';
 import { env } from '../config/env.js';
 import { HttpError } from '../middleware/errorHandler.js';
@@ -28,20 +28,7 @@ async function recordCapturedPayment(tx: any, order: any, payment: any, actorId?
     throw new HttpError(409, 'This order has already been paid with a different payment.');
   }
 
-  for (const item of order.items) {
-    if (!item.productId) throw new HttpError(409, 'An order item no longer references an available product.');
-    if (item.variantId) {
-      const changed = await tx.productVariant.updateMany({ where: { id: item.variantId, productId: item.productId, stock: { gte: item.quantity } }, data: { stock: { decrement: item.quantity } } });
-      if (changed.count !== 1) throw new HttpError(409, 'Insufficient stock to fulfil this paid order.');
-      const after = await tx.productVariant.findUniqueOrThrow({ where: { id: item.variantId }, select: { stock: true } });
-      await tx.inventoryAdjustment.create({ data: { productId: item.productId, variantId: item.variantId, delta: -item.quantity, beforeStock: after.stock + item.quantity, afterStock: after.stock, reason: InventoryReason.ORDER_PLACED, referenceId: order.id, createdById: actorId ?? order.userId } });
-    } else {
-      const changed = await tx.product.updateMany({ where: { id: item.productId, stock: { gte: item.quantity } }, data: { stock: { decrement: item.quantity } } });
-      if (changed.count !== 1) throw new HttpError(409, 'Insufficient stock to fulfil this paid order.');
-      const after = await tx.product.findUniqueOrThrow({ where: { id: item.productId }, select: { stock: true } });
-      await tx.inventoryAdjustment.create({ data: { productId: item.productId, variantId: null, delta: -item.quantity, beforeStock: after.stock + item.quantity, afterStock: after.stock, reason: InventoryReason.ORDER_PLACED, referenceId: order.id, createdById: actorId ?? order.userId } });
-    }
-  }
+  // Inventory was atomically reserved when the order was created; do not deduct it again.
 
   if (existing) {
     await tx.paymentTransaction.update({ where: { id: existing.id }, data: { status: PaymentStatus.PAID, signatureVerified: true, amountPaise: payment.amount, currency: payment.currency, rawEventPayload: rawEventPayload ?? existing.rawEventPayload } });
