@@ -118,7 +118,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     }
     try {
       await apiFetch('/api/admin/channel-partners/applications/' + id + '/review', {
-        method: 'POST', body: JSON.stringify({ status, commissionRateBps: Math.round(ratePercent * 100) }),
+        method: 'POST',
+        body: JSON.stringify({
+          status,
+          ...(status === 'APPROVED' ? { commissionRateBps: Math.round(ratePercent * 100) } : {}),
+        }),
       });
       const data = await apiFetch('/api/admin/channel-partners/applications');
       setPartnerApplications(Array.isArray(data) ? data : []);
