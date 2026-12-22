@@ -231,7 +231,14 @@ export async function cancelOrder(
       throw new HttpError(400, `Orders in status ${order.orderStatus} cannot be cancelled.`);
     }
 
-    const shouldRestoreStock = !order.inventoryRestoredAt;
+    let shouldRestoreStock = false;
+    if (order.paymentStatus === PaymentStatus.PAID && !order.inventoryRestoredAt) {
+      const claim = await tx.order.updateMany({
+        where: { id: orderId, inventoryRestoredAt: null, orderStatus: { not: OrderStatus.CANCELLED } },
+        data: { inventoryRestoredAt: new Date() },
+      });
+      shouldRestoreStock = claim.count === 1;
+    }
     if (shouldRestoreStock) {
       for (const item of order.items) {
         if (!item.productId) continue;
@@ -294,7 +301,6 @@ export async function cancelOrder(
         orderStatus: OrderStatus.CANCELLED,
         cancelledAt: new Date(),
         cancelReason: reason?.trim() || 'Cancelled by request',
-        ...(shouldRestoreStock ? { inventoryRestoredAt: new Date() } : {}),
       },
     });
 
