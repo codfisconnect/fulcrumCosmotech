@@ -1,0 +1,231 @@
+import { Router, Request, Response, NextFunction } from 'express';
+import { PartnerStatus, Role, VerificationStatus } from '@prisma/client';
+import { z } from 'zod';
+import { prisma } from '../config/database.js';
+import { authenticate, requireRole } from '../middleware/auth.js';
+import { HttpError } from '../middleware/errorHandler.js';
+import { sendSuccess } from '../utils/response.js';
+
+const router = Router();
+const adminOnly = [authenticate, requireRole([Role.ADMIN])];
+
+const doctorSchema = z.object({
+  licenseNumber: z.string().trim().min(3).max(100),
+  clinicName: z.string().trim().min(2).max(150),
+});
+
+const partnerSchema = z.object({
+  businessName: z.string().trim().min(2).max(160),
+  contactName: z.string().trim().min(2).max(120),
+  phone: z.string().trim().min(7).max(30),
+  email: z.string().trim().email().max(255),
+  address: z.string().trim().min(5).max(500),
+  city: z.string().trim().min(2).max(100),
+  state: z.string().trim().min(2).max(100),
+  message: z.string().trim().max(1500).optional(),
+});
+
+router.use(authenticate);
+
+router.get('/doctor-verification/me', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const verification = await prisma.doctorVerification.findUnique({
+      where: { userId: req.user.id },
+      select: {
+        id: true, status: true, licenseNumber: true, clinicName: true,
+        submittedAt: true, reviewedAt: true, reviewNote: true,
+        documents: { select: { id: true, documentType: true, originalName: true, sizeBytes: true, createdAt: true } },
+      },
+    });
+    sendSuccess(res, verification ?? { status: VerificationStatus.NOT_SUBMITTED, documents: [] });
+  } catch (error) { next(error); }
+});
+
+router.post('/doctor-verification', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const input = doctorSchema.parse(req.body);
+    const existing = await prisma.doctorVerification.findUnique({ where: { userId: req.user.id } });
+    if (existing?.status === VerificationStatus.APPROVED) {
+      throw new HttpError(409, 'Your professional account is already verified.');
+    }
+    const verification = await prisma.doctorVerification.upsert({
+      where: { userId: req.user.id },
+      create: {
+        userId: req.user.id,
+        licenseNumber: input.licenseNumber,
+        clinicName: input.clinicName,
+        status: VerificationStatus.PENDING,
+        submittedAt: new Date(),
+      },
+      update: {
+        licenseNumber: input.licenseNumber,
+        clinicName: input.clinicName,
+        status: VerificationStatus.PENDING,
+        submittedAt: new Date(),
+        reviewedAt: null,
+        reviewedById: null,
+        reviewNote: null,
+      },
+      select: { id: true, status: true, submittedAt: true },
+    });
+    sendSuccess(res, verification, 'Professional verification request submitted.', 201);
+  } catch (error) { next(error); }
+});
+
+router.post('/channel-partners/apply', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const input = partnerSchema.parse(req.body);
+    const existing = await prisma.channelPartnerApplication.findUnique({ where: { userId: req.user.id } });
+    if (existing?.status === PartnerStatus.APPROVED) throw new HttpError(409, 'Your channel partner application is already approved.');
+    const application = await prisma.channelPartnerApplication.upsert({
+      where: { userId: req.user.id },
+      create: { userId: req.user.id, ...input, email: input.email.toLowerCase() },
+      update: { ...input, email: input.email.toLowerCase(), status: PartnerStatus.PENDING, reviewedAt: null, reviewedById: null, reviewNote: null },
+      select: { id: true, status: true, businessName: true, createdAt: true },
+    });
+    sendSuccess(res, application, 'Channel partner application submitted.', 201);
+  } catch (error) { next(error); }
+});
+
+router.get('/channel-partners/me', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const application = await prisma.channelPartnerApplication.findUnique({ where: { userId: req.user.id } });
+    const partner = await prisma.channelPartner.findUnique({
+      where: { userId: req.user.id },
+      include: {
+        territories: { where: { isActive: true }, orderBy: { pinCode: 'asc' } },
+        agreements: { orderBy: { acceptedAt: 'desc' } },
+        commissions: { orderBy: { createdAt: 'desc' }, take: 100 },
+      },
+    });
+    sendSuccess(res, { application, partner });
+  } catch (error) { next(error); }
+});
+
+router.get('/channel-partners/me/commissions', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const partner = await prisma.channelPartner.findUnique({ where: { userId: req.user.id }, select: { id: true } });
+    if (!partner) throw new HttpError(404, 'Channel partner account not found.');
+    const commissions = await prisma.partnerCommission.findMany({
+      where: { partnerId: partner.id },
+      orderBy: { createdAt: 'desc' },
+      include: { order: { select: { orderNumber: true, orderStatus: true, paymentStatus: true, createdAt: true } } },
+    });
+    sendSuccess(res, commissions);
+  } catch (error) { next(error); }
+});
+
+router.post('/channel-partners/me/agreement', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const input = z.object({ agreementVersion: z.string().trim().min(1).max(40) }).parse(req.body);
+    const partner = await prisma.channelPartner.findUnique({ where: { userId: req.user.id }, select: { id: true, status: true } });
+    if (!partner || partner.status !== PartnerStatus.APPROVED) throw new HttpError(403, 'An approved channel partner account is required.');
+    const agreement = await prisma.partnerAgreement.upsert({
+      where: { partnerId_agreementVersion: { partnerId: partner.id, agreementVersion: input.agreementVersion } },
+      create: { partnerId: partner.id, agreementVersion: input.agreementVersion, acceptedIp: req.ip },
+      update: {},
+    });
+    sendSuccess(res, agreement, 'Agreement acceptance recorded.');
+  } catch (error) { next(error); }
+});
+
+router.get('/admin/channel-partners/applications', ...adminOnly, async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const applications = await prisma.channelPartnerApplication.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: { user: { select: { id: true, fullName: true, email: true } } },
+    });
+    sendSuccess(res, applications);
+  } catch (error) { next(error); }
+});
+
+router.post('/admin/channel-partners/applications/:id/review', ...adminOnly, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const input = z.object({
+      status: z.enum(['APPROVED', 'REJECTED']),
+      reviewNote: z.string().trim().max(1000).optional(),
+      commissionRateBps: z.number().int().min(0).max(10000).optional(),
+    }).parse(req.body);
+    const application = await prisma.channelPartnerApplication.findUnique({ where: { id: req.params.id } });
+    if (!application) throw new HttpError(404, 'Application not found.');
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.channelPartnerApplication.update({
+        where: { id: application.id },
+        data: { status: input.status, reviewedAt: new Date(), reviewedById: req.user!.id, reviewNote: input.reviewNote ?? null },
+      });
+      if (input.status === 'APPROVED') {
+        await tx.channelPartner.upsert({
+          where: { userId: application.userId },
+          create: {
+            userId: application.userId,
+            applicationId: application.id,
+            status: PartnerStatus.APPROVED,
+            commissionRateBps: input.commissionRateBps ?? 0,
+            approvedAt: new Date(),
+          },
+          update: {
+            status: PartnerStatus.APPROVED,
+            commissionRateBps: input.commissionRateBps ?? 0,
+            approvedAt: new Date(),
+          },
+        });
+      }
+      return updated;
+    });
+    sendSuccess(res, result, 'Channel partner application reviewed.');
+  } catch (error) { next(error); }
+});
+
+router.put('/admin/channel-partners/:partnerId/territories', ...adminOnly, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const input = z.object({ pinCodes: z.array(z.string().regex(/^\d{6}$/)).min(1).max(500) }).parse(req.body);
+    const pinCodes = [...new Set(input.pinCodes)];
+    if (pinCodes.length !== input.pinCodes.length) throw new HttpError(400, 'Duplicate PIN codes were provided.');
+    const partner = await prisma.channelPartner.findUnique({ where: { id: req.params.partnerId }, select: { id: true, status: true } });
+    if (!partner || partner.status !== PartnerStatus.APPROVED) throw new HttpError(404, 'Approved channel partner not found.');
+    const assigned = await prisma.partnerTerritory.findMany({ where: { pinCode: { in: pinCodes }, isActive: true }, select: { pinCode: true } });
+    if (assigned.length) throw new HttpError(409, 'One or more PIN codes are already assigned to another active territory.');
+    const territories = await prisma.$transaction(async (tx) => {
+      await tx.partnerTerritory.updateMany({ where: { partnerId: partner.id, isActive: true }, data: { isActive: false } });
+      return tx.partnerTerritory.createMany({ data: pinCodes.map((pinCode) => ({ partnerId: partner.id, pinCode })) });
+    });
+    sendSuccess(res, { count: territories.count, pinCodes }, 'Partner PIN-code territories updated.');
+  } catch (error) { next(error); }
+});
+
+router.get('/admin/doctor-verifications', ...adminOnly, async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const requests = await prisma.doctorVerification.findMany({
+      orderBy: { submittedAt: 'desc' },
+      include: { user: { select: { id: true, fullName: true, email: true, phone: true } }, documents: true },
+    });
+    sendSuccess(res, requests);
+  } catch (error) { next(error); }
+});
+
+router.post('/admin/doctor-verifications/:id/review', ...adminOnly, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const input = z.object({
+      status: z.enum(['APPROVED', 'REJECTED']),
+      reviewNote: z.string().trim().max(1000).optional(),
+    }).parse(req.body);
+    const verification = await prisma.doctorVerification.findUnique({ where: { id: req.params.id }, select: { id: true } });
+    if (!verification) throw new HttpError(404, 'Doctor verification request not found.');
+    const updated = await prisma.doctorVerification.update({
+      where: { id: verification.id },
+      data: { status: input.status, reviewedAt: new Date(), reviewedById: req.user.id, reviewNote: input.reviewNote ?? null },
+      select: { id: true, status: true, reviewedAt: true, reviewNote: true },
+    });
+    sendSuccess(res, updated, 'Doctor verification reviewed.');
+  } catch (error) { next(error); }
+});
+
+export default router;
