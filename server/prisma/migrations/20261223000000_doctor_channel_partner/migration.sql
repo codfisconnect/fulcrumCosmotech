@@ -4,6 +4,8 @@ CREATE TYPE "PartnerStatus" AS ENUM ('PENDING', 'APPROVED', 'REJECTED', 'SUSPEND
 CREATE TYPE "CommissionStatus" AS ENUM ('PENDING', 'APPROVED', 'PAID', 'REVERSED');
 
 ALTER TABLE "products" ADD COLUMN "audience" "ProductAudience" NOT NULL DEFAULT 'PERSONAL';
+-- Existing skincare inventory was previously presented as professional-use products.
+UPDATE "products" SET "audience" = 'PROFESSIONAL';
 ALTER TABLE "orders" ADD COLUMN "channelPartnerId" TEXT;
 ALTER TABLE "orders" ADD COLUMN "partnerPinCode" TEXT;
 
