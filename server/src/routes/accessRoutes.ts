@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { PartnerStatus, Role, VerificationStatus } from '@prisma/client';
+import { CommissionStatus, PartnerStatus, Role, VerificationStatus } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
@@ -270,6 +270,69 @@ router.put('/admin/channel-partners/:partnerId/territories', ...adminOnly, async
       });
     }, { isolationLevel: 'Serializable' });
     sendSuccess(res, { count: pinCodes.length, pinCodes }, 'Partner PIN-code territories updated.');
+  } catch (error) { next(error); }
+});
+
+router.get('/admin/channel-partners/commissions', ...adminOnly, async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const commissions = await prisma.partnerCommission.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        partner: { select: { id: true, user: { select: { fullName: true, email: true } } } },
+        order: { select: { id: true, orderNumber: true, orderStatus: true, paymentStatus: true, createdAt: true } },
+      },
+      take: 500,
+    });
+    sendSuccess(res, commissions);
+  } catch (error) { next(error); }
+});
+
+router.post('/admin/channel-partners/commissions/:id/status', ...adminOnly, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const input = z.object({
+      status: z.enum(['APPROVED', 'PAID', 'REVERSED']),
+      note: z.string().trim().min(3).max(500).optional(),
+    }).parse(req.body);
+    const existing = await prisma.partnerCommission.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, status: true, amountPaise: true, orderId: true, partnerId: true },
+    });
+    if (!existing) throw new HttpError(404, 'Commission record not found.');
+    if (existing.status === input.status) {
+      sendSuccess(res, existing, 'Commission status already matches.');
+      return;
+    }
+    const allowed =
+      (existing.status === CommissionStatus.PENDING && (input.status === 'APPROVED' || input.status === 'REVERSED')) ||
+      (existing.status === CommissionStatus.APPROVED && (input.status === 'PAID' || input.status === 'REVERSED'));
+    if (!allowed) {
+      throw new HttpError(409, 'Invalid commission transition. Pending can be approved or reversed; approved can be paid or reversed. Paid commissions require a separate recovery process.');
+    }
+    if (input.status === 'PAID' && !input.note) {
+      throw new HttpError(400, 'Add a payout reference or note before marking a commission as paid.');
+    }
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.partnerCommission.update({
+        where: { id: existing.id },
+        data: {
+          status: input.status,
+          ...(input.status === 'APPROVED' ? { approvedAt: new Date() } : {}),
+          ...(input.status === 'PAID' ? { paidAt: new Date() } : {}),
+        },
+      });
+      await tx.adminActivityLog.create({
+        data: {
+          actorId: req.user!.id,
+          action: 'PARTNER_COMMISSION_STATUS_UPDATED',
+          entityType: 'PartnerCommission',
+          entityId: existing.id,
+          metadata: { fromStatus: existing.status, toStatus: input.status, orderId: existing.orderId, amountPaise: existing.amountPaise, note: input.note ?? null },
+        },
+      });
+      return result;
+    });
+    sendSuccess(res, updated, 'Commission status updated.');
   } catch (error) { next(error); }
 });
 
