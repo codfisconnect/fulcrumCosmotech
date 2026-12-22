@@ -24,7 +24,7 @@ const defaultSlides = [
     id: "products",
     image: productsHero,
     targetPage: "products",
-    eyebrow: "PREMIUM PRODUCTS • CLINICAL FORMULATIONS",
+    eyebrow: "SKINCARE PRODUCTS",
     title: "Formulated for Superior Clinical Results.",
     description: "Explore professional skincare solutions and medical-grade formulations engineered to complement aesthetic procedures.",
     primaryBtn: "Explore Products",
@@ -210,7 +210,7 @@ export const DataProvider = ({ children }) => {
                 const matchedProduct = products.find(p => p.id === item.productId || p.slug === item.productId);
                 return {
                   productId: item.productId,
-                  name: item.productName || 'Clinical Formulation',
+                  name: item.productName || 'Skincare product',
                   qty: item.quantity,
                   price: item.price || 0,
                   img: matchedProduct ? matchedProduct.imageUrl : '/images/products/caffeine-hero.jpg'
