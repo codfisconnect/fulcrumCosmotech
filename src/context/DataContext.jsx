@@ -145,11 +145,6 @@ const defaultQuotes = [
   }
 ];
 
-const defaultCustomers = [
-  { id: 'c_1', name: 'Dr. Rajesh Varma', email: 'user@fulcrum.com', phone: '+91 98765 43210', clinicName: 'Aura Medical Aesthetics', status: 'Active', joined: '2026-06-12' },
-  { id: 'c_2', name: 'Dr. Ananya Sen', email: 'ananya@aesthetica.in', phone: '+91 91234 56789', clinicName: 'Aesthetica Delhi', status: 'Active', joined: '2026-07-15' },
-  { id: 'c_3', name: 'Dr. Vikram Malhotra', email: 'drvikram@skinclinic.com', phone: '+91 93322 11000', clinicName: 'Malhotra Skin Clinic', status: 'Active', joined: '2026-08-01' }
-];
 export const DataProvider = ({ children }) => {
   // Product access is driven by the authenticated API, never by a local seed/cache.
   // This prevents unverified users seeing professional inventory during initial load.
@@ -245,10 +240,7 @@ export const DataProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : defaultQuotes;
   });
 
-  const [customers, setCustomers] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
-    return saved ? JSON.parse(saved) : defaultCustomers;
-  });
+  const [customers, setCustomers] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -273,6 +265,32 @@ export const DataProvider = ({ children }) => {
     loadProducts();
     return () => { active = false; };
   }, [user?.id, user?.doctorVerification?.status]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCustomers = async () => {
+      if (user?.role !== 'ADMIN') {
+        setCustomers([]);
+        return;
+      }
+      try {
+        const data = await apiFetch('/api/admin/customers');
+        if (!active) return;
+        setCustomers((Array.isArray(data) ? data : []).map((customer) => ({
+          ...customer,
+          name: customer.fullName || 'Customer',
+          status: customer.isActive ? 'Active' : 'Suspended',
+          joined: customer.createdAt ? new Date(customer.createdAt).toISOString().split('T')[0] : '',
+          totalSpent: Number(customer.totalSpentPaise || 0) / 100,
+        })));
+      } catch (error) {
+        console.error('Failed to load customer accounts from backend:', error);
+        if (active) setCustomers([]);
+      }
+    };
+    loadCustomers();
+    return () => { active = false; };
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     const loadTechnologies = async () => {
@@ -307,10 +325,6 @@ export const DataProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(quotes));
   }, [quotes]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
-  }, [customers]);
 
   // Product CRUD is persisted through the backend API.
   const resolveCategoryId = async (categoryName) => {
@@ -446,10 +460,16 @@ export const DataProvider = ({ children }) => {
     setCustomers((prev) => [...prev, { id: 'c_' + Date.now(), joined: new Date().toISOString().split('T')[0], status: 'Active', ...customer }]);
   };
 
-  const updateCustomerStatus = (custId, newStatus) => {
-    setCustomers((prev) =>
-      prev.map((c) => (c.id === custId ? { ...c, status: newStatus } : c))
-    );
+  const updateCustomerStatus = async (custId, newStatus) => {
+    const isActive = newStatus === 'Active';
+    const saved = await apiFetch('/api/admin/customers/' + custId + '/status', {
+      method: 'PUT',
+      body: JSON.stringify({ isActive }),
+    });
+    setCustomers((prev) => prev.map((customer) => (
+      customer.id === custId ? { ...customer, isActive: saved.isActive, status: saved.isActive ? 'Active' : 'Suspended' } : customer
+    )));
+    return saved;
   };
 
   return (
