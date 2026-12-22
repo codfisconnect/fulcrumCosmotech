@@ -44,6 +44,7 @@ export const CartProvider = ({ children }) => {
   const [cartError, setCartError] = useState('');
   const [cartLoading, setCartLoading] = useState(false);
   const syncPromiseRef = useRef(null);
+  const checkoutAfterSyncRef = useRef(false);
 
   useEffect(() => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(guestItems));
@@ -97,10 +98,20 @@ export const CartProvider = ({ children }) => {
       setCartError('');
       try {
         if (guestItems.length) {
-          await syncGuestCart();
+          const synced = await syncGuestCart();
+          if (active && synced !== null && checkoutAfterSyncRef.current) {
+            checkoutAfterSyncRef.current = false;
+            setIsCheckoutOpen(true);
+          }
         } else {
           const data = await apiFetch('/api/cart');
-          if (active) setCartItems(mapServerCart(data));
+          if (active) {
+            setCartItems(mapServerCart(data));
+            if (checkoutAfterSyncRef.current) {
+              checkoutAfterSyncRef.current = false;
+              setIsCheckoutOpen(true);
+            }
+          }
         }
       } catch (error) {
         if (active) setCartError(error.message || 'Unable to load your cart.');
@@ -213,11 +224,12 @@ export const CartProvider = ({ children }) => {
 
   const triggerCheckoutFlow = () => {
     if (!user) {
+      checkoutAfterSyncRef.current = true;
       setIsCartOpen(false);
-      setOnLoginSuccessCallback(() => async (role) => {
-        if (role?.toLowerCase() === 'admin') return;
-        const syncedCart = await syncGuestCart();
-        if (syncedCart !== null) setIsCheckoutOpen(true);
+      setOnLoginSuccessCallback(() => (role) => {
+        if (role?.toLowerCase() === 'admin') {
+          checkoutAfterSyncRef.current = false;
+        }
       });
       setAuthModalOpen(true);
     } else {
