@@ -1022,7 +1022,12 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                               <td>{commission.pinCode}</td>
                               <td>{(commission.rateBps / 100).toFixed(2)}%</td>
                               <td className="font-bold">₹ {(commission.amountPaise / 100).toLocaleString('en-IN')}</td>
-                              <td><span className={`status-pill ${commission.status.toLowerCase()}`}>{commission.status}</span></td>
+                              <td>
+                                <span className={`status-pill ${commission.status.toLowerCase()}`}>{commission.status}</span>
+                                {commission.status === 'PAID' && (commission.order?.paymentStatus === 'REFUNDED' || commission.order?.paymentStatus === 'PARTIALLY_REFUNDED') && (
+                                  <div style={{ color: '#B45309', fontSize: 11, marginTop: 4 }}>Order refunded; payout recovery needs manual handling.</div>
+                                )}
+                              </td>
                               <td>
                                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                   {commission.status === 'PENDING' && <button className="btn btn-primary btn-pill" onClick={() => updateCommissionStatus(commission.id, 'APPROVED')}>Approve</button>}
