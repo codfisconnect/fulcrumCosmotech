@@ -14,6 +14,9 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal }) => {
   const [loading, setLoading] = useState(Boolean(user));
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState('');
+  const [documentFile, setDocumentFile] = useState(null);
+  const [documentType, setDocumentType] = useState('MEDICAL_LICENSE');
+  const [uploadingDocument, setUploadingDocument] = useState(false);
   const [error, setError] = useState('');
   const [account, setAccount] = useState(null);
   const [form, setForm] = useState({
@@ -40,6 +43,25 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal }) => {
   }, [user, isPartner]);
 
   const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+
+  const uploadDocument = async (event) => {
+    event.preventDefault();
+    if (!documentFile) { setError('Choose a PDF, JPEG, or PNG document first.'); return; }
+    setUploadingDocument(true); setError(''); setNotice('');
+    try {
+      const body = new FormData();
+      body.append('document', documentFile);
+      body.append('documentType', documentType);
+      const result = await apiFetch('/api/doctor-verification/documents', { method: 'POST', body });
+      setAccount((current) => ({ ...(current || {}), documents: [...(current?.documents || []), result] }));
+      setDocumentFile(null);
+      setNotice('Your document was uploaded securely.');
+    } catch (e) {
+      setError(e.message || 'Unable to upload the document.');
+    } finally {
+      setUploadingDocument(false);
+    }
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -125,8 +147,26 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal }) => {
                   <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Clinic / hospital name<input required maxLength={150} style={fieldStyle} value={form.clinicName} onChange={update('clinicName')} /></label>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '0.9rem 1rem', borderRadius: 12, background: '#FFF7ED', color: '#9A3412', fontSize: 13, lineHeight: 1.5 }}>
                     <AlertCircle size={18} style={{ flexShrink: 0 }} />
-                    Document upload and manual verification are required before professional products can be purchased. This form records your initial details only.
+                    Upload your medical registration proof after submitting these details. Professional products remain restricted until an administrator approves your verification.
                   </div>
+                  {account?.id && user && (
+                    <div style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', display: 'grid', gap: '0.75rem' }}>
+                      <strong style={{ color: '#0A192F' }}>Verification documents</strong>
+                      <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 700 }}>Document type
+                        <select value={documentType} onChange={(e) => setDocumentType(e.target.value)} style={fieldStyle}>
+                          <option value="MEDICAL_LICENSE">Medical registration / licence</option>
+                          <option value="CLINIC_REGISTRATION">Clinic registration</option>
+                          <option value="OTHER">Other supporting document</option>
+                        </select>
+                      </label>
+                      <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(e) => setDocumentFile(e.target.files?.[0] || null)} />
+                      <button type="button" disabled={uploadingDocument || !documentFile} onClick={uploadDocument} style={{ border: '1px solid #0B4DA2', borderRadius: 999, padding: '0.7rem 1rem', color: '#0B4DA2', background: '#FFFFFF', fontWeight: 800, cursor: 'pointer' }}>
+                        {uploadingDocument ? 'Uploading securely...' : 'Upload Document'}
+                      </button>
+                      {(account.documents || []).map((doc) => <div key={doc.id} style={{ color: '#475569', fontSize: 13 }}>{doc.documentType.replaceAll('_', ' ')} · {doc.originalName}</div>)}
+                      <small style={{ color: '#64748B' }}>Accepted: PDF, JPEG, PNG. Maximum file size: 5 MB.</small>
+                    </div>
+                  )}
                 </>
               )}
               {error && <p role="alert" style={{ color: '#B91C1C', margin: 0 }}>{error}</p>}
