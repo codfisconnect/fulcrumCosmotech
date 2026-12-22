@@ -188,8 +188,8 @@ export async function cancelOrder(
 
     // Never release reserved inventory for a captured payment until a refund is
     // completed. The refund workflow must be implemented before paid cancellations.
-    if (order.paymentStatus === PaymentStatus.PAID) {
-      throw new HttpError(409, 'This order has been paid. A refund must be processed before it can be cancelled.');
+    if (order.paymentStatus === PaymentStatus.PAID || order.paymentStatus === PaymentStatus.PARTIALLY_REFUNDED) {
+      throw new HttpError(409, 'This order still has refundable or captured funds. Complete the full refund before cancelling it.');
     }
 
     if (!CANCELLABLE_STATUSES.has(order.orderStatus)) {
