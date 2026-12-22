@@ -115,69 +115,69 @@ export async function createRazorpayRefund(input: {
     throw new HttpError(503, 'Razorpay is not configured. Refunds cannot be submitted until gateway credentials are configured.');
   }
 
-  const order = await prisma.order.findUnique({
-    where: { id: input.orderId },
-    include: {
-      paymentTransactions: {
-        where: { status: { in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED] } },
-        orderBy: { createdAt: 'desc' },
-        take: 1,
+  const reservation = await prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({
+      where: { id: input.orderId },
+      include: {
+        paymentTransactions: {
+          where: { status: { in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED] } },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
       },
-    },
-  });
-  if (!order) throw new HttpError(404, 'Order not found.');
-  if (order.paymentStatus !== PaymentStatus.PAID && order.paymentStatus !== PaymentStatus.PARTIALLY_REFUNDED) {
-    throw new HttpError(409, 'Only successfully paid orders can be refunded.');
-  }
+    });
+    if (!order) throw new HttpError(404, 'Order not found.');
+    if (order.paymentStatus !== PaymentStatus.PAID && order.paymentStatus !== PaymentStatus.PARTIALLY_REFUNDED) {
+      throw new HttpError(409, 'Only successfully paid orders can be refunded.');
+    }
 
-  const paymentId = order.razorpayPaymentId || order.paymentTransactions[0]?.razorpayPaymentId;
-  if (!paymentId) throw new HttpError(409, 'No captured Razorpay payment is linked to this order.');
-  const pendingRefunds = await prisma.refund.aggregate({
-    where: { orderId: order.id, status: RefundStatus.PENDING },
-    _sum: { amountPaise: true },
-  });
-  const reservedPaise = Number(pendingRefunds._sum.amountPaise || 0);
-  const remainingPaise = Math.max(0, order.totalPaise - order.refundedPaise - reservedPaise);
-  const amountPaise = input.amountPaise ?? remainingPaise;
-  if (!Number.isInteger(amountPaise) || amountPaise <= 0 || amountPaise > remainingPaise) {
-    throw new HttpError(400, 'Refund amount must be a positive whole-paise amount no greater than the remaining refundable amount.');
-  }
+    const paymentId = order.razorpayPaymentId || order.paymentTransactions[0]?.razorpayPaymentId;
+    if (!paymentId) throw new HttpError(409, 'No captured Razorpay payment is linked to this order.');
 
-  const localRefund = await prisma.refund.create({
-    data: {
-      orderId: order.id,
-      paymentTransactionId: order.paymentTransactions[0]?.id ?? null,
-      amountPaise,
-      reason: input.reason.trim(),
-      createdById: input.actorId,
-      status: RefundStatus.PENDING,
-    },
-  });
+    const pendingRefunds = await tx.refund.aggregate({
+      where: { orderId: order.id, status: RefundStatus.PENDING },
+      _sum: { amountPaise: true },
+    });
+    const reservedPaise = Number(pendingRefunds._sum.amountPaise || 0);
+    const remainingPaise = Math.max(0, order.totalPaise - order.refundedPaise - reservedPaise);
+    const amountPaise = input.amountPaise ?? remainingPaise;
+    if (!Number.isInteger(amountPaise) || amountPaise <= 0 || amountPaise > remainingPaise) {
+      throw new HttpError(400, 'Refund amount must be a positive whole-paise amount no greater than the remaining refundable amount.');
+    }
+
+    const refund = await tx.refund.create({
+      data: {
+        orderId: order.id,
+        paymentTransactionId: order.paymentTransactions[0]?.id ?? null,
+        amountPaise,
+        reason: input.reason.trim(),
+        createdById: input.actorId,
+        status: RefundStatus.PENDING,
+      },
+    });
+    return { orderNumber: order.orderNumber, paymentId, refund };
+  }, { isolationLevel: 'Serializable' });
 
   try {
-    const providerRefund = await getRazorpayClient().payments.refund(paymentId, {
-      amount: amountPaise,
+    const providerRefund = await getRazorpayClient().payments.refund(reservation.paymentId, {
+      amount: reservation.refund.amountPaise,
       notes: {
-        fulcrumRefundId: localRefund.id,
-        orderNumber: order.orderNumber,
+        fulcrumRefundId: reservation.refund.id,
+        orderNumber: reservation.orderNumber,
         reason: input.reason.trim().slice(0, 200),
       },
     });
     const savedRefund = await prisma.refund.update({
-      where: { id: localRefund.id },
-      data: {
-        razorpayRefundId: providerRefund.id,
-        status: RefundStatus.PENDING,
-        processedAt: null,
-      },
+      where: { id: reservation.refund.id },
+      data: { razorpayRefundId: providerRefund.id },
     });
     if (providerRefund.status === 'processed') {
       await prisma.$transaction((tx) => recordProcessedRefund(tx, savedRefund), { isolationLevel: 'Serializable' });
     }
-    return savedRefund;
+    return await prisma.refund.findUniqueOrThrow({ where: { id: reservation.refund.id } });
   } catch (error) {
-    await prisma.refund.update({
-      where: { id: localRefund.id },
+    await prisma.refund.updateMany({
+      where: { id: reservation.refund.id, status: { not: RefundStatus.PROCESSED } },
       data: { status: RefundStatus.FAILED },
     });
     throw error;
