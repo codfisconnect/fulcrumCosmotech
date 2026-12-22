@@ -148,7 +148,11 @@ router.get('/channel-partners/me', async (req: Request, res: Response, next: Nex
       include: {
         territories: { where: { isActive: true }, orderBy: { pinCode: 'asc' } },
         agreements: { orderBy: { acceptedAt: 'desc' } },
-        commissions: { orderBy: { createdAt: 'desc' }, take: 100 },
+        commissions: {
+          orderBy: { createdAt: 'desc' },
+          take: 100,
+          include: { order: { select: { orderNumber: true, orderStatus: true, paymentStatus: true, createdAt: true } } },
+        },
       },
     });
     sendSuccess(res, { application, partner });
