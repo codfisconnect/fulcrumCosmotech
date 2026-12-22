@@ -8,7 +8,7 @@ import {
   Search,
 } from "lucide-react";
 
-export const ProductsPage = ({ openSkincareDetail }) => {
+export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
   const { products } = useData();
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -28,6 +28,7 @@ export const ProductsPage = ({ openSkincareDetail }) => {
   ========================================================= */
 
   const filteredProducts = (products || []).filter((product) => {
+    const matchesAudience = (product.audience || 'PERSONAL') === audience;
     const matchesCategory =
       selectedCategory === "All" ||
       product.category === selectedCategory;
@@ -40,7 +41,7 @@ export const ProductsPage = ({ openSkincareDetail }) => {
       product.category?.toLowerCase().includes(query) ||
       product.description?.toLowerCase().includes(query);
 
-    return matchesCategory && matchesSearch;
+    return matchesAudience && matchesCategory && matchesSearch;
   });
 
   /* =========================================================
@@ -94,15 +95,15 @@ export const ProductsPage = ({ openSkincareDetail }) => {
         <section className="products-header">
 
           <span className="products-eyebrow">
-            PREMIUM SKINCARE
+            {audience === 'PROFESSIONAL' ? 'VERIFIED PROFESSIONALS' : 'PREMIUM SKINCARE'}
           </span>
 
           <h1>
-            Premium Skincare Products
+            {audience === 'PROFESSIONAL' ? 'Professional Skincare Products' : 'Premium Skincare Products'}
           </h1>
 
           <p>
-            Explore skincare products selected for everyday routines, skin comfort, and care.
+            {audience === 'PROFESSIONAL' ? 'Professional-use skincare products for verified medical practitioners and clinics.' : 'Explore skincare products selected for everyday routines, skin comfort, and care.'}
           </p>
 
         </section>
