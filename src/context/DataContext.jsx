@@ -208,6 +208,7 @@ export const DataProvider = ({ children }) => {
               postalCode: shipping.postalCode || '',
               paymentMethod: ord.paymentMethod || 'RAZORPAY',
               paymentStatus: ord.paymentStatus || 'PENDING',
+              refundedPaise: Number(ord.refundedPaise || 0),
               total: Number(ord.totalPaise || 0) / 100,
               status,
               date: orderDate,
