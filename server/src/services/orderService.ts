@@ -173,6 +173,12 @@ export async function cancelOrder(
       return tx.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE });
     }
 
+    // Never release reserved inventory for a captured payment until a refund is
+    // completed. The refund workflow must be implemented before paid cancellations.
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      throw new HttpError(409, 'This order has been paid. A refund must be processed before it can be cancelled.');
+    }
+
     if (!CANCELLABLE_STATUSES.has(order.orderStatus)) {
       throw new HttpError(400, `Orders in status ${order.orderStatus} cannot be cancelled.`);
     }
@@ -180,7 +186,7 @@ export async function cancelOrder(
     let shouldRestoreStock = false;
     if (!order.inventoryRestoredAt) {
       const claim = await tx.order.updateMany({
-        where: { id: orderId, inventoryRestoredAt: null, orderStatus: { not: OrderStatus.CANCELLED } },
+        where: { id: orderId, inventoryRestoredAt: null, orderStatus: { not: OrderStatus.CANCELLED }, paymentStatus: { not: PaymentStatus.PAID } },
         data: { inventoryRestoredAt: new Date() },
       });
       shouldRestoreStock = claim.count === 1;
