@@ -713,14 +713,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                           <th>Practitioner</th>
                           <th>Clinic name</th>
                           <th>Contact Phone</th>
-                          <th>Verification Date</th>
+                          <th>Account Created</th>
                           <th>Status</th>
-                          <th>Verification Status</th>
+                          <th>Account Access</th>
                         </tr>
                       </thead>
                       <tbody>
                         {customers
-                          .filter(c => c.name.toLowerCase().includes(customerSearch.toLowerCase()) || c.clinicName.toLowerCase().includes(customerSearch.toLowerCase()))
+                          .filter(c => c.name.toLowerCase().includes(customerSearch.toLowerCase()) || (c.clinicName || '').toLowerCase().includes(customerSearch.toLowerCase()) || (c.email || '').toLowerCase().includes(customerSearch.toLowerCase()))
                           .map((cust) => (
                             <tr key={cust.id}>
                               <td className="font-bold text-blue">
