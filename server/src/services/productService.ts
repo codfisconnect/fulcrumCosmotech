@@ -1,4 +1,4 @@
-import { InventoryReason, Prisma } from '@prisma/client';
+import { InventoryReason, Prisma, ProductAudience } from '@prisma/client';
 import { prisma } from '../config/database.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import { deleteCloudinaryImage, uploadProductImageBuffer } from './storageService.js';
@@ -18,6 +18,7 @@ export interface ListProductsQuery {
   maxPricePaise?: number;
   featured?: boolean;
   includeInactive?: boolean;
+  includeProfessional?: boolean;
   sortBy?: 'newest' | 'price_asc' | 'price_desc' | 'name_asc';
 }
 
@@ -37,6 +38,7 @@ export interface CreateProductInput {
   usageInstructions?: string | null;
   isFeatured?: boolean;
   isActive?: boolean;
+  audience?: ProductAudience;
 }
 
 export interface UpdateProductInput extends Partial<CreateProductInput> {}
@@ -70,6 +72,9 @@ export async function listProducts(query: ListProductsQuery) {
 
   if (!query.includeInactive) {
     where.isActive = true;
+  }
+  if (!query.includeProfessional) {
+    where.audience = ProductAudience.PERSONAL;
   }
 
   if (query.featured !== undefined) {
@@ -126,26 +131,26 @@ export async function listProducts(query: ListProductsQuery) {
   };
 }
 
-export async function getProductById(id: string, includeInactive = false) {
+export async function getProductById(id: string, includeInactive = false, includeProfessional = false) {
   const product = await prisma.product.findUnique({
     where: { id },
     include: PRODUCT_INCLUDE,
   });
 
-  if (!product || (!includeInactive && !product.isActive)) {
+  if (!product || (!includeInactive && !product.isActive) || (!includeProfessional && product.audience === ProductAudience.PROFESSIONAL)) {
     throw new HttpError(404, 'Product not found.');
   }
 
   return product;
 }
 
-export async function getProductBySlug(slug: string, includeInactive = false) {
+export async function getProductBySlug(slug: string, includeInactive = false, includeProfessional = false) {
   const product = await prisma.product.findUnique({
     where: { slug },
     include: PRODUCT_INCLUDE,
   });
 
-  if (!product || (!includeInactive && !product.isActive)) {
+  if (!product || (!includeInactive && !product.isActive) || (!includeProfessional && product.audience === ProductAudience.PROFESSIONAL)) {
     throw new HttpError(404, 'Product not found.');
   }
 
@@ -193,6 +198,7 @@ export async function createProduct(input: CreateProductInput) {
       usageInstructions: input.usageInstructions?.trim() || null,
       isFeatured: input.isFeatured ?? false,
       isActive: input.isActive ?? true,
+      audience: input.audience ?? ProductAudience.PERSONAL,
     },
     include: PRODUCT_INCLUDE,
   });
@@ -253,6 +259,7 @@ export async function updateProduct(id: string, input: UpdateProductInput) {
         : {}),
       ...(input.isFeatured !== undefined ? { isFeatured: input.isFeatured } : {}),
       ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+      ...(input.audience !== undefined ? { audience: input.audience } : {}),
     },
     include: PRODUCT_INCLUDE,
   });
