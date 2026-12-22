@@ -169,7 +169,7 @@ router.get('/admin/channel-partners/applications', ...adminOnly, async (_req: Re
   try {
     const applications = await prisma.channelPartnerApplication.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { user: { select: { id: true, fullName: true, email: true } } },
+      include: { user: { select: { id: true, fullName: true, email: true, channelPartner: { select: { id: true, status: true } } } } },
     });
     sendSuccess(res, applications);
   } catch (error) { next(error); }
