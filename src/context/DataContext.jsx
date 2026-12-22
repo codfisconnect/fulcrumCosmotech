@@ -298,7 +298,7 @@ export const DataProvider = ({ children }) => {
     const loadTechnologies = async () => {
       try {
         const data = await apiFetch('/api/technologies');
-        if (data && Array.isArray(data)) {
+        if (Array.isArray(data) && data.length > 0) {
           setTechnologies(data);
         }
       } catch (err) {
