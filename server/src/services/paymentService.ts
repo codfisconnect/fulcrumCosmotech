@@ -65,17 +65,18 @@ async function recordCapturedPayment(tx: any, order: any, payment: any, actorId?
 }
 
 async function recordProcessedRefund(tx: any, refundRecord: any) {
+  const claim = await tx.refund.updateMany({
+    where: { id: refundRecord.id, status: { not: RefundStatus.PROCESSED } },
+    data: { status: RefundStatus.PROCESSED, processedAt: new Date() },
+  });
+  if (claim.count !== 1) return;
   const current = await tx.refund.findUnique({ where: { id: refundRecord.id } });
-  if (!current || current.status === RefundStatus.PROCESSED) return;
+  if (!current) throw new HttpError(404, 'Refund record not found.');
   const order = await tx.order.findUnique({ where: { id: current.orderId } });
   if (!order) throw new HttpError(404, 'Refund order not found.');
 
   const refundedPaise = Math.min(order.totalPaise, order.refundedPaise + current.amountPaise);
   const fullyRefunded = refundedPaise >= order.totalPaise;
-  await tx.refund.update({
-    where: { id: current.id },
-    data: { status: RefundStatus.PROCESSED, processedAt: new Date() },
-  });
   await tx.order.update({
     where: { id: order.id },
     data: {
@@ -131,7 +132,12 @@ export async function createRazorpayRefund(input: {
 
   const paymentId = order.razorpayPaymentId || order.paymentTransactions[0]?.razorpayPaymentId;
   if (!paymentId) throw new HttpError(409, 'No captured Razorpay payment is linked to this order.');
-  const remainingPaise = Math.max(0, order.totalPaise - order.refundedPaise);
+  const pendingRefunds = await prisma.refund.aggregate({
+    where: { orderId: order.id, status: RefundStatus.PENDING },
+    _sum: { amountPaise: true },
+  });
+  const reservedPaise = Number(pendingRefunds._sum.amountPaise || 0);
+  const remainingPaise = Math.max(0, order.totalPaise - order.refundedPaise - reservedPaise);
   const amountPaise = input.amountPaise ?? remainingPaise;
   if (!Number.isInteger(amountPaise) || amountPaise <= 0 || amountPaise > remainingPaise) {
     throw new HttpError(400, 'Refund amount must be a positive whole-paise amount no greater than the remaining refundable amount.');
