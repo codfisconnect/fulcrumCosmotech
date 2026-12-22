@@ -135,7 +135,8 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     price: 1500,
     size: '50 ml',
     description: '',
-    inStock: true,
+    stock: 0,
+    audience: 'PERSONAL',
     imageUrl: '/images/products/caffeine-hero.jpg',
     packagingUrl: '/images/products/caffeine-pack.jpg',
     ingredientsUrl: '/images/products/caffeine-ing.jpg'
@@ -973,10 +974,15 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>Stock Status</label>
-                <select value={newProdData.inStock ? 'true' : 'false'} onChange={(e) => setNewProdData({ ...newProdData, inStock: e.target.value === 'true' })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
-                  <option value="true">In Stock</option>
-                  <option value="false">Out of Stock</option>
+                <label>Available stock quantity *</label>
+                <input type="number" min="0" required value={newProdData.stock} onChange={(e) => setNewProdData({ ...newProdData, stock: e.target.value })} />
+              </div>
+
+              <div className="form-group">
+                <label>Product audience *</label>
+                <select value={newProdData.audience} onChange={(e) => setNewProdData({ ...newProdData, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  <option value="PERSONAL">Premium personal skincare</option>
+                  <option value="PROFESSIONAL">Professional skincare (verified doctors)</option>
                 </select>
               </div>
 
@@ -1030,10 +1036,15 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>Stock Status</label>
-                <select value={editingProduct.inStock ? 'true' : 'false'} onChange={(e) => setEditingProduct({ ...editingProduct, inStock: e.target.value === 'true' })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
-                  <option value="true">In Stock</option>
-                  <option value="false">Out of Stock</option>
+                <label>Available stock quantity *</label>
+                <input type="number" min="0" required value={editingProduct.stock ?? 0} onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })} />
+              </div>
+
+              <div className="form-group">
+                <label>Product audience *</label>
+                <select value={editingProduct.audience || 'PERSONAL'} onChange={(e) => setEditingProduct({ ...editingProduct, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  <option value="PERSONAL">Premium personal skincare</option>
+                  <option value="PROFESSIONAL">Professional skincare (verified doctors)</option>
                 </select>
               </div>
 
