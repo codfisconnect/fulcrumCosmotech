@@ -25,6 +25,9 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const [doctorRequests, setDoctorRequests] = useState([]);
   const [partnerApplications, setPartnerApplications] = useState([]);
   const [commissionRecords, setCommissionRecords] = useState([]);
+  const [academyApplications, setAcademyApplications] = useState([]);
+  const [enquiries, setEnquiries] = useState([]);
+  const [leadLoading, setLeadLoading] = useState(false);
   const [accessLoading, setAccessLoading] = useState(false);
   const [partnerPinInputs, setPartnerPinInputs] = useState({});
   const [partnerRateInputs, setPartnerRateInputs] = useState({});
@@ -76,6 +79,27 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     return () => { active = false; };
   }, [activeTab]);
 
+  useEffect(() => {
+    let active = true;
+    const loadLeadRecords = async () => {
+      if (activeTab !== 'academy' && activeTab !== 'enquiries') return;
+      setLeadLoading(true);
+      try {
+        const endpoint = activeTab === 'academy' ? '/api/admin/academy-applications' : '/api/admin/enquiries';
+        const data = await apiFetch(endpoint);
+        if (!active) return;
+        if (activeTab === 'academy') setAcademyApplications(Array.isArray(data) ? data : []);
+        else setEnquiries(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (active) showNotification(error.message || 'Unable to load lead records.');
+      } finally {
+        if (active) setLeadLoading(false);
+      }
+    };
+    loadLeadRecords();
+    return () => { active = false; };
+  }, [activeTab]);
+
   const reviewDoctor = async (id, status) => {
     try {
       await apiFetch('/api/admin/doctor-verifications/' + id + '/review', {
@@ -100,6 +124,41 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       setPartnerApplications(Array.isArray(data) ? data : []);
       showNotification('Channel partner application ' + status.toLowerCase() + '.');
     } catch (error) { showNotification(error.message || 'Review failed.'); }
+  };
+
+  const handleQuoteStatusChange = async (quoteId, status) => {
+    try {
+      await updateQuoteStatus(quoteId, status);
+      showNotification('Quote request status updated to ' + status + '.');
+    } catch (error) {
+      showNotification(error.message || 'Quote request update failed.');
+    }
+  };
+
+  const handleAcademyStatusChange = async (applicationId, status) => {
+    try {
+      const updated = await apiFetch('/api/admin/academy-applications/' + applicationId + '/status', {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      setAcademyApplications((items) => items.map((item) => item.id === applicationId ? { ...item, ...updated } : item));
+      showNotification('Academy application marked ' + status.toLowerCase() + '.');
+    } catch (error) {
+      showNotification(error.message || 'Academy application update failed.');
+    }
+  };
+
+  const handleEnquiryStatusChange = async (enquiryId, status) => {
+    try {
+      const updated = await apiFetch('/api/admin/enquiries/' + enquiryId + '/status', {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      setEnquiries((items) => items.map((item) => item.id === enquiryId ? { ...item, ...updated } : item));
+      showNotification('Enquiry marked ' + status.toLowerCase() + '.');
+    } catch (error) {
+      showNotification(error.message || 'Enquiry update failed.');
+    }
   };
 
   const handleCustomerStatusChange = async (customer, nextStatus) => {
@@ -378,6 +437,12 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 onClick={() => { setActiveTab('quotes'); setMobileMenuOpen(false); }}
               >
                 <FileText size={18} /> B2B Quote Leads ({quotes.length})
+              </button>
+              <button
+                className={`admin-nav-btn ${activeTab === 'enquiries' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('enquiries'); setMobileMenuOpen(false); }}
+              >
+                <FileText size={18} /> Contact & Consulting Enquiries
               </button>
 
               <button
@@ -786,18 +851,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                             <td>
                               <select
                                 value={q.status}
-                                onChange={(e) => {
-                                  updateQuoteStatus(q.id, e.target.value);
-                                  showNotification(`Lead verification status changed to ${e.target.value}`);
-                                }}
+                                onChange={(e) => handleQuoteStatusChange(q.id, e.target.value)}
                                 style={{ padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.825rem' }}
                               >
-                                <option value="New">New Lead</option>
-                                <option value="Contacted">Contacted</option>
-                                <option value="Demo Scheduled">Demo Scheduled</option>
-                                <option value="Proposal Sent">Proposal Sent</option>
-                                <option value="Closed Won">Closed Won</option>
-                                <option value="Archived">Archived</option>
+                                <option value="NEW">New Lead</option>
+                                <option value="CONTACTED">Contacted</option>
+                                <option value="PROPOSAL_SENT">Proposal Sent</option>
+                                <option value="COMPLETED">Completed</option>
+                                <option value="CLOSED">Closed</option>
                               </select>
                             </td>
                           </tr>
@@ -931,15 +992,63 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
             {activeTab === 'academy' && (
               <div className="tab-pane">
                 <div className="admin-section-card">
-                  <h3>FAAASt Academy Training Schedules</h3>
-                  <p style={{ fontSize: '0.85rem', color: '#64748B' }}>
-                    Publish new clinical laser certification batches, review enrollment counts, and publish course syllabi.
-                  </p>
-                  <div style={{ padding: '2rem 1rem', textAlign: 'center', backgroundColor: '#F8FAFC', borderRadius: '12px', marginTop: '1rem', border: '1px dashed #CBD5E1' }}>
-                    <GraduationCap size={40} color="#0B4DA2" style={{ marginBottom: '0.5rem' }} />
-                    <h4>FAAASt Academy Registration System Online</h4>
-                    <p style={{ fontSize: '0.85rem', color: '#64748B', maxWidth: '400px', margin: '0.5rem auto' }}>Training schedules are synchronized with the dermatological council certification dashboard.</p>
-                  </div>
+                  <h3>FAAASt Academy Applications</h3>
+                  <p style={{ fontSize: '0.85rem', color: '#64748B' }}>Review training applications submitted through course registration forms.</p>
+                  {leadLoading ? <p>Loading Academy applications...</p> : academyApplications.length === 0 ? <p>No Academy applications found.</p> : (
+                    <div className="table-responsive">
+                      <table className="admin-table">
+                        <thead><tr><th>Applicant</th><th>Course</th><th>Contact</th><th>Qualification</th><th>City</th><th>Submitted</th><th>Status</th></tr></thead>
+                        <tbody>
+                          {academyApplications.map((item) => (
+                            <tr key={item.id}>
+                              <td><strong>{item.fullName}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{item.email}</div></td>
+                              <td>{item.courseTitleSnapshot || item.course?.title || 'Academy course'}</td>
+                              <td>{item.phone}</td>
+                              <td>{item.qualification}</td>
+                              <td>{item.city || '—'}</td>
+                              <td>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-IN') : '—'}</td>
+                              <td>
+                                <select value={item.status || 'NEW'} onChange={(event) => handleAcademyStatusChange(item.id, event.target.value)} style={{ padding: '0.35rem 0.5rem', borderRadius: 8, border: '1px solid #CBD5E1' }}>
+                                  <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="ENROLLED">Enrolled</option><option value="REJECTED">Rejected</option>
+                                </select>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'enquiries' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Contact & Consulting Enquiries</h3>
+                  <p style={{ fontSize: '0.85rem', color: '#64748B' }}>Messages from the Contact and Practice & Clinic Consulting forms.</p>
+                  {leadLoading ? <p>Loading enquiries...</p> : enquiries.length === 0 ? <p>No enquiries found.</p> : (
+                    <div style={{ display: 'grid', gap: 12 }}>
+                      {enquiries.map((item) => (
+                        <div key={item.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                            <div>
+                              <strong>{item.fullName}</strong>
+                              <div style={{ fontSize: 12, color: '#64748B' }}>{item.email} · {item.phone}</div>
+                              <div style={{ marginTop: 6, color: '#0B4DA2', fontWeight: 700 }}>{item.subject}</div>
+                            </div>
+                            <div style={{ minWidth: 160 }}>
+                              <select value={item.status || 'NEW'} onChange={(event) => handleEnquiryStatusChange(item.id, event.target.value)} style={{ width: '100%', padding: '0.45rem', borderRadius: 8, border: '1px solid #CBD5E1' }}>
+                                <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="CLOSED">Closed</option>
+                              </select>
+                              <div style={{ fontSize: 11, color: '#64748B', marginTop: 6 }}>{item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN') : ''}</div>
+                            </div>
+                          </div>
+                          <p style={{ color: '#475569', whiteSpace: 'pre-wrap', margin: '0.9rem 0 0' }}>{item.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
