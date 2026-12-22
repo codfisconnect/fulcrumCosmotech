@@ -16,6 +16,8 @@ const mapBackendProduct = (product) => ({
   price: Number(product.pricePaise || 0) / 100,
   formattedPrice: '₹ ' + (Number(product.pricePaise || 0) / 100).toLocaleString('en-IN'),
   imageUrl: product.images?.[0]?.url || product.imageUrl || '/images/products/caffeine-hero.jpg',
+  packagingUrl: product.images?.[1]?.url || product.packagingUrl || '',
+  ingredientsUrl: product.images?.[2]?.url || product.ingredientsUrl || '',
   category: product.category?.name || product.category?.slug || product.category || 'SKINCARE',
   categoryId: product.categoryId,
   inStock: Number(product.stock || 0) > 0,
@@ -384,6 +386,18 @@ export const DataProvider = ({ children }) => {
     return saved;
   };
 
+  const uploadProductImages = async (productId, files) => {
+    if (!files?.length) throw new Error('Choose at least one image to upload.');
+    if (files.length > 5) throw new Error('You can upload up to five images at a time.');
+    const body = new FormData();
+    files.forEach((file) => body.append('images', file));
+    await apiFetch('/api/products/' + productId + '/images', { method: 'POST', body });
+    const data = await apiFetch('/api/products');
+    const rows = Array.isArray(data?.items) ? data.items : [];
+    setProducts(rows.map(mapBackendProduct));
+    return rows.find((product) => product.id === productId);
+  };
+
   // Hero content methods
   const updateHeroSlide = (updatedSlide) => {
     setHeroSlides((prev) =>
@@ -446,6 +460,7 @@ export const DataProvider = ({ children }) => {
         addProduct,
         updateProduct,
         deleteProduct,
+        uploadProductImages,
         updateHeroSlide,
         addQuoteLead,
         updateQuoteStatus,
