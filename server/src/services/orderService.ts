@@ -47,138 +47,84 @@ function generateOrderNumber(): string {
 export async function createOrderFromCart(userId: string, addressId: string) {
   return prisma.$transaction(async (tx) => {
     const address = await tx.address.findUnique({ where: { id: addressId } });
-    if (!address || address.userId !== userId) {
-      throw new HttpError(404, 'Shipping address not found.');
-    }
-
+    if (!address || address.userId !== userId) throw new HttpError(404, 'Shipping address not found.');
     const cart = await tx.cart.findUnique({
       where: { userId },
-      include: {
-        items: {
-          include: {
-            product: true,
-            variant: true,
-          },
-        },
-      },
+      include: { items: { include: { product: true, variant: true } } },
     });
-
-    if (!cart || cart.items.length === 0) {
-      throw new HttpError(400, 'Your cart is empty.');
-    }
+    if (!cart || cart.items.length === 0) throw new HttpError(400, 'Your cart is empty.');
 
     let subtotalPaise = 0;
     const orderItemsData: Array<{
-      productId: string;
-      variantId: string | null;
-      productName: string;
-      variantLabel: string | null;
-      unitPricePaise: number;
-      quantity: number;
-      totalPaise: number;
+      productId: string; variantId: string | null; productName: string; variantLabel: string | null;
+      unitPricePaise: number; quantity: number; totalPaise: number;
     }> = [];
+    const reservations: Array<{ productId: string; variantId: string | null; quantity: number }> = [];
 
     for (const item of cart.items) {
-      if (!item.product.isActive) {
-        throw new HttpError(400, `Product "${item.product.name}" is no longer available.`);
-      }
-
+      if (!item.product.isActive) throw new HttpError(400, 'Product "' + item.product.name + '" is no longer available.');
+      let unitPricePaise: number, variantLabel: string | null = null;
       if (item.variantId) {
-        if (!item.variant || !item.variant.isActive) {
-          throw new HttpError(400, `Selected variant for "${item.product.name}" is unavailable.`);
-        }
-        if (item.variant.stock < item.quantity) {
-          throw new HttpError(
-            400,
-            `Insufficient stock for "${item.product.name} (${item.variant.label})". Available: ${item.variant.stock}.`
-          );
-        }
-
-        const unitPricePaise = item.variant.pricePaise;
-        const totalPaise = unitPricePaise * item.quantity;
-        subtotalPaise += totalPaise;
-
-        orderItemsData.push({
-          productId: item.productId,
-          variantId: item.variantId,
-          productName: item.product.name,
-          variantLabel: item.variant.label,
-          unitPricePaise,
-          quantity: item.quantity,
-          totalPaise,
+        if (!item.variant || !item.variant.isActive) throw new HttpError(400, 'Selected variant for "' + item.product.name + '" is unavailable.');
+        const reserved = await tx.productVariant.updateMany({
+          where: { id: item.variantId, productId: item.productId, isActive: true, stock: { gte: item.quantity } },
+          data: { stock: { decrement: item.quantity } },
         });
-
+        if (reserved.count !== 1) throw new HttpError(409, 'Insufficient stock for "' + item.product.name + ' (' + item.variant.label + ')".');
+        unitPricePaise = item.variant.pricePaise;
+        variantLabel = item.variant.label;
       } else {
-        if (item.product.stock < item.quantity) {
-          throw new HttpError(
-            400,
-            `Insufficient stock for "${item.product.name}". Available: ${item.product.stock}.`
-          );
-        }
-
-        const unitPricePaise = item.product.pricePaise;
-        const totalPaise = unitPricePaise * item.quantity;
-        subtotalPaise += totalPaise;
-
-        orderItemsData.push({
-          productId: item.productId,
-          variantId: null,
-          productName: item.product.name,
-          variantLabel: null,
-          unitPricePaise,
-          quantity: item.quantity,
-          totalPaise,
+        const reserved = await tx.product.updateMany({
+          where: { id: item.productId, isActive: true, stock: { gte: item.quantity } },
+          data: { stock: { decrement: item.quantity } },
         });
-
+        if (reserved.count !== 1) throw new HttpError(409, 'Insufficient stock for "' + item.product.name + '".');
+        unitPricePaise = item.product.pricePaise;
       }
+      const totalPaise = unitPricePaise * item.quantity;
+      subtotalPaise += totalPaise;
+      orderItemsData.push({
+        productId: item.productId, variantId: item.variantId, productName: item.product.name,
+        variantLabel, unitPricePaise, quantity: item.quantity, totalPaise,
+      });
+      reservations.push({ productId: item.productId, variantId: item.variantId, quantity: item.quantity });
     }
 
-    const shippingPaise = 0;
-    const discountPaise = 0;
+    const shippingPaise = 0, discountPaise = 0;
     const totalPaise = subtotalPaise - discountPaise + shippingPaise;
-
     const order = await tx.order.create({
       data: {
-        orderNumber: generateOrderNumber(),
-        userId,
-        addressId: address.id,
+        orderNumber: generateOrderNumber(), userId, addressId: address.id,
         shippingSnapshot: {
-          fullName: address.fullName,
-          phone: address.phone,
-          clinicName: address.clinicName,
-          line1: address.line1,
-          line2: address.line2,
-          city: address.city,
-          state: address.state,
-          postalCode: address.postalCode,
+          fullName: address.fullName, phone: address.phone, clinicName: address.clinicName,
+          line1: address.line1, line2: address.line2, city: address.city,
+          state: address.state, postalCode: address.postalCode,
         },
-        subtotalPaise,
-        discountPaise,
-        shippingPaise,
-        totalPaise,
-        orderStatus: OrderStatus.PENDING_PAYMENT,
-        paymentStatus: PaymentStatus.PENDING,
-        paymentMethod: 'RAZORPAY',
-        items: { create: orderItemsData },
-        statusHistory: {
-          create: {
-            fromStatus: null,
-            toStatus: OrderStatus.PENDING_PAYMENT,
-            note: 'Order created from cart',
-            changedById: userId,
-          },
-        },
+        subtotalPaise, discountPaise, shippingPaise, totalPaise,
+        orderStatus: OrderStatus.PENDING_PAYMENT, paymentStatus: PaymentStatus.PENDING,
+        paymentMethod: 'RAZORPAY', items: { create: orderItemsData },
+        statusHistory: { create: { fromStatus: null, toStatus: OrderStatus.PENDING_PAYMENT, note: 'Order created and inventory reserved pending payment', changedById: userId } },
       },
       include: ORDER_INCLUDE,
     });
 
-    // Inventory is deducted only after Razorpay confirms a captured payment.
+    for (const item of reservations) {
+      const current = item.variantId
+        ? await tx.productVariant.findUniqueOrThrow({ where: { id: item.variantId }, select: { stock: true } })
+        : await tx.product.findUniqueOrThrow({ where: { id: item.productId }, select: { stock: true } });
+      await tx.inventoryAdjustment.create({
+        data: {
+          productId: item.productId, variantId: item.variantId, delta: -item.quantity,
+          beforeStock: current.stock + item.quantity, afterStock: current.stock,
+          reason: InventoryReason.ORDER_PLACED, referenceId: order.id, createdById: userId,
+          note: 'Inventory reserved while payment is pending',
+        },
+      });
+    }
     await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
-
     return order;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
-
 export async function listOrders(userId: string, role: Role) {
   const isManager = role === Role.ADMIN || role === Role.STAFF;
   return prisma.order.findMany({
