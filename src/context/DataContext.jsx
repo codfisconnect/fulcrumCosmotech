@@ -151,19 +151,9 @@ const defaultCustomers = [
   { id: 'c_3', name: 'Dr. Vikram Malhotra', email: 'drvikram@skinclinic.com', phone: '+91 93322 11000', clinicName: 'Malhotra Skin Clinic', status: 'Active', joined: '2026-08-01' }
 ];
 export const DataProvider = ({ children }) => {
-  const [products, setProducts] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      const savedIds = new Set(parsed.map(p => p.id));
-      const newProducts = REAL_PRODUCTS.filter(p => !savedIds.has(p.id));
-      if (newProducts.length > 0) {
-        return [...parsed, ...newProducts];
-      }
-      return parsed;
-    }
-    return REAL_PRODUCTS;
-  });
+  // Product access is driven by the authenticated API, never by a local seed/cache.
+  // This prevents unverified users seeing professional inventory during initial load.
+  const [products, setProducts] = useState([]);
 
   const [technologies, setTechnologies] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.TECHNOLOGIES);
@@ -200,35 +190,39 @@ export const DataProvider = ({ children }) => {
       try {
         const fetchedOrders = await apiFetch('/api/orders');
         if (fetchedOrders && Array.isArray(fetchedOrders)) {
-          const mapped = fetchedOrders.map(ord => {
-            const shortId = ord.id ? ord.id.toString().split('-')[0].toUpperCase() : 'FC-ORD-' + Math.floor(Math.random() * 100000);
-            const fullOrderId = ord.id ? `FC-SKIN-2026-${shortId}` : 'FC-SKIN-2026-PEND';
+          const mapped = fetchedOrders.map((ord) => {
+            const shipping = ord.shippingSnapshot || {};
+            const orderNumber = ord.orderNumber || ord.id || 'Order';
+            const orderDate = ord.createdAt ? new Date(ord.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+            const status = ord.orderStatus || 'PENDING_PAYMENT';
             return {
-              id: fullOrderId,
+              id: orderNumber,
               rawId: ord.id,
-              customer: ord.fullName || 'Customer',
-              email: ord.email,
-              phone: ord.phone,
-              clinicName: ord.clinicName,
-              address: ord.address,
-              city: ord.city,
-              postalCode: ord.postalCode,
-              paymentMethod: ord.paymentMethod,
-              total: ord.totalAmount || 0,
-              status: ord.status || 'Pending',
-              date: ord.createdAt ? ord.createdAt.split('T')[0] : new Date().toISOString().split('T')[0],
-              trackingNo: (ord.status?.toLowerCase() === 'shipped' || ord.status?.toLowerCase() === 'delivered') ? `EXP-BLR-${shortId}` : 'Pending Shipment',
+              orderNumber,
+              customer: shipping.fullName || ord.user?.fullName || 'Customer',
+              email: ord.user?.email || '',
+              phone: shipping.phone || ord.user?.phone || '',
+              clinicName: shipping.clinicName || ord.user?.clinicName || '',
+              address: [shipping.line1, shipping.line2, shipping.city, shipping.state, shipping.postalCode].filter(Boolean).join(', '),
+              city: shipping.city || '',
+              postalCode: shipping.postalCode || '',
+              paymentMethod: ord.paymentMethod || 'RAZORPAY',
+              paymentStatus: ord.paymentStatus || 'PENDING',
+              total: Number(ord.totalPaise || 0) / 100,
+              status,
+              date: orderDate,
+              trackingNo: (status === 'SHIPPED' || status === 'DELIVERED') ? orderNumber : 'Pending Shipment',
               estDelivery: ord.createdAt ? new Date(new Date(ord.createdAt).getTime() + 4 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : 'To be calculated',
-              items: (ord.items || []).map(item => {
-                const matchedProduct = products.find(p => p.id === item.productId || p.slug === item.productId);
+              items: (ord.items || []).map((item) => {
+                const matchedProduct = products.find((p) => p.id === item.productId || p.slug === item.productId);
                 return {
                   productId: item.productId,
                   name: item.productName || 'Skincare product',
                   qty: item.quantity,
-                  price: item.price || 0,
-                  img: matchedProduct ? matchedProduct.imageUrl : '/images/products/caffeine-hero.jpg'
+                  price: Number(item.unitPricePaise || 0) / 100,
+                  img: matchedProduct ? matchedProduct.imageUrl : '/images/products/caffeine-hero.jpg',
                 };
-              })
+              }),
             };
           });
           setOrders(mapped);
@@ -256,19 +250,28 @@ export const DataProvider = ({ children }) => {
   });
 
   useEffect(() => {
+    let active = true;
     const loadProducts = async () => {
       try {
-        const data = await apiFetch('/api/products');
-        const rows = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
-        if (rows.length || Array.isArray(data?.items)) {
-          setProducts(rows.map(mapBackendProduct));
-        }
+        const allRows = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const data = await apiFetch('/api/products?page=' + page + '&limit=50');
+          const rows = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+          allRows.push(...rows);
+          totalPages = Number(data?.pagination?.totalPages || 1);
+          page += 1;
+        } while (page <= totalPages && page <= 20);
+        if (active) setProducts(allRows.map(mapBackendProduct));
       } catch (err) {
-        console.error("Failed to load products from backend API, falling back to local data:", err);
+        console.error("Failed to load authorized products from the backend:", err);
+        if (active) setProducts([]);
       }
     };
     loadProducts();
-  }, [user]);
+    return () => { active = false; };
+  }, [user?.id, user?.doctorVerification?.status]);
 
   useEffect(() => {
     const loadTechnologies = async () => {
@@ -392,10 +395,10 @@ export const DataProvider = ({ children }) => {
     const body = new FormData();
     files.forEach((file) => body.append('images', file));
     await apiFetch('/api/products/' + productId + '/images', { method: 'POST', body });
-    const data = await apiFetch('/api/products');
-    const rows = Array.isArray(data?.items) ? data.items : [];
-    setProducts(rows.map(mapBackendProduct));
-    return rows.find((product) => product.id === productId);
+    const updated = await apiFetch('/api/products/' + productId);
+    const product = mapBackendProduct(updated);
+    setProducts((prev) => prev.map((item) => item.id === product.id ? product : item));
+    return product;
   };
 
   // Hero content methods
