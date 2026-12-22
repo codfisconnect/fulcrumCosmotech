@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }) => {
       }
       try {
         const userProfile = await apiFetch('/api/auth/profile');
-        setUser(userProfile);
+        setUser({ ...userProfile, user_metadata: { role: userProfile.role, full_name: userProfile.fullName } });
       } catch (error) {
         console.error("Auth profile load error:", error);
         localStorage.removeItem('fulcrum_jwt');
@@ -68,7 +68,7 @@ export const AuthProvider = ({ children }) => {
     });
 
     localStorage.setItem('fulcrum_jwt', response.token);
-    setUser(response.user);
+    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName } });
 
     return {
       user: response.user,
@@ -100,7 +100,7 @@ export const AuthProvider = ({ children }) => {
     });
 
     localStorage.setItem('fulcrum_jwt', response.token);
-    setUser(response.user);
+    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName } });
 
     return {
       user: response.user,
@@ -135,7 +135,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const role =
-    user?.user_metadata?.role || "CUSTOMER";
+    user?.role || user?.user_metadata?.role || "CUSTOMER";
 
   const isAdmin = role?.toLowerCase() === "admin";
 
