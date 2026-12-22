@@ -26,6 +26,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const [partnerApplications, setPartnerApplications] = useState([]);
   const [accessLoading, setAccessLoading] = useState(false);
   const [partnerPinInputs, setPartnerPinInputs] = useState({});
+  const [partnerRateInputs, setPartnerRateInputs] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -83,9 +84,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   };
 
   const reviewPartner = async (id, status) => {
+    const ratePercent = Number(partnerRateInputs[id]);
+    if (status === 'APPROVED' && (!Number.isFinite(ratePercent) || ratePercent <= 0 || ratePercent > 100)) {
+      showNotification('Enter a commission percentage greater than 0 and no more than 100.');
+      return;
+    }
     try {
       await apiFetch('/api/admin/channel-partners/applications/' + id + '/review', {
-        method: 'POST', body: JSON.stringify({ status, commissionRateBps: 0 }),
+        method: 'POST', body: JSON.stringify({ status, commissionRateBps: Math.round(ratePercent * 100) }),
       });
       const data = await apiFetch('/api/admin/channel-partners/applications');
       setPartnerApplications(Array.isArray(data) ? data : []);
@@ -897,9 +903,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                         <strong>{application.status}</strong>
                       </div>
                       {application.status !== 'APPROVED' && (
-                        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                          <button className="btn btn-primary btn-pill" onClick={() => reviewPartner(application.id, 'APPROVED')}>Approve</button>
-                          <button className="btn btn-outline-blue btn-pill" onClick={() => reviewPartner(application.id, 'REJECTED')}>Reject</button>
+                        <div style={{ display: 'grid', gap: 8, marginTop: 12, maxWidth: 360 }}>
+                          <label style={{ display: 'grid', gap: 5, color: '#334155', fontWeight: 700 }}>Commission rate (%)
+                            <input type="number" min="0.01" max="100" step="0.01" required value={partnerRateInputs[application.id] || ''} onChange={(e) => setPartnerRateInputs((current) => ({ ...current, [application.id]: e.target.value }))} placeholder="Enter agreed rate" />
+                          </label>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button className="btn btn-primary btn-pill" onClick={() => reviewPartner(application.id, 'APPROVED')}>Approve</button>
+                            <button className="btn btn-outline-blue btn-pill" onClick={() => reviewPartner(application.id, 'REJECTED')}>Reject</button>
+                          </div>
                         </div>
                       )}
                       {application.user?.channelPartner?.id && application.user.channelPartner.status === 'APPROVED' && (
