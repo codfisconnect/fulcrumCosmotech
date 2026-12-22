@@ -104,7 +104,7 @@ export async function listProducts(query: ListProductsQuery) {
     ];
   }
 
-  let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };
+  let orderBy: Prisma.ProductOrderByWithRelationInput | Prisma.ProductOrderByWithRelationInput[] = [{ isFeatured: 'desc' }, { createdAt: 'desc' }];
   if (query.sortBy === 'price_asc') orderBy = { pricePaise: 'asc' };
   else if (query.sortBy === 'price_desc') orderBy = { pricePaise: 'desc' };
   else if (query.sortBy === 'name_asc') orderBy = { name: 'asc' };
