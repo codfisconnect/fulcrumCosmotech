@@ -72,7 +72,7 @@ export const AuthProvider = ({ children }) => {
 
     return {
       user: response.user,
-      role: response.role,
+      role: response.user?.role || response.role,
     };
   };
 
