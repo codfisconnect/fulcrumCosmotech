@@ -353,7 +353,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
 
                 {/* Recommended Formulations */}
                 <div className="user-section-card">
-                  <h3>Recommended Clinical Formulations</h3>
+                  <h3>Recommended Skincare Products</h3>
                   <div className="user-products-grid">
                     {products.slice(0, 3).map((prod) => (
                       <div key={prod.id} className="user-prod-mini-card">
@@ -585,7 +585,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                     <div style={{ textAlign: 'center', padding: '2rem 0', color: '#64748B' }}>
                       <p>Your shopping cart is currently empty.</p>
                       <button onClick={() => setActivePage('products')} className="btn btn-primary btn-pill" style={{ marginTop: '0.75rem' }}>
-                        Browse Skincare Catalogue
+                        Browse Skincare Products
                       </button>
                     </div>
                   ) : (
@@ -809,7 +809,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                     <div className="support-box">
                       <PhoneCall size={28} color="#F36F21" />
                       <h4>Doctor Consultation</h4>
-                      <p>Clinical formulation consultation and medical queries.</p>
+                      <p>Professional skincare consultation and product questions.</p>
                       <strong>WhatsApp Support: +91 98765 43210</strong>
                       <strong>Working Hours: 10:00 AM - 6:00 PM</strong>
                     </div>
