@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { apiFetch } from '../lib/api';
 
@@ -43,6 +43,7 @@ export const CartProvider = ({ children }) => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [cartError, setCartError] = useState('');
   const [cartLoading, setCartLoading] = useState(false);
+  const syncPromiseRef = useRef(null);
 
   useEffect(() => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(guestItems));
@@ -56,29 +57,34 @@ export const CartProvider = ({ children }) => {
   }, []);
 
   const syncGuestCart = useCallback(async () => {
-    if (!user) return guestItems;
-    setCartLoading(true);
-    setCartError('');
-    try {
-      for (const item of guestItems) {
-        await apiFetch('/api/cart/items', {
-          method: 'POST',
-          body: JSON.stringify({
-            productId: item.productId || item.id,
-            ...(item.variantId ? { variantId: item.variantId } : {}),
-            quantity: item.quantity,
-          }),
-        });
+    if (syncPromiseRef.current) return syncPromiseRef.current;
+    const promise = (async () => {
+      setCartLoading(true);
+      setCartError('');
+      try {
+        for (const item of guestItems) {
+          await apiFetch('/api/cart/items', {
+            method: 'POST',
+            body: JSON.stringify({
+              productId: item.productId || item.id,
+              ...(item.variantId ? { variantId: item.variantId } : {}),
+              quantity: item.quantity,
+            }),
+          });
+        }
+        setGuestItems([]);
+        return await loadServerCart();
+      } catch (error) {
+        setCartError(error.message || 'Unable to sync your cart.');
+        return null;
+      } finally {
+        setCartLoading(false);
+        syncPromiseRef.current = null;
       }
-      setGuestItems([]);
-      return await loadServerCart();
-    } catch (error) {
-      setCartError(error.message || 'Unable to sync your cart.');
-      return null;
-    } finally {
-      setCartLoading(false);
-    }
-  }, [user, guestItems, loadServerCart]);
+    })();
+    syncPromiseRef.current = promise;
+    return promise;
+  }, [guestItems, loadServerCart]);
 
   useEffect(() => {
     let active = true;
@@ -210,8 +216,8 @@ export const CartProvider = ({ children }) => {
       setIsCartOpen(false);
       setOnLoginSuccessCallback(() => async (role) => {
         if (role?.toLowerCase() === 'admin') return;
-        await syncGuestCart();
-        setIsCheckoutOpen(true);
+        const syncedCart = await syncGuestCart();
+        if (syncedCart !== null) setIsCheckoutOpen(true);
       });
       setAuthModalOpen(true);
     } else {
