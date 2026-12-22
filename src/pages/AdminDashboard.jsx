@@ -621,7 +621,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                           <th>Order ID</th>
                           <th>Customer Clinic</th>
                           <th>Order Date</th>
-                          <th>Total Paid</th>
+                          <th>Order Total</th>
                           <th>Status</th>
                           <th>Payment</th>
                           <th>Modify Status</th>
@@ -663,6 +663,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                   <option value="PROCESSING">PROCESSING</option>
                                   <option value="SHIPPED">SHIPPED</option>
                                   <option value="DELIVERED">DELIVERED</option>
+                                  <option value="CANCELLED">CANCELLED</option>
                                 </select>
                               </td>
                               <td>
