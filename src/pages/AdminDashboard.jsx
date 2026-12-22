@@ -94,8 +94,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   };
 
   const savePartnerPins = async (partnerId) => {
-    const pinCodes = (partnerPinInputs[partnerId] || '').split(/[,
-]/).map((pin) => pin.trim()).filter(Boolean);
+    const pinCodes = (partnerPinInputs[partnerId] || '').split(/[,\n]/).map((pin) => pin.trim()).filter(Boolean);
     try {
       const result = await apiFetch('/api/admin/channel-partners/' + partnerId + '/territories', {
         method: 'PUT', body: JSON.stringify({ pinCodes }),
