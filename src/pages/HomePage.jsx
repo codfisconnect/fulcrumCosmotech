@@ -25,10 +25,6 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
               <div className="stats-label">Medical Devices Installed</div>
             </div>
             <div className="stats-item">
-              <div className="stats-number">2,500+</div>
-              <div className="stats-label">FAAAST Certified Doctors</div>
-            </div>
-            <div className="stats-item">
               <div className="stats-number">99.8%</div>
               <div className="stats-label">Clinical Uptime Guarantee</div>
             </div>
@@ -49,7 +45,7 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
           }
           .stats-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(3, 1fr);
             gap: 2rem;
             text-align: center;
           }
