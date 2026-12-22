@@ -99,6 +99,15 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     } catch (error) { showNotification(error.message || 'Review failed.'); }
   };
 
+  const handleOrderStatusChange = async (orderId, status) => {
+    try {
+      await updateOrderStatus(orderId, status);
+      showNotification('Order status updated to ' + status + '.');
+    } catch (error) {
+      showNotification(error.message || 'Order status update failed.');
+    }
+  };
+
   const savePartnerPins = async (partnerId) => {
     const pinCodes = (partnerPinInputs[partnerId] || '').split(/[,\n]/).map((pin) => pin.trim()).filter(Boolean);
     try {
@@ -580,12 +589,10 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                               <td>
                                 <select
                                   value={ord.status}
-                                  onChange={(e) => {
-                                    updateOrderStatus(ord.id, e.target.value);
-                                    showNotification(`Order status updated to ${e.target.value}`);
-                                  }}
+                                  onChange={(e) => handleOrderStatusChange(ord.id, e.target.value)}
                                   style={{ padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.825rem' }}
                                 >
+                                  <option value="PENDING_PAYMENT">PENDING PAYMENT</option>
                                   <option value="PLACED">PLACED</option>
                                   <option value="CONFIRMED">CONFIRMED</option>
                                   <option value="PROCESSING">PROCESSING</option>
