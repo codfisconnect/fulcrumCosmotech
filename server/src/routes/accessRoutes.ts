@@ -273,8 +273,14 @@ router.post('/admin/doctor-verifications/:id/review', ...adminOnly, async (req: 
       status: z.enum(['APPROVED', 'REJECTED']),
       reviewNote: z.string().trim().max(1000).optional(),
     }).parse(req.body);
-    const verification = await prisma.doctorVerification.findUnique({ where: { id: req.params.id }, select: { id: true } });
+    const verification = await prisma.doctorVerification.findUnique({
+      where: { id: req.params.id },
+      include: { _count: { select: { documents: true } } },
+    });
     if (!verification) throw new HttpError(404, 'Doctor verification request not found.');
+    if (input.status === 'APPROVED' && verification._count.documents === 0) {
+      throw new HttpError(400, 'At least one supporting document is required before approval.');
+    }
     const updated = await prisma.doctorVerification.update({
       where: { id: verification.id },
       data: { status: input.status, reviewedAt: new Date(), reviewedById: req.user.id, reviewNote: input.reviewNote ?? null },
