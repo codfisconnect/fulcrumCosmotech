@@ -22,6 +22,10 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState(null);
+  const [doctorRequests, setDoctorRequests] = useState([]);
+  const [partnerApplications, setPartnerApplications] = useState([]);
+  const [accessLoading, setAccessLoading] = useState(false);
+  const [partnerPinInputs, setPartnerPinInputs] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -48,6 +52,65 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       active = false;
     };
   }, [activeTab]);
+  useEffect(() => {
+    let active = true;
+    const loadAccessRequests = async () => {
+      if (activeTab !== 'doctors' && activeTab !== 'partners') return;
+      setAccessLoading(true);
+      try {
+        const data = await apiFetch(activeTab === 'doctors' ? '/api/admin/doctor-verifications' : '/api/admin/channel-partners/applications');
+        if (!active) return;
+        if (activeTab === 'doctors') setDoctorRequests(Array.isArray(data) ? data : []);
+        else setPartnerApplications(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (active) showNotification(error.message || 'Unable to load applications.');
+      } finally {
+        if (active) setAccessLoading(false);
+      }
+    };
+    loadAccessRequests();
+    return () => { active = false; };
+  }, [activeTab]);
+
+  const reviewDoctor = async (id, status) => {
+    try {
+      await apiFetch('/api/admin/doctor-verifications/' + id + '/review', {
+        method: 'POST', body: JSON.stringify({ status }),
+      });
+      setDoctorRequests((items) => items.map((item) => item.id === id ? { ...item, status } : item));
+      showNotification('Doctor verification ' + status.toLowerCase() + '.');
+    } catch (error) { showNotification(error.message || 'Review failed.'); }
+  };
+
+  const reviewPartner = async (id, status) => {
+    try {
+      await apiFetch('/api/admin/channel-partners/applications/' + id + '/review', {
+        method: 'POST', body: JSON.stringify({ status, commissionRateBps: 0 }),
+      });
+      const data = await apiFetch('/api/admin/channel-partners/applications');
+      setPartnerApplications(Array.isArray(data) ? data : []);
+      showNotification('Channel partner application ' + status.toLowerCase() + '.');
+    } catch (error) { showNotification(error.message || 'Review failed.'); }
+  };
+
+  const savePartnerPins = async (partnerId) => {
+    const pinCodes = (partnerPinInputs[partnerId] || '').split(/[,
+]/).map((pin) => pin.trim()).filter(Boolean);
+    try {
+      const result = await apiFetch('/api/admin/channel-partners/' + partnerId + '/territories', {
+        method: 'PUT', body: JSON.stringify({ pinCodes }),
+      });
+      showNotification(result.count + ' PIN codes assigned.');
+    } catch (error) { showNotification(error.message || 'PIN allocation failed.'); }
+  };
+
+  const downloadDoctorDocument = async (documentId) => {
+    try {
+      const result = await apiFetch('/api/admin/doctor-verification-documents/' + documentId + '/download');
+      window.open(result.url, '_blank', 'noopener,noreferrer');
+    } catch (error) { showNotification(error.message || 'Document download failed.'); }
+  };
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -258,6 +321,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 onClick={() => { setActiveTab('academy'); setMobileMenuOpen(false); }}
               >
                 <GraduationCap size={18} /> FAAASt Academy
+              </button>
+
+              <button className={`admin-nav-btn ${activeTab === 'doctors' ? 'active' : ''}`} onClick={() => { setActiveTab('doctors'); setMobileMenuOpen(false); }}>
+                <ShieldCheck size={18} /> Doctor Verification
+              </button>
+              <button className={`admin-nav-btn ${activeTab === 'partners' ? 'active' : ''}`} onClick={() => { setActiveTab('partners'); setMobileMenuOpen(false); }}>
+                <Users size={18} /> Channel Partners
               </button>
 
               <div className="admin-sidebar-divider" />
@@ -780,6 +850,68 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                     <h4>FAAASt Academy Registration System Online</h4>
                     <p style={{ fontSize: '0.85rem', color: '#64748B', maxWidth: '400px', margin: '0.5rem auto' }}>Training schedules are synchronized with the dermatological council certification dashboard.</p>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'doctors' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Medical Professional Verification</h3>
+                  <p style={{ color: '#64748B' }}>Review submitted professional details and supporting documents before granting professional product access.</p>
+                  {accessLoading ? <p>Loading verification requests...</p> : doctorRequests.length === 0 ? <p>No verification requests found.</p> : doctorRequests.map((request) => (
+                    <div key={request.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', marginTop: '1rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                        <div><strong>{request.user?.fullName || 'Applicant'}</strong><div>{request.user?.email}</div><div>Licence: {request.licenseNumber}</div><div>Clinic: {request.clinicName}</div></div>
+                        <strong>{request.status}</strong>
+                      </div>
+                      <div style={{ marginTop: 10 }}>
+                        {(request.documents || []).map((doc) => (
+                          <div key={doc.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
+                            <span>{doc.documentType.replaceAll('_', ' ')} · {doc.originalName}</span>
+                            <button className="btn btn-outline-blue btn-pill" onClick={() => downloadDoctorDocument(doc.id)}>View document</button>
+                          </div>
+                        ))}
+                        {!request.documents?.length && <p style={{ color: '#B45309' }}>No supporting documents uploaded yet.</p>}
+                      </div>
+                      {request.status !== 'APPROVED' && (
+                        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                          <button className="btn btn-primary btn-pill" disabled={!request.documents?.length} onClick={() => reviewDoctor(request.id, 'APPROVED')}>Approve</button>
+                          <button className="btn btn-outline-blue btn-pill" onClick={() => reviewDoctor(request.id, 'REJECTED')}>Reject</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'partners' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Channel Partner Applications & Territories</h3>
+                  <p style={{ color: '#64748B' }}>Review partner applications, approve accounts, and assign multiple six-digit PIN codes.</p>
+                  {accessLoading ? <p>Loading partner applications...</p> : partnerApplications.length === 0 ? <p>No partner applications found.</p> : partnerApplications.map((application) => (
+                    <div key={application.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', marginTop: '1rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                        <div><strong>{application.businessName}</strong><div>{application.contactName} · {application.phone}</div><div>{application.email}</div><div>{application.address}, {application.city}, {application.state}</div></div>
+                        <strong>{application.status}</strong>
+                      </div>
+                      {application.status !== 'APPROVED' && (
+                        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                          <button className="btn btn-primary btn-pill" onClick={() => reviewPartner(application.id, 'APPROVED')}>Approve</button>
+                          <button className="btn btn-outline-blue btn-pill" onClick={() => reviewPartner(application.id, 'REJECTED')}>Reject</button>
+                        </div>
+                      )}
+                      {application.user?.channelPartner?.id && application.user.channelPartner.status === 'APPROVED' && (
+                        <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
+                          <label style={{ fontWeight: 700, color: '#334155' }}>Territory PIN codes (comma or new-line separated)</label>
+                          <textarea rows={3} value={partnerPinInputs[application.user.channelPartner.id] || ''} onChange={(e) => setPartnerPinInputs((current) => ({ ...current, [application.user.channelPartner.id]: e.target.value }))} placeholder="600001, 600002, 600003" />
+                          <button className="btn btn-primary btn-pill" onClick={() => savePartnerPins(application.user.channelPartner.id)}>Save PIN allocations</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
