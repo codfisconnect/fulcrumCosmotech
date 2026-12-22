@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Users, FileCheck2, Clock3, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { ProductsPage } from './ProductsPage';
 
 const fieldStyle = {
   width: '100%', padding: '0.85rem 1rem', border: '1px solid #CBD5E1',
   borderRadius: 10, fontSize: '0.95rem', color: '#0F172A', background: '#FFFFFF',
 };
 
-export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal }) => {
+export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincareDetail }) => {
   const { user } = useAuth();
   const isPartner = mode === 'partner';
   const [loading, setLoading] = useState(Boolean(user));
@@ -121,10 +122,13 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal }) => {
           )}
 
           {status === 'APPROVED' && !isPartner ? (
-            <div style={{ textAlign: 'center', padding: '1rem' }}>
-              <ShieldCheck size={34} color="#15803D" />
-              <h2 style={{ color: '#0A192F' }}>Professional access approved</h2>
-              <p style={{ color: '#64748B' }}>Your account is verified. Professional product access will be available when you browse the products section.</p>
+            <div style={{ padding: '0.25rem' }}>
+              <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+                <ShieldCheck size={34} color="#15803D" />
+                <h2 style={{ color: '#0A192F' }}>Professional access approved</h2>
+                <p style={{ color: '#64748B' }}>Your account is verified. You can now view professional skincare products.</p>
+              </div>
+              <ProductsPage audience="PROFESSIONAL" openSkincareDetail={openSkincareDetail} />
             </div>
           ) : (
             <form onSubmit={submit} style={{ display: 'grid', gap: '1rem' }}>
