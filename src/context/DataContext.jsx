@@ -16,6 +16,7 @@ const mapBackendProduct = (product) => ({
   price: Number(product.pricePaise || 0) / 100,
   formattedPrice: '₹ ' + (Number(product.pricePaise || 0) / 100).toLocaleString('en-IN'),
   imageUrl: product.images?.[0]?.url || product.imageUrl || '/images/products/caffeine-hero.jpg',
+  galleryImages: product.images?.length ? product.images.map((image, index) => ({ id: image.id || index, label: image.altText || (index === 0 ? 'Product' : 'Gallery'), url: image.url })) : [{ id: 1, label: 'Product', url: product.imageUrl || '/images/products/caffeine-hero.jpg' }],
   packagingUrl: product.images?.[1]?.url || product.packagingUrl || '',
   ingredientsUrl: product.images?.[2]?.url || product.ingredientsUrl || '',
   category: product.category?.name || product.category?.slug || product.category || 'SKINCARE',
