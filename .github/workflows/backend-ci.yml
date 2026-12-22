@@ -41,5 +41,7 @@ jobs:
         run: npx prisma validate
       - name: TypeScript typecheck
         run: npm run typecheck
+      - name: Typecheck Prisma seed script
+        run: npx tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --esModuleInterop --skipLibCheck prisma/seed.ts
       - name: Build backend
         run: npm run build
