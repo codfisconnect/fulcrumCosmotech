@@ -5,6 +5,8 @@ import { prisma } from '../config/database.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import { sendSuccess } from '../utils/response.js';
+import { verificationDocumentUpload } from '../middleware/upload.js';
+import { getVerificationDocumentDeliveryUrl, uploadVerificationDocumentBuffer } from '../services/storageService.js';
 
 const router = Router();
 const adminOnly = [authenticate, requireRole([Role.ADMIN])];
@@ -71,6 +73,34 @@ router.post('/doctor-verification', async (req: Request, res: Response, next: Ne
       select: { id: true, status: true, submittedAt: true },
     });
     sendSuccess(res, verification, 'Professional verification request submitted.', 201);
+  } catch (error) { next(error); }
+});
+
+router.post('/doctor-verification/documents', verificationDocumentUpload.single('document'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const file = req.file;
+    if (!file) throw new HttpError(400, 'Choose a document to upload.');
+    const input = z.object({
+      documentType: z.enum(['MEDICAL_LICENSE', 'CLINIC_REGISTRATION', 'OTHER']),
+    }).parse(req.body);
+    const verification = await prisma.doctorVerification.findUnique({ where: { userId: req.user.id }, select: { id: true, status: true } });
+    if (!verification || verification.status === VerificationStatus.APPROVED) {
+      throw new HttpError(409, 'Submit your professional details before uploading documents.');
+    }
+    const stored = await uploadVerificationDocumentBuffer(file.buffer, file.originalname);
+    const document = await prisma.doctorVerificationDocument.create({
+      data: {
+        verificationId: verification.id,
+        documentType: input.documentType,
+        storageKey: stored.storageKey,
+        originalName: file.originalname.slice(0, 255),
+        mimeType: file.mimetype,
+        sizeBytes: file.size,
+      },
+      select: { id: true, documentType: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true },
+    });
+    sendSuccess(res, document, 'Verification document uploaded securely.', 201);
   } catch (error) { next(error); }
 });
 
@@ -219,9 +249,20 @@ router.get('/admin/doctor-verifications', ...adminOnly, async (_req: Request, re
   try {
     const requests = await prisma.doctorVerification.findMany({
       orderBy: { submittedAt: 'desc' },
-      include: { user: { select: { id: true, fullName: true, email: true, phone: true } }, documents: true },
+      include: { user: { select: { id: true, fullName: true, email: true, phone: true } }, documents: { select: { id: true, documentType: true, originalName: true, mimeType: true, sizeBytes: true, createdAt: true } } },
     });
     sendSuccess(res, requests);
+  } catch (error) { next(error); }
+});
+
+router.get('/admin/doctor-verification-documents/:documentId/download', ...adminOnly, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const document = await prisma.doctorVerificationDocument.findUnique({
+      where: { id: req.params.documentId },
+      select: { storageKey: true, originalName: true },
+    });
+    if (!document) throw new HttpError(404, 'Verification document not found.');
+    sendSuccess(res, { url: getVerificationDocumentDeliveryUrl(document.storageKey), fileName: document.originalName });
   } catch (error) { next(error); }
 });
 
