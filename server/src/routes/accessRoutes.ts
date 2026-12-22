@@ -160,6 +160,12 @@ router.post('/admin/channel-partners/applications/:id/review', ...adminOnly, asy
         where: { id: application.id },
         data: { status: input.status, reviewedAt: new Date(), reviewedById: req.user!.id, reviewNote: input.reviewNote ?? null },
       });
+      if (input.status === 'REJECTED') {
+        await tx.channelPartner.updateMany({
+          where: { userId: application.userId },
+          data: { status: PartnerStatus.REJECTED },
+        });
+      }
       if (input.status === 'APPROVED') {
         await tx.channelPartner.upsert({
           where: { userId: application.userId },
@@ -190,13 +196,22 @@ router.put('/admin/channel-partners/:partnerId/territories', ...adminOnly, async
     if (pinCodes.length !== input.pinCodes.length) throw new HttpError(400, 'Duplicate PIN codes were provided.');
     const partner = await prisma.channelPartner.findUnique({ where: { id: req.params.partnerId }, select: { id: true, status: true } });
     if (!partner || partner.status !== PartnerStatus.APPROVED) throw new HttpError(404, 'Approved channel partner not found.');
-    const assigned = await prisma.partnerTerritory.findMany({ where: { pinCode: { in: pinCodes }, isActive: true }, select: { pinCode: true } });
-    if (assigned.length) throw new HttpError(409, 'One or more PIN codes are already assigned to another active territory.');
-    const territories = await prisma.$transaction(async (tx) => {
-      await tx.partnerTerritory.updateMany({ where: { partnerId: partner.id, isActive: true }, data: { isActive: false } });
-      return tx.partnerTerritory.createMany({ data: pinCodes.map((pinCode) => ({ partnerId: partner.id, pinCode })) });
+    const assigned = await prisma.partnerTerritory.findMany({
+      where: { pinCode: { in: pinCodes }, isActive: true, partnerId: { not: partner.id } },
+      select: { pinCode: true },
     });
-    sendSuccess(res, { count: territories.count, pinCodes }, 'Partner PIN-code territories updated.');
+    if (assigned.length) throw new HttpError(409, 'One or more PIN codes are already assigned to another active territory.');
+    await prisma.$transaction(async (tx) => {
+      await tx.partnerTerritory.updateMany({ where: { partnerId: partner.id, isActive: true }, data: { isActive: false } });
+      for (const pinCode of pinCodes) {
+        await tx.partnerTerritory.upsert({
+          where: { pinCode },
+          create: { partnerId: partner.id, pinCode, isActive: true },
+          update: { partnerId: partner.id, isActive: true, assignedAt: new Date() },
+        });
+      }
+    }, { isolationLevel: 'Serializable' });
+    sendSuccess(res, { count: pinCodes.length, pinCodes }, 'Partner PIN-code territories updated.');
   } catch (error) { next(error); }
 });
 
