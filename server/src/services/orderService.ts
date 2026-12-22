@@ -96,6 +96,13 @@ export async function createOrderFromCart(userId: string, addressId: string) {
 
     const shippingPaise = 0, discountPaise = 0;
     const totalPaise = subtotalPaise - discountPaise + shippingPaise;
+    const deliveryPinCode = address.postalCode.replace(/\D/g, '');
+    const territory = /^\d{6}$/.test(deliveryPinCode)
+      ? await tx.partnerTerritory.findFirst({
+          where: { pinCode: deliveryPinCode, isActive: true, partner: { status: 'APPROVED' } },
+          select: { partnerId: true, pinCode: true },
+        })
+      : null;
     const order = await tx.order.create({
       data: {
         orderNumber: generateOrderNumber(), userId, addressId: address.id,
@@ -105,6 +112,7 @@ export async function createOrderFromCart(userId: string, addressId: string) {
           state: address.state, postalCode: address.postalCode,
         },
         subtotalPaise, discountPaise, shippingPaise, totalPaise,
+        ...(territory ? { channelPartnerId: territory.partnerId, partnerPinCode: territory.pinCode } : {}),
         orderStatus: OrderStatus.PENDING_PAYMENT, paymentStatus: PaymentStatus.PENDING,
         paymentMethod: 'RAZORPAY', items: { create: orderItemsData },
         statusHistory: { create: { fromStatus: null, toStatus: OrderStatus.PENDING_PAYMENT, note: 'Order created and inventory reserved pending payment', changedById: userId } },
