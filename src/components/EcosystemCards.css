@@ -7,10 +7,10 @@
   background-color: #f8fafc;
 }
 
-/* FOUR CARDS IN ONE HORIZONTAL ROW ON DESKTOP */
+/* Five ecosystem cards arranged in a balanced three-plus-two layout. */
 .ecosystem-grid-3 {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem;
   margin-top: 1rem;
 }
