@@ -178,7 +178,7 @@ export async function cancelOrder(
     }
 
     let shouldRestoreStock = false;
-    if (order.paymentStatus === PaymentStatus.PAID && !order.inventoryRestoredAt) {
+    if (!order.inventoryRestoredAt) {
       const claim = await tx.order.updateMany({
         where: { id: orderId, inventoryRestoredAt: null, orderStatus: { not: OrderStatus.CANCELLED } },
         data: { inventoryRestoredAt: new Date() },
