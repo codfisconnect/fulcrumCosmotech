@@ -102,6 +102,15 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     } catch (error) { showNotification(error.message || 'Review failed.'); }
   };
 
+  const handleCustomerStatusChange = async (customer, nextStatus) => {
+    try {
+      await updateCustomerStatus(customer.id, nextStatus);
+      showNotification('Account for ' + customer.name + ' is now ' + nextStatus.toLowerCase() + '.');
+    } catch (error) {
+      showNotification(error.message || 'Customer account status update failed.');
+    }
+  };
+
   const issueOrderRefund = async (order) => {
     const remainingPaise = Math.max(0, Math.round(Number(order.total || 0) * 100) - Number(order.refundedPaise || 0));
     if (remainingPaise <= 0) {
@@ -730,8 +739,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                 <button
                                   onClick={() => {
                                     const nextStat = cust.status === 'Active' ? 'Suspended' : 'Active';
-                                    updateCustomerStatus(cust.id, nextStat);
-                                    showNotification(`Verification status modified for ${cust.name}`);
+                                    handleCustomerStatusChange(cust, nextStat);
                                   }}
                                   className={`stock-toggler-btn ${cust.status === 'Active' ? 'in-stock' : 'out-stock'}`}
                                 >
