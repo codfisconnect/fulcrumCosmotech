@@ -1,93 +1,217 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext';
+import { apiFetch } from '../lib/api';
 
-const CartContext = createContext();
+const CartContext = createContext(null);
+const CART_STORAGE_KEY = 'fulcrum_cosmotech_guest_cart_v2';
 
-const CART_STORAGE_KEY = 'fulcrum_cosmotech_cart_v1';
+const readGuestCart = () => {
+  try {
+    const saved = localStorage.getItem(CART_STORAGE_KEY);
+    return saved ? JSON.parse(saved) : [];
+  } catch {
+    return [];
+  }
+};
+
+const mapServerCart = (cart) => (cart?.items || []).map((item) => {
+  const product = item.product || {};
+  const variant = item.variant || null;
+  const unitPricePaise = Number(item.unitPricePaise ?? product.pricePaise ?? 0);
+  return {
+    id: product.id,
+    cartItemId: item.id,
+    productId: product.id,
+    variantId: variant?.id || item.variantId || null,
+    name: product.name || 'Product',
+    category: product.category?.name || product.category?.slug || 'Skincare',
+    price: unitPricePaise / 100,
+    formattedPrice: '₹ ' + (unitPricePaise / 100).toLocaleString('en-IN'),
+    imageUrl: product.images?.[0]?.url || '/images/products/caffeine-hero.jpg',
+    size: variant?.label || product.size || '',
+    audience: product.audience || 'PERSONAL',
+    quantity: item.quantity,
+    availableStock: item.availableStock,
+  };
+});
 
 export const CartProvider = ({ children }) => {
   const { user, setAuthModalOpen, setOnLoginSuccessCallback } = useAuth();
-
-  const [cartItems, setCartItems] = useState(() => {
-    try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      console.error('Failed to load cart from localStorage:', e);
-      return [];
-    }
-  });
-
+  const [guestItems, setGuestItems] = useState(readGuestCart);
+  const [cartItems, setCartItems] = useState(readGuestCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [cartError, setCartError] = useState('');
+  const [cartLoading, setCartLoading] = useState(false);
 
-  // Sync with localStorage
   useEffect(() => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(guestItems));
+  }, [guestItems]);
+
+  const loadServerCart = useCallback(async () => {
+    const data = await apiFetch('/api/cart');
+    const mapped = mapServerCart(data);
+    setCartItems(mapped);
+    return mapped;
+  }, []);
+
+  const syncGuestCart = useCallback(async () => {
+    if (!user) return guestItems;
+    setCartLoading(true);
+    setCartError('');
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
-    } catch (e) {
-      console.error('Failed to save cart to localStorage:', e);
-    }
-  }, [cartItems]);
-
-  // Add Product to Cart
-  const addToCart = (product, qty = 1) => {
-    setCartItems((prevItems) => {
-      const existingIndex = prevItems.findIndex((item) => item.id === product.id);
-      if (existingIndex > -1) {
-        const updated = [...prevItems];
-        updated[existingIndex].quantity += qty;
-        return updated;
-      } else {
-        return [
-          ...prevItems,
-          {
-            id: product.id,
-            name: product.name,
-            category: product.category,
-            price: product.price,
-            formattedPrice: product.formattedPrice || `₹ ${product.price.toLocaleString('en-IN')}`,
-            imageUrl: product.imageUrl || product.image,
-            quantity: qty
-          }
-        ];
+      for (const item of guestItems) {
+        await apiFetch('/api/cart/items', {
+          method: 'POST',
+          body: JSON.stringify({
+            productId: item.productId || item.id,
+            ...(item.variantId ? { variantId: item.variantId } : {}),
+            quantity: item.quantity,
+          }),
+        });
       }
+      setGuestItems([]);
+      return await loadServerCart();
+    } catch (error) {
+      setCartError(error.message || 'Unable to sync your cart.');
+      return null;
+    } finally {
+      setCartLoading(false);
+    }
+  }, [user, guestItems, loadServerCart]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setCartItems(readGuestCart());
+      return () => { active = false; };
+    }
+    const hydrate = async () => {
+      setCartLoading(true);
+      setCartError('');
+      try {
+        if (guestItems.length) {
+          await syncGuestCart();
+        } else {
+          const data = await apiFetch('/api/cart');
+          if (active) setCartItems(mapServerCart(data));
+        }
+      } catch (error) {
+        if (active) setCartError(error.message || 'Unable to load your cart.');
+      } finally {
+        if (active) setCartLoading(false);
+      }
+    };
+    hydrate();
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const addToCart = async (product, qty = 1) => {
+    setCartError('');
+    if (user) {
+      try {
+        setCartLoading(true);
+        const data = await apiFetch('/api/cart/items', {
+          method: 'POST',
+          body: JSON.stringify({
+            productId: product.productId || product.id,
+            ...(product.variantId ? { variantId: product.variantId } : {}),
+            quantity: qty,
+          }),
+        });
+        setCartItems(mapServerCart(data));
+        return true;
+      } catch (error) {
+        setCartError(error.message || 'Unable to add this product to your cart.');
+        return false;
+      } finally {
+        setCartLoading(false);
+      }
+    }
+    setGuestItems((prev) => {
+      const key = product.productId || product.id;
+      const variantId = product.variantId || null;
+      const existing = prev.find((item) => item.id === key && item.variantId === variantId);
+      if (existing) {
+        return prev.map((item) => item === existing ? { ...item, quantity: item.quantity + qty } : item);
+      }
+      return [...prev, {
+        id: key,
+        productId: key,
+        variantId,
+        name: product.name,
+        category: product.category,
+        price: Number(product.price || 0),
+        formattedPrice: product.formattedPrice || '₹ ' + Number(product.price || 0).toLocaleString('en-IN'),
+        imageUrl: product.imageUrl || product.image,
+        size: product.size || '',
+        audience: product.audience || 'PERSONAL',
+        quantity: qty,
+      }];
     });
+    return true;
   };
 
-  // Remove Item from Cart
-  const removeFromCart = (productId) => {
-    setCartItems((prevItems) => prevItems.filter((item) => item.id !== productId));
+  const removeFromCart = async (productId) => {
+    setCartError('');
+    if (user) {
+      const item = cartItems.find((entry) => entry.id === productId || entry.cartItemId === productId);
+      if (!item?.cartItemId) return;
+      try {
+        const data = await apiFetch('/api/cart/items/' + item.cartItemId, { method: 'DELETE' });
+        setCartItems(mapServerCart(data));
+      } catch (error) {
+        setCartError(error.message || 'Unable to remove this cart item.');
+      }
+      return;
+    }
+    setGuestItems((prev) => prev.filter((item) => item.id !== productId));
   };
 
-  // Update Item Quantity
-  const updateQuantity = (productId, delta) => {
-    setCartItems((prevItems) =>
-      prevItems
-        .map((item) => {
-          if (item.id === productId) {
-            const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: newQty } : null;
-          }
-          return item;
-        })
-        .filter(Boolean)
-    );
+  const updateQuantity = async (productId, delta) => {
+    setCartError('');
+    const current = cartItems.find((item) => item.id === productId || item.cartItemId === productId);
+    if (!current) return;
+    const quantity = current.quantity + delta;
+    if (user) {
+      if (quantity <= 0) return removeFromCart(productId);
+      try {
+        const data = await apiFetch('/api/cart/items/' + current.cartItemId, {
+          method: 'PUT',
+          body: JSON.stringify({ quantity }),
+        });
+        setCartItems(mapServerCart(data));
+      } catch (error) {
+        setCartError(error.message || 'Unable to update cart quantity.');
+      }
+      return;
+    }
+    setGuestItems((prev) => prev
+      .map((item) => item.id === productId ? { ...item, quantity: item.quantity + delta } : item)
+      .filter((item) => item.quantity > 0));
   };
 
-  // Clear Cart
-  const clearCart = () => {
-    setCartItems([]);
+  const clearCart = async () => {
+    setCartError('');
+    if (user) {
+      try {
+        await apiFetch('/api/cart', { method: 'DELETE' });
+      } catch (error) {
+        setCartError(error.message || 'Unable to clear your cart.');
+      }
+      setCartItems([]);
+    } else {
+      setGuestItems([]);
+    }
   };
 
-  // Helper to open checkout or redirect guest to login
   const triggerCheckoutFlow = () => {
     if (!user) {
       setIsCartOpen(false);
-      setOnLoginSuccessCallback(() => (role) => {
-        if (role?.toLowerCase() !== 'admin') {
-          setIsCheckoutOpen(true);
-        }
+      setOnLoginSuccessCallback(() => async (role) => {
+        if (role?.toLowerCase() === 'admin') return;
+        await syncGuestCart();
+        setIsCheckoutOpen(true);
       });
       setAuthModalOpen(true);
     } else {
@@ -96,45 +220,27 @@ export const CartProvider = ({ children }) => {
     }
   };
 
-  // Buy Now Action: Adds to cart & triggers checkout flow
-  const buyNow = (product) => {
-    addToCart(product, 1);
-    triggerCheckoutFlow();
+  const buyNow = async (product) => {
+    const added = await addToCart(product, 1);
+    if (added) triggerCheckoutFlow();
   };
 
-  // Calculated properties
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const cartSubtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const cartCount = useMemo(() => cartItems.reduce((sum, item) => sum + item.quantity, 0), [cartItems]);
+  const cartSubtotal = useMemo(() => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0), [cartItems]);
 
   const openCart = () => setIsCartOpen(true);
   const closeCart = () => setIsCartOpen(false);
   const toggleCart = () => setIsCartOpen((prev) => !prev);
-
-  const openCheckout = () => {
-    triggerCheckoutFlow();
-  };
+  const openCheckout = triggerCheckoutFlow;
   const closeCheckout = () => setIsCheckoutOpen(false);
 
   return (
-    <CartContext.Provider
-      value={{
-        cartItems,
-        cartCount,
-        cartSubtotal,
-        isCartOpen,
-        isCheckoutOpen,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        clearCart,
-        buyNow,
-        openCart,
-        closeCart,
-        toggleCart,
-        openCheckout,
-        closeCheckout
-      }}
-    >
+    <CartContext.Provider value={{
+      cartItems, cartCount, cartSubtotal, isCartOpen, isCheckoutOpen,
+      cartError, cartLoading, addToCart, removeFromCart, updateQuantity,
+      clearCart, buyNow, openCart, closeCart, toggleCart, openCheckout,
+      closeCheckout, refreshCart: loadServerCart,
+    }}>
       {children}
     </CartContext.Provider>
   );
@@ -142,8 +248,6 @@ export const CartProvider = ({ children }) => {
 
 export const useCart = () => {
   const context = useContext(CartContext);
-  if (!context) {
-    throw new Error('useCart must be used within a CartProvider');
-  }
+  if (!context) throw new Error('useCart must be used within a CartProvider');
   return context;
 };
