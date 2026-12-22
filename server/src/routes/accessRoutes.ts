@@ -235,6 +235,9 @@ router.post('/admin/channel-partners/applications/:id/review', ...adminOnly, asy
           },
         });
       }
+      await tx.adminActivityLog.create({
+        data: { actorId: req.user!.id, action: 'CHANNEL_PARTNER_APPLICATION_REVIEWED', entityType: 'ChannelPartnerApplication', entityId: application.id, metadata: { status: input.status, commissionRateBps: input.commissionRateBps ?? null } },
+      });
       return updated;
     });
     sendSuccess(res, result, 'Channel partner application reviewed.');
@@ -262,6 +265,9 @@ router.put('/admin/channel-partners/:partnerId/territories', ...adminOnly, async
           update: { partnerId: partner.id, isActive: true, assignedAt: new Date() },
         });
       }
+      await tx.adminActivityLog.create({
+        data: { actorId: req.user!.id, action: 'PARTNER_TERRITORIES_UPDATED', entityType: 'ChannelPartner', entityId: partner.id, metadata: { pinCodes } },
+      });
     }, { isolationLevel: 'Serializable' });
     sendSuccess(res, { count: pinCodes.length, pinCodes }, 'Partner PIN-code territories updated.');
   } catch (error) { next(error); }
@@ -303,10 +309,16 @@ router.post('/admin/doctor-verifications/:id/review', ...adminOnly, async (req: 
     if (input.status === 'APPROVED' && verification._count.documents === 0) {
       throw new HttpError(400, 'At least one supporting document is required before approval.');
     }
-    const updated = await prisma.doctorVerification.update({
-      where: { id: verification.id },
-      data: { status: input.status, reviewedAt: new Date(), reviewedById: req.user.id, reviewNote: input.reviewNote ?? null },
-      select: { id: true, status: true, reviewedAt: true, reviewNote: true },
+    const updated = await prisma.$transaction(async (tx) => {
+      const reviewed = await tx.doctorVerification.update({
+        where: { id: verification.id },
+        data: { status: input.status, reviewedAt: new Date(), reviewedById: req.user!.id, reviewNote: input.reviewNote ?? null },
+        select: { id: true, status: true, reviewedAt: true, reviewNote: true },
+      });
+      await tx.adminActivityLog.create({
+        data: { actorId: req.user!.id, action: 'DOCTOR_VERIFICATION_REVIEWED', entityType: 'DoctorVerification', entityId: verification.id, metadata: { status: input.status } },
+      });
+      return reviewed;
     });
     sendSuccess(res, updated, 'Doctor verification reviewed.');
   } catch (error) { next(error); }
