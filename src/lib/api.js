@@ -43,7 +43,11 @@ export const apiFetch = async (endpoint, options = {}) => {
       return null;
     }
     
-    return await response.json();
+    const payload = await response.json();
+    if (payload && payload.success === true && Object.prototype.hasOwnProperty.call(payload, 'data')) {
+      return payload.data;
+    }
+    return payload;
   } catch (error) {
     if (error.name === 'TypeError' || error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
       throw new Error("We're temporarily unable to connect to our server. Please ensure the backend service is running and try again.");
