@@ -181,7 +181,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       packagingUrl: '/images/products/caffeine-pack.jpg',
       ingredientsUrl: '/images/products/caffeine-ing.jpg'
     });
-    showNotification('New skincare product added to catalogue successfully!');
+    showNotification('New skincare product added to products successfully!');
   };
 
   // Edit Product Save
@@ -277,7 +277,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 className={`admin-nav-btn ${activeTab === 'products' ? 'active' : ''}`}
                 onClick={() => { setActiveTab('products'); setMobileMenuOpen(false); }}
               >
-                <Package size={18} /> Skincare Catalogue ({products.length})
+                <Package size={18} /> Skincare Products ({products.length})
               </button>
 
               <button
@@ -385,7 +385,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                       </div>
 
                       <div className="admin-kpi-card">
-                        <span className="kpi-label">SKINCARE CATALOGUE</span>
+                        <span className="kpi-label">SKINCARE PRODUCTS</span>
                         <span className="kpi-value">{stats?.totalProducts || 0} Products</span>
                         <span className="kpi-subtext blue">Real-time Service Data</span>
                       </div>
@@ -434,13 +434,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
             )}
 
-            {/* TAB 2: SKINCARE CATALOGUE MANAGEMENT */}
+            {/* TAB 2: SKINCARE PRODUCTS MANAGEMENT */}
             {activeTab === 'products' && (
               <div className="tab-pane">
                 <div className="admin-section-card">
                   <div className="card-header-row" style={{ flexWrap: 'wrap', gap: '1rem' }}>
                     <div>
-                      <h3>Skincare Catalogue Management</h3>
+                      <h3>Skincare Products Management</h3>
                       <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Add, edit details, adjust B2B prices, and configure galleries.</p>
                     </div>
                     <button onClick={() => setShowAddModal(true)} className="btn btn-orange btn-pill" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -969,7 +969,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
               <div className="full-width" style={{ marginTop: '0.5rem' }}>
                 <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem' }}>
-                  Publish Product to Catalogue
+                  Publish Product to Products
                 </button>
               </div>
             </form>
@@ -1026,7 +1026,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
               <div className="full-width" style={{ marginTop: '0.5rem' }}>
                 <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem' }}>
-                  Save Catalogue Changes
+                  Save Products Changes
                 </button>
               </div>
             </form>
