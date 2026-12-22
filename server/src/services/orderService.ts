@@ -21,6 +21,7 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 };
 
 const ORDER_INCLUDE = {
+  user: { select: { email: true, fullName: true, phone: true, clinicName: true } },
   items: true,
   statusHistory: { orderBy: { createdAt: 'desc' as const } },
   paymentTransactions: {
