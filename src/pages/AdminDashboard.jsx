@@ -15,7 +15,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { 
     products, technologies, heroSlides, orders, quotes, customers,
     addProduct, updateProduct, deleteProduct, uploadProductImages, updateHeroSlide, 
-    updateQuoteStatus, updateOrderStatus, updateCustomerStatus
+    updateQuoteStatus, updateOrderStatus, updateCustomerStatus, refreshOrders
   } = useData();
 
   const [activeTab, setActiveTab] = useState('overview');
@@ -100,6 +100,36 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       setPartnerApplications(Array.isArray(data) ? data : []);
       showNotification('Channel partner application ' + status.toLowerCase() + '.');
     } catch (error) { showNotification(error.message || 'Review failed.'); }
+  };
+
+  const issueOrderRefund = async (order) => {
+    const remainingPaise = Math.max(0, Math.round(Number(order.total || 0) * 100) - Number(order.refundedPaise || 0));
+    if (remainingPaise <= 0) {
+      showNotification('This order has no remaining refundable balance.');
+      return;
+    }
+    const reason = window.prompt('Reason for the refund:');
+    if (!reason?.trim()) return;
+    const amountInput = window.prompt(
+      'Refund amount in INR. Leave blank to refund the remaining ₹' + (remainingPaise / 100).toLocaleString('en-IN') + '.',
+      (remainingPaise / 100).toFixed(2)
+    );
+    if (amountInput === null) return;
+    const amountPaise = amountInput.trim() === '' ? undefined : Math.round(Number(amountInput) * 100);
+    if (amountPaise !== undefined && (!Number.isFinite(amountPaise) || amountPaise <= 0 || amountPaise > remainingPaise)) {
+      showNotification('Enter a valid refund amount within the remaining balance.');
+      return;
+    }
+    try {
+      const result = await apiFetch('/api/payments/refunds', {
+        method: 'POST',
+        body: JSON.stringify({ orderId: order.rawId, ...(amountPaise ? { amountPaise } : {}), reason: reason.trim() }),
+      });
+      await refreshOrders?.();
+      showNotification('Refund request ' + result.status.toLowerCase() + ' for ' + order.id + '.');
+    } catch (error) {
+      showNotification(error.message || 'Refund request failed.');
+    }
   };
 
   const handleOrderStatusChange = async (orderId, status) => {
@@ -593,7 +623,9 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                           <th>Order Date</th>
                           <th>Total Paid</th>
                           <th>Status</th>
+                          <th>Payment</th>
                           <th>Modify Status</th>
+                          <th>Refund</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -614,6 +646,12 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                 </span>
                               </td>
                               <td>
+                                <span className={`status-pill ${(ord.paymentStatus || 'PENDING').toLowerCase()}`}>
+                                  {ord.paymentStatus || 'PENDING'}
+                                </span>
+                                {ord.refundedPaise > 0 && <div style={{ fontSize: 11, color: '#64748B' }}>Refunded ₹ {(ord.refundedPaise / 100).toLocaleString('en-IN')}</div>}
+                              </td>
+                              <td>
                                 <select
                                   value={ord.status}
                                   onChange={(e) => handleOrderStatusChange(ord.id, e.target.value)}
@@ -626,6 +664,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                   <option value="SHIPPED">SHIPPED</option>
                                   <option value="DELIVERED">DELIVERED</option>
                                 </select>
+                              </td>
+                              <td>
+                                {(ord.paymentStatus === 'PAID' || ord.paymentStatus === 'PARTIALLY_REFUNDED') ? (
+                                  <button className="btn btn-outline-blue btn-pill" onClick={() => issueOrderRefund(ord)}>Refund</button>
+                                ) : ord.paymentStatus === 'REFUNDED' ? 'Fully refunded' : '—'}
                               </td>
                             </tr>
                           ))}
