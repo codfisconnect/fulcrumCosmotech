@@ -246,11 +246,22 @@ export async function processRazorpayWebhook(rawBody: string, signature: string 
         if (order && order.paymentStatus === PaymentStatus.PENDING && order.orderStatus !== OrderStatus.CANCELLED) await tx.order.update({ where: { id: order.id }, data: { paymentStatus: PaymentStatus.FAILED } });
       } else if (eventType === 'refund.processed' && payload.payload?.refund?.entity?.id) {
         const refundEntity = payload.payload.refund.entity;
-        const refundRecord = await tx.refund.findUnique({ where: { razorpayRefundId: refundEntity.id } });
+        const localRefundId = refundEntity.notes?.fulcrumRefundId;
+        const refundRecord = localRefundId
+          ? await tx.refund.findUnique({ where: { id: localRefundId } })
+          : await tx.refund.findUnique({ where: { razorpayRefundId: refundEntity.id } });
         if (refundRecord) await recordProcessedRefund(tx, refundRecord);
       } else if (eventType === 'refund.failed' && payload.payload?.refund?.entity?.id) {
+        const refundEntity = payload.payload.refund.entity;
+        const localRefundId = refundEntity.notes?.fulcrumRefundId;
         await tx.refund.updateMany({
-          where: { razorpayRefundId: payload.payload.refund.entity.id, status: { not: RefundStatus.PROCESSED } },
+          where: {
+            status: { not: RefundStatus.PROCESSED },
+            OR: [
+              { razorpayRefundId: refundEntity.id },
+              ...(localRefundId ? [{ id: localRefundId }] : []),
+            ],
+          },
           data: { status: RefundStatus.FAILED },
         });
       }
