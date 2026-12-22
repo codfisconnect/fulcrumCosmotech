@@ -217,7 +217,7 @@ export function AppContent({ activePage, setActivePage }) {
       case 'products':
         return <ProductsPage setActivePage={setActivePage} openSkincareDetail={openSkincareDetail} />;
       case 'professional-skincare':
-        return <AccessProgramsPage mode="doctor" openAuthModal={() => setAuthModalOpen(true)} />;
+        return <AccessProgramsPage mode="doctor" openAuthModal={() => setAuthModalOpen(true)} openSkincareDetail={openSkincareDetail} />;
       case 'channel-partner':
         return <AccessProgramsPage mode="partner" openAuthModal={() => setAuthModalOpen(true)} />;
       case 'academy':
