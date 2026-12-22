@@ -23,7 +23,10 @@ async function recordCapturedPayment(tx: any, order: any, payment: any, actorId?
   const existing = await tx.paymentTransaction.findUnique({ where: { razorpayPaymentId: payment.id } });
   if (existing && existing.orderId !== order.id) throw new HttpError(409, 'This Razorpay payment is already linked to another order.');
   if (order.orderStatus === OrderStatus.CANCELLED) throw new HttpError(409, 'A cancelled order cannot be marked as paid.');
-  if (existing?.status === PaymentStatus.PAID && order.paymentStatus === PaymentStatus.PAID) return { alreadyProcessed: true };
+  if (order.paymentStatus === PaymentStatus.PAID) {
+    if (order.razorpayPaymentId === payment.id) return { alreadyProcessed: true };
+    throw new HttpError(409, 'This order has already been paid with a different payment.');
+  }
 
   for (const item of order.items) {
     if (!item.productId) throw new HttpError(409, 'An order item no longer references an available product.');
