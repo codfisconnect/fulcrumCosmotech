@@ -94,17 +94,15 @@ export const ProductsPage = ({ openSkincareDetail }) => {
         <section className="products-header">
 
           <span className="products-eyebrow">
-            CLINICAL FORMULATIONS
+            PREMIUM SKINCARE
           </span>
 
           <h1>
-            Professional Skincare Catalogue
+            Premium Skincare Products
           </h1>
 
           <p>
-            Dermatologist-formulated post-procedure recovery
-            creams, high-potency serums, and protective skin
-            barriers.
+            Explore skincare products selected for everyday routines, skin comfort, and care.
           </p>
 
         </section>
