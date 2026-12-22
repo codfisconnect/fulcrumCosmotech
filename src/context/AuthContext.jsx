@@ -108,6 +108,23 @@ export const AuthProvider = ({ children }) => {
     };
   };
 
+  const refreshProfile = async () => {
+    const token = localStorage.getItem('fulcrum_jwt');
+    if (!token) return null;
+    const userProfile = await apiFetch('/api/auth/profile');
+    const nextUser = {
+      ...userProfile,
+      user_metadata: {
+        role: userProfile.role,
+        full_name: userProfile.fullName,
+        phone: userProfile.phone,
+        clinic_name: userProfile.clinicName,
+      },
+    };
+    setUser(nextUser);
+    return nextUser;
+  };
+
   // ------------------------------------------
   // SIGN OUT
   // ------------------------------------------
@@ -152,6 +169,7 @@ export const AuthProvider = ({ children }) => {
         signUp,
         signIn,
         signOut,
+        refreshProfile,
         switchRole,
 
         authModalOpen,
