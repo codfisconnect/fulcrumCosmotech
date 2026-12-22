@@ -78,3 +78,57 @@ export async function deleteCloudinaryImage(publicId: string | null | undefined)
   configureCloudinary();
   await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
 }
+
+export interface UploadedVerificationDocument {
+  storageKey: string;
+  provider: 'cloudinary' | 'mock';
+}
+
+export async function uploadVerificationDocumentBuffer(
+  buffer: Buffer,
+  originalName: string
+): Promise<UploadedVerificationDocument> {
+  if (!isCloudinaryConfigured()) {
+    if (env.isProduction) {
+      throw new HttpError(500, 'Secure document storage is not configured on the server.');
+    }
+    const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '');
+    return { storageKey: 'fulcrum-cosmetics/verification/dev-' + Date.now() + '-' + safeName, provider: 'mock' };
+  }
+
+  configureCloudinary();
+  return new Promise<UploadedVerificationDocument>((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: 'fulcrum-cosmetics/doctor-verification',
+        resource_type: 'raw',
+        type: 'authenticated',
+        access_mode: 'authenticated',
+        use_filename: false,
+        unique_filename: true,
+      },
+      (error, result) => {
+        if (error || !result) {
+          reject(error ?? new HttpError(502, 'Secure document upload failed.'));
+          return;
+        }
+        resolve({ storageKey: result.public_id, provider: 'cloudinary' });
+      }
+    );
+    stream.end(buffer);
+  });
+}
+
+export function getVerificationDocumentDeliveryUrl(storageKey: string): string {
+  if (!isCloudinaryConfigured() || storageKey.includes('/dev-')) {
+    throw new HttpError(404, 'Stored document is unavailable.');
+  }
+  configureCloudinary();
+  return cloudinary.url(storageKey, {
+    resource_type: 'raw',
+    type: 'authenticated',
+    sign_url: true,
+    secure: true,
+    flags: 'attachment',
+  });
+}
