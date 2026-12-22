@@ -122,28 +122,6 @@ const defaultOrders = [
   }
 ];
 
-const defaultQuotes = [
-  {
-    id: 'LEAD-901',
-    name: 'Dr. Meera Kapur',
-    email: 'meera@kapurskin.com',
-    phone: '+91 98112 33445',
-    requestedDevice: 'Fulcrum Diode Master 808nm',
-    clinic: 'Kapur Skin & Laser Center, Delhi',
-    date: '2026-08-07',
-    status: 'New'
-  },
-  {
-    id: 'LEAD-902',
-    name: 'Dr. Rohan Deshmukh',
-    email: 'rohan@deshmukhaesthetics.com',
-    phone: '+91 97665 12345',
-    requestedDevice: 'Fulcrum Cosmofrax CO2 Fractional Laser',
-    clinic: 'Deshmukh Aesthetics, Mumbai',
-    date: '2026-08-06',
-    status: 'Contacted'
-  }
-];
 
 export const DataProvider = ({ children }) => {
   // Product access is driven by the authenticated API, never by a local seed/cache.
@@ -235,10 +213,7 @@ export const DataProvider = ({ children }) => {
     refreshOrders();
   }, [user, products]);
 
-  const [quotes, setQuotes] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.QUOTES);
-    return saved ? JSON.parse(saved) : defaultQuotes;
-  });
+  const [quotes, setQuotes] = useState([]);
 
   const [customers, setCustomers] = useState([]);
 
@@ -265,6 +240,32 @@ export const DataProvider = ({ children }) => {
     loadProducts();
     return () => { active = false; };
   }, [user?.id, user?.doctorVerification?.status]);
+
+  useEffect(() => {
+    let active = true;
+    const loadQuotes = async () => {
+      if (user?.role !== 'ADMIN') {
+        setQuotes([]);
+        return;
+      }
+      try {
+        const data = await apiFetch('/api/admin/quotes');
+        if (!active) return;
+        setQuotes((Array.isArray(data) ? data : []).map((quote) => ({
+          ...quote,
+          name: quote.fullName || 'Applicant',
+          requestedDevice: quote.interestedDevice,
+          clinic: [quote.clinicName, quote.city].filter(Boolean).join(', '),
+          date: quote.createdAt ? new Date(quote.createdAt).toISOString().split('T')[0] : '',
+        })));
+      } catch (error) {
+        console.error('Failed to load quote requests from backend:', error);
+        if (active) setQuotes([]);
+      }
+    };
+    loadQuotes();
+    return () => { active = false; };
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     let active = true;
@@ -321,10 +322,6 @@ export const DataProvider = ({ children }) => {
   useEffect(() => {
     // Orders are database persisted now
   }, [orders]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(quotes));
-  }, [quotes]);
 
   // Product CRUD is persisted through the backend API.
   const resolveCategoryId = async (categoryName) => {
@@ -428,10 +425,17 @@ export const DataProvider = ({ children }) => {
     setQuotes((prev) => [{ id: 'LEAD-' + Date.now(), date: new Date().toISOString().split('T')[0], status: 'New', ...lead }, ...prev]);
   };
 
-  const updateQuoteStatus = (leadId, newStatus) => {
-    setQuotes((prev) =>
-      prev.map((q) => (q.id === leadId ? { ...q, status: newStatus } : q))
-    );
+  const updateQuoteStatus = async (leadId, newStatus) => {
+    const updated = await apiFetch('/api/admin/quotes/' + leadId + '/status', {
+      method: 'PUT',
+      body: JSON.stringify({ status: newStatus }),
+    });
+    setQuotes((prev) => prev.map((quote) => quote.id === leadId ? {
+      ...quote,
+      ...updated,
+      status: updated.status,
+    } : quote));
+    return updated;
   };
 
   // Order methods
