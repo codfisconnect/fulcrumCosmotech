@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { CommissionStatus, PartnerStatus, Role, VerificationStatus } from '@prisma/client';
+import { CommissionStatus, PartnerStatus, PaymentStatus, Role, VerificationStatus } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
@@ -32,14 +32,17 @@ router.use(authenticate);
 router.get('/admin/stats', ...adminOnly, async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const [revenue, totalProducts, totalOrders, pendingOrders, totalCustomers] = await Promise.all([
-      prisma.order.aggregate({ where: { paymentStatus: 'PAID' }, _sum: { totalPaise: true } }),
+      prisma.order.aggregate({
+        where: { paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED] } },
+        _sum: { totalPaise: true, refundedPaise: true },
+      }),
       prisma.product.count({ where: { isActive: true } }),
       prisma.order.count(),
       prisma.order.count({ where: { orderStatus: { in: ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PROCESSING'] } } }),
       prisma.user.count({ where: { role: Role.CUSTOMER, isActive: true } }),
     ]);
     sendSuccess(res, {
-      totalRevenue: (revenue._sum.totalPaise ?? 0) / 100,
+      totalRevenue: ((revenue._sum.totalPaise ?? 0) - (revenue._sum.refundedPaise ?? 0)) / 100,
       totalProducts,
       totalOrders,
       pendingOrders,
@@ -67,11 +70,14 @@ router.get('/admin/customers', ...adminOnly, async (_req: Request, res: Response
       }),
       prisma.order.groupBy({
         by: ['userId'],
-        where: { paymentStatus: 'PAID' },
-        _sum: { totalPaise: true },
+        where: { paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED] } },
+        _sum: { totalPaise: true, refundedPaise: true },
       }),
     ]);
-    const totals = new Map(paidTotals.map((row) => [row.userId, row._sum.totalPaise ?? 0]));
+    const totals = new Map(paidTotals.map((row) => [
+      row.userId,
+      Math.max(0, (row._sum.totalPaise ?? 0) - (row._sum.refundedPaise ?? 0)),
+    ]));
     sendSuccess(res, users.map((customer) => ({
       ...customer,
       totalSpentPaise: totals.get(customer.id) ?? 0,
