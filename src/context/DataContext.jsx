@@ -376,19 +376,38 @@ export const DataProvider = ({ children }) => {
     }
     if (updatedProd.price !== undefined) payload.pricePaise = Math.round(Number(updatedProd.price) * 100);
     if (updatedProd.size !== undefined) payload.size = updatedProd.size;
-    if (updatedProd.stock !== undefined) payload.stock = Number(updatedProd.stock);
-    else if (updatedProd.inStock !== undefined && updatedProd.inStock !== current?.inStock) {
-      payload.stock = updatedProd.inStock ? 1 : 0;
+    const requestedStock = updatedProd.stock !== undefined
+      ? Number(updatedProd.stock)
+      : updatedProd.inStock !== undefined && updatedProd.inStock !== current?.inStock
+        ? (updatedProd.inStock ? 1 : 0)
+        : undefined;
+    if (requestedStock !== undefined && (!Number.isInteger(requestedStock) || requestedStock < 0)) {
+      throw new Error('Stock quantity must be a non-negative whole number.');
     }
     if (updatedProd.audience !== undefined) payload.audience = updatedProd.audience;
     if (updatedProd.isFeatured !== undefined) payload.isFeatured = updatedProd.isFeatured;
     if (updatedProd.isActive !== undefined) payload.isActive = updatedProd.isActive;
-    if (Object.keys(payload).length === 0) return current;
-    const saved = await apiFetch('/api/products/' + updatedProd.id, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    });
-    const product = mapBackendProduct(saved);
+    let savedProduct = current;
+    if (Object.keys(payload).length > 0) {
+      savedProduct = await apiFetch('/api/products/' + updatedProd.id, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    }
+    if (requestedStock !== undefined && requestedStock !== Number(current?.stock ?? 0)) {
+      await apiFetch('/api/products/' + updatedProd.id + '/stock/adjust', {
+        method: 'POST',
+        body: JSON.stringify({
+          delta: requestedStock - Number(current?.stock ?? 0),
+          reason: 'MANUAL_ADJUSTMENT',
+          note: 'Inventory updated by administrator from the product management screen.',
+        }),
+      });
+      savedProduct = await apiFetch('/api/products/' + updatedProd.id);
+    } else if (!savedProduct) {
+      return current;
+    }
+    const product = mapBackendProduct(savedProduct);
     setProducts((prev) => prev.map((item) => item.id === product.id ? product : item));
     return product;
   };
