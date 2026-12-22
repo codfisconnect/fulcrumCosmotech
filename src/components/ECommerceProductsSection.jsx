@@ -28,9 +28,9 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
         {/* Section Header */}
         <div className="section-header">
           <span className="text-eyebrow">PREMIUM SKINCARE</span>
-          <h2 className="heading-lg">Professional Skincare, Made for Results</h2>
+          <h2 className="heading-lg">Premium Skincare for Your Daily Routine</h2>
           <p className="text-lead" style={{ marginTop: '0.5rem' }}>
-            Explore professional skincare formulations designed to complement modern aesthetic care.
+            Discover skincare products selected for everyday routines and personal care.
           </p>
         </div>
 
@@ -114,7 +114,7 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
             style={{ cursor: 'pointer' }}
           >
             <div className="explore-all-inner">
-              <span className="text-eyebrow">CATALOGUE</span>
+              <span className="text-eyebrow">SKINCARE COLLECTION</span>
               <h3>Explore All Products</h3>
               <div className="explore-all-icon-circle">
                 <ArrowRight size={20} color="#FFFFFF" />
@@ -129,7 +129,7 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
             onClick={() => setActivePage && setActivePage('products')}
             className="btn btn-outline-blue btn-pill"
           >
-            Explore Complete Skincare Catalogue <ArrowRight size={18} />
+            Explore All Skincare Products <ArrowRight size={18} />
           </button>
         </div>
 
