@@ -43,3 +43,5 @@ jobs:
         run: npm run typecheck
       - name: Build backend
         run: npm run build
+      - name: Build production Docker image
+        run: docker build --tag fulcrum-api:ci .
