@@ -29,6 +29,25 @@ const partnerSchema = z.object({
 
 router.use(authenticate);
 
+router.get('/admin/stats', ...adminOnly, async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const [revenue, totalProducts, totalOrders, pendingOrders, totalCustomers] = await Promise.all([
+      prisma.order.aggregate({ where: { paymentStatus: 'PAID' }, _sum: { totalPaise: true } }),
+      prisma.product.count({ where: { isActive: true } }),
+      prisma.order.count(),
+      prisma.order.count({ where: { orderStatus: { in: ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PROCESSING'] } } }),
+      prisma.user.count({ where: { role: Role.CUSTOMER, isActive: true } }),
+    ]);
+    sendSuccess(res, {
+      totalRevenue: (revenue._sum.totalPaise ?? 0) / 100,
+      totalProducts,
+      totalOrders,
+      pendingOrders,
+      totalCustomers,
+    });
+  } catch (error) { next(error); }
+});
+
 router.get('/doctor-verification/me', async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (!req.user) throw new HttpError(401, 'Authentication required.');
