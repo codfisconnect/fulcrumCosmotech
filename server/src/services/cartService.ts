@@ -27,6 +27,8 @@ export async function getCart(userId: string) {
               stock: true,
               isActive: true,
               audience: true,
+              size: true,
+              category: { select: { name: true, slug: true } },
               images: { orderBy: { sortOrder: 'asc' }, take: 1 },
             },
           },
@@ -52,6 +54,11 @@ export async function getCart(userId: string) {
 
   const doctorVerification = await prisma.doctorVerification.findUnique({ where: { userId }, select: { status: true } });
   const canViewProfessional = doctorVerification?.status === 'APPROVED';
+  if (!canViewProfessional) {
+    await prisma.cartItem.deleteMany({
+      where: { cartId: cart.id, product: { audience: ProductAudience.PROFESSIONAL } },
+    });
+  }
   const visibleCartItems = cart.items.filter((item) => item.product.audience !== ProductAudience.PROFESSIONAL || canViewProfessional);
   let subtotalPaise = 0;
   let itemCount = 0;
