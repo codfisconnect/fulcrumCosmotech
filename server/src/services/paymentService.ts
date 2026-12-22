@@ -37,6 +37,29 @@ async function recordCapturedPayment(tx: any, order: any, payment: any, actorId?
   }
   const nextStatus = order.orderStatus === OrderStatus.PENDING_PAYMENT ? OrderStatus.PLACED : order.orderStatus;
   await tx.order.update({ where: { id: order.id }, data: { paymentStatus: PaymentStatus.PAID, orderStatus: nextStatus, razorpayPaymentId: payment.id } });
+  if (order.channelPartnerId && order.partnerPinCode) {
+    const partner = await tx.channelPartner.findUnique({
+      where: { id: order.channelPartnerId },
+      select: { id: true, status: true, commissionRateBps: true },
+    });
+    if (partner?.status === 'APPROVED' && partner.commissionRateBps > 0) {
+      const amountPaise = Math.floor((order.totalPaise * partner.commissionRateBps) / 10000);
+      if (amountPaise > 0) {
+        await tx.partnerCommission.upsert({
+          where: { orderId: order.id },
+          create: {
+            partnerId: partner.id,
+            orderId: order.id,
+            pinCode: order.partnerPinCode,
+            rateBps: partner.commissionRateBps,
+            amountPaise,
+            status: 'PENDING',
+          },
+          update: {},
+        });
+      }
+    }
+  }
   if (nextStatus !== order.orderStatus) await tx.orderStatusHistory.create({ data: { orderId: order.id, fromStatus: order.orderStatus, toStatus: nextStatus, note: 'Razorpay payment captured and verified', changedById: actorId ?? null } });
   return { alreadyProcessed: false };
 }
