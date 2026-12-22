@@ -10,7 +10,7 @@ const fieldStyle = {
 };
 
 export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincareDetail }) => {
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const isPartner = mode === 'partner';
   const [loading, setLoading] = useState(Boolean(user));
   const [submitting, setSubmitting] = useState(false);
@@ -31,6 +31,9 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincar
       try {
         const data = await apiFetch(isPartner ? '/api/channel-partners/me' : '/api/doctor-verification/me');
         setAccount(data);
+        if (!isPartner && data?.status === 'APPROVED') {
+          await refreshProfile?.();
+        }
         if (!isPartner && data?.status && data.status !== 'NOT_SUBMITTED') {
           setForm((current) => ({ ...current, licenseNumber: data.licenseNumber || '', clinicName: data.clinicName || '' }));
         }
@@ -41,7 +44,7 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincar
       }
     };
     load();
-  }, [user, isPartner]);
+  }, [user?.id, isPartner]);
 
   const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
