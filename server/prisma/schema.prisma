@@ -574,19 +574,22 @@ model AcademyCourse {
 }
 
 model AcademyApplication {
-  id            String         @id @default(uuid())
-  userId        String?
-  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
-  courseId      String?
-  course        AcademyCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  fullName      String
-  email         String
-  phone         String
-  qualification String
-  city          String?
-  createdAt     DateTime       @default(now())
+  id                 String         @id @default(uuid())
+  userId             String?
+  user               User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  courseId           String?
+  course             AcademyCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  courseTitleSnapshot String?
+  fullName           String
+  email              String
+  phone              String
+  qualification      String
+  city               String?
+  status             String         @default("NEW")
+  createdAt          DateTime       @default(now())
 
   @@index([courseId])
+  @@index([status, createdAt])
   @@map("academy_applications")
 }
 
@@ -599,9 +602,11 @@ model Enquiry {
   phone     String
   subject   String
   message   String
+  status    String   @default("NEW")
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+  @@index([status, createdAt])
   @@map("enquiries")
 }
 
