@@ -1,0 +1,592 @@
+// Fulcrum Cosmetics & Cosmotech - Prisma Schema (PostgreSQL)
+// Monetary values are stored in integer paise (1 INR = 100 paise) to avoid floating-point errors.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// =====================================================================
+// ENUMS
+// =====================================================================
+
+enum Role {
+  CUSTOMER
+  ADMIN
+  STAFF
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PLACED
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_PAISE
+}
+
+enum QuoteStatus {
+  NEW
+  CONTACTED
+  PROPOSAL_SENT
+  COMPLETED
+  CLOSED
+}
+
+enum InventoryReason {
+  INITIAL_STOCK
+  ORDER_PLACED
+  ORDER_CANCELLED
+  RESTOCK
+  MANUAL_ADJUSTMENT
+  DAMAGE_OR_LOSS
+}
+
+// =====================================================================
+// USERS & ROLES
+// =====================================================================
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  clinicName   String?
+  role         Role     @default(CUSTOMER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  addresses             Address[]
+  cart                  Cart?
+  wishlist              Wishlist?
+  orders                Order[]
+  quoteRequests         QuoteRequest[]
+  academyApplications   AcademyApplication[]
+  enquiries             Enquiry[]
+  orderStatusChanges    OrderStatusHistory[]
+  inventoryAdjustments  InventoryAdjustment[]
+  adminActivityLogs     AdminActivityLog[]
+  couponUsages          CouponUsage[]
+  refundsCreated        Refund[]
+
+  @@index([role])
+  @@map("users")
+}
+
+// =====================================================================
+// CATALOG: CATEGORIES, PRODUCTS, VARIANTS, IMAGES, TECHNOLOGIES
+// =====================================================================
+
+model Category {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  name        String
+  description String?
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products    Product[]
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id                String   @id @default(uuid())
+  sku               String?  @unique
+  slug              String   @unique
+  name              String
+  tagline           String?
+  description       String
+  categoryId        String
+  category          Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  pricePaise        Int      // Authoritative selling price in paise
+  mrpPaise          Int?     // Optional MRP in paise
+  stock             Int      @default(0)
+  size              String?
+  activeIngredients String[] @default([])
+  skinTypes         String[] @default([])
+  usageInstructions String?
+  isFeatured        Boolean  @default(false)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  images               ProductImage[]
+  variants             ProductVariant[]
+  cartItems            CartItem[]
+  wishlistItems        WishlistItem[]
+  orderItems           OrderItem[]
+  inventoryAdjustments InventoryAdjustment[]
+
+  @@index([categoryId, isActive])
+  @@index([isFeatured, isActive])
+  @@map("products")
+}
+
+model ProductVariant {
+  id         String   @id @default(uuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label      String   // e.g. "30ml", "50ml", "Shade 01"
+  sku        String?  @unique
+  pricePaise Int
+  mrpPaise   Int?
+  stock      Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  cartItems            CartItem[]
+  orderItems           OrderItem[]
+  inventoryAdjustments InventoryAdjustment[]
+
+  @@index([productId, isActive])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  publicId  String?  // Cloudinary public_id for reliable cleanup
+  altText   String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+model Technology {
+  id                 String   @id @default(uuid())
+  slug               String   @unique
+  name               String
+  category           String
+  tagline            String?
+  description        String
+  imageUrl           String
+  imagePublicId      String?
+  wavelength         String?
+  powerOutput        String?
+  coolingSystem      String?
+  applications       String[] @default([])
+  benefits           String[] @default([])
+  isProfessionalOnly Boolean  @default(true)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([category, isActive])
+  @@map("technologies")
+}
+
+// =====================================================================
+// CUSTOMER: ADDRESSES, CARTS, WISHLISTS
+// =====================================================================
+
+model Address {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName   String
+  phone      String
+  clinicName String?
+  line1      String
+  line2      String?
+  city       String
+  state      String
+  postalCode String
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  orders     Order[]
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model Cart {
+  id        String     @id @default(uuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  items     CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id         String          @id @default(uuid())
+  cartId     String
+  cart       Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId  String?
+  variant    ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  variantKey String          @default("") // Sentinel: "" when no variant, otherwise variantId
+  quantity   Int             @default(1)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([cartId, productId, variantKey])
+  @@index([cartId])
+  @@map("cart_items")
+}
+
+model Wishlist {
+  id        String         @id @default(uuid())
+  userId    String         @unique
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  items     WishlistItem[]
+
+  @@map("wishlists")
+}
+
+model WishlistItem {
+  id         String   @id @default(uuid())
+  wishlistId String
+  wishlist   Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([wishlistId, productId])
+  @@index([wishlistId])
+  @@map("wishlist_items")
+}
+
+// =====================================================================
+// COUPONS & DISCOUNTS
+// =====================================================================
+
+model Coupon {
+  id                   String       @id @default(uuid())
+  code                 String       @unique
+  description          String?
+  discountType         DiscountType
+  discountValue        Int          // Percentage (1-100) or fixed paise
+  minOrderPaise        Int          @default(0)
+  maxDiscountPaise     Int?
+  usageLimit           Int?
+  perUserLimit         Int?
+  usedCount            Int          @default(0)
+  startsAt             DateTime?
+  expiresAt            DateTime?
+  isActive             Boolean      @default(true)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  orders               Order[]
+  usages               CouponUsage[]
+
+  @@index([code, isActive])
+  @@map("coupons")
+}
+
+model CouponUsage {
+  id        String   @id @default(uuid())
+  couponId  String
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([couponId, userId])
+  @@map("coupon_usages")
+}
+
+// =====================================================================
+// ORDERS, ORDER ITEMS, PAYMENTS, STATUS HISTORY, INVENTORY HISTORY
+// =====================================================================
+
+model Order {
+  id                  String        @id @default(uuid())
+  orderNumber         String        @unique
+  userId              String
+  user                User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  addressId           String?
+  address             Address?      @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  shippingSnapshot    Json          // Immutable address copy at purchase time
+  couponId                    String?
+  coupon                      Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCodeSnapshot          String?
+  couponDiscountTypeSnapshot  DiscountType?
+  couponDiscountValueSnapshot Int?
+  subtotalPaise               Int
+  discountPaise               Int           @default(0)
+  shippingPaise               Int           @default(0)
+  totalPaise                  Int
+  refundedPaise               Int           @default(0)
+  orderStatus                 OrderStatus   @default(PENDING_PAYMENT)
+  paymentStatus               PaymentStatus @default(PENDING)
+  paymentMethod               String        @default("RAZORPAY")
+  razorpayOrderId             String?       @unique
+  razorpayPaymentId           String?       @unique
+  cancelledAt                 DateTime?
+  cancelReason                String?
+  inventoryRestoredAt         DateTime?     // Guards exactly-once inventory restoration on cancel
+  createdAt                   DateTime      @default(now())
+  updatedAt                   DateTime      @updatedAt
+
+  items               OrderItem[]
+  paymentTransactions PaymentTransaction[]
+  refunds             Refund[]
+  couponUsage         CouponUsage?
+  statusHistory       OrderStatusHistory[]
+
+  @@index([userId, createdAt])
+  @@index([orderStatus])
+  @@index([paymentStatus])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String          @id @default(uuid())
+  orderId        String
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String?
+  product        Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId      String?
+  variant        ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName    String          // Immutable snapshot at purchase time
+  variantLabel   String?         // Immutable snapshot at purchase time
+  unitPricePaise Int             // Immutable server-side price snapshot
+  quantity       Int
+  totalPaise     Int
+  createdAt      DateTime        @default(now())
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model PaymentTransaction {
+  id                String        @id @default(uuid())
+  orderId           String
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          String        @default("RAZORPAY")
+  razorpayOrderId   String?
+  razorpayPaymentId String?       @unique // Prevents duplicate payment processing
+  idempotencyKey    String?       @unique
+  amountPaise       Int
+  currency          String        @default("INR")
+  status            PaymentStatus @default(PENDING)
+  signatureVerified Boolean       @default(false)
+  rawEventPayload   Json?
+  errorMessage      String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  refunds           Refund[]
+
+  @@index([orderId])
+  @@index([razorpayOrderId])
+  @@map("payment_transactions")
+}
+
+model Refund {
+  id                   String              @id @default(uuid())
+  orderId              String
+  order                Order               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  paymentTransactionId String?
+  paymentTransaction   PaymentTransaction? @relation(fields: [paymentTransactionId], references: [id], onDelete: SetNull)
+  razorpayRefundId     String?             @unique
+  amountPaise          Int
+  reason               String?
+  status               RefundStatus        @default(PENDING)
+  createdById          String?
+  createdBy            User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  processedAt          DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+  @@map("refunds")
+}
+
+model WebhookEvent {
+  id          String    @id @default(uuid())
+  provider    String    @default("RAZORPAY")
+  eventId     String    @unique // Prevents duplicate webhook processing
+  eventType   String
+  payload     Json
+  processedAt DateTime?
+  error       String?
+  createdAt   DateTime  @default(now())
+
+  @@index([provider, eventType])
+  @@map("webhook_events")
+}
+
+model OrderStatusHistory {
+  id          String      @id @default(uuid())
+  orderId     String
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  note        String?
+  changedById String?
+  changedBy   User?       @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime    @default(now())
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+model InventoryAdjustment {
+  id          String          @id @default(uuid())
+  productId   String
+  product     Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId   String?
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  delta       Int             // Positive for restock, negative for deduction
+  beforeStock Int
+  afterStock  Int
+  reason      InventoryReason
+  referenceId String?         // e.g. orderId
+  note        String?
+  createdById String?
+  createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+
+  @@index([productId, createdAt])
+  @@index([variantId])
+  @@map("inventory_adjustments")
+}
+
+// =====================================================================
+// B2B LEADS: QUOTES, ACADEMY, ENQUIRIES
+// =====================================================================
+
+model QuoteRequest {
+  id               String      @id @default(uuid())
+  userId           String?
+  user             User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName         String
+  email            String
+  phone            String
+  clinicName       String?
+  city             String?
+  interestedDevice String
+  notes            String?
+  status           QuoteStatus @default(NEW)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([status, createdAt])
+  @@map("quote_requests")
+}
+
+model AcademyCourse {
+  id            String   @id @default(uuid())
+  title         String
+  level         String
+  duration      String
+  eligibility   String
+  description   String
+  curriculum    String[] @default([])
+  handsOnRatio  String   @default("80% Practical Hands-on")
+  certification String
+  nextBatch     String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  applications  AcademyApplication[]
+
+  @@index([isActive])
+  @@map("academy_courses")
+}
+
+model AcademyApplication {
+  id            String         @id @default(uuid())
+  userId        String?
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  courseId      String?
+  course        AcademyCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  fullName      String
+  email         String
+  phone         String
+  qualification String
+  city          String?
+  createdAt     DateTime       @default(now())
+
+  @@index([courseId])
+  @@map("academy_applications")
+}
+
+model Enquiry {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName  String
+  email     String
+  phone     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("enquiries")
+}
+
+// =====================================================================
+// AUDIT: ADMIN ACTIVITY LOGS
+// =====================================================================
+
+model AdminActivityLog {
+  id         String   @id @default(uuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action     String   // e.g. "PRODUCT_CREATED", "ORDER_STATUS_UPDATED"
+  entityType String   // e.g. "Product", "Order"
+  entityId   String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@map("admin_activity_logs")
+}
