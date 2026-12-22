@@ -314,17 +314,15 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                       <button
                         type="button"
                         className="product-action-btn cart-btn"
-                        onClick={(e) =>
-                          handleAddToCart(e, product)
-                        }
+                        onClick={(e) => handleAddToCart(e, product)}
+                        disabled={!product.inStock}
+                        aria-label={!product.inStock ? product.name + ' is out of stock' : 'Add ' + product.name + ' to cart'}
                       >
 
                         <ShoppingCart size={14} />
 
                         <span>
-                          {inCartQty > 0
-                            ? `Added (${inCartQty})`
-                            : "Add to Cart"}
+                          {!product.inStock ? "Out of Stock" : inCartQty > 0 ? `Added (${inCartQty})` : "Add to Cart"}
                         </span>
 
                       </button>
@@ -335,15 +333,14 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                       <button
                         type="button"
                         className="product-action-btn buy-btn"
-                        onClick={(e) =>
-                          handleBuyNow(e, product)
-                        }
+                        onClick={(e) => handleBuyNow(e, product)}
+                        disabled={!product.inStock}
                       >
 
                         <Zap size={14} />
 
                         <span>
-                          Buy Now
+                          {product.inStock ? 'Buy Now' : 'Unavailable'}
                         </span>
 
                       </button>
