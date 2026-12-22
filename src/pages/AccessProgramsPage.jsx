@@ -1,0 +1,144 @@
+import React, { useEffect, useState } from 'react';
+import { ShieldCheck, Users, FileCheck2, Clock3, AlertCircle } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
+
+const fieldStyle = {
+  width: '100%', padding: '0.85rem 1rem', border: '1px solid #CBD5E1',
+  borderRadius: 10, fontSize: '0.95rem', color: '#0F172A', background: '#FFFFFF',
+};
+
+export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal }) => {
+  const { user } = useAuth();
+  const isPartner = mode === 'partner';
+  const [loading, setLoading] = useState(Boolean(user));
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [account, setAccount] = useState(null);
+  const [form, setForm] = useState({
+    licenseNumber: '', clinicName: '', businessName: '', contactName: '',
+    phone: user?.phone || '', email: user?.email || '', address: '', city: '', state: '', message: '',
+  });
+
+  useEffect(() => {
+    if (!user) { setLoading(false); return; }
+    const load = async () => {
+      try {
+        const data = await apiFetch(isPartner ? '/api/channel-partners/me' : '/api/doctor-verification/me');
+        setAccount(data);
+        if (!isPartner && data?.status && data.status !== 'NOT_SUBMITTED') {
+          setForm((current) => ({ ...current, licenseNumber: data.licenseNumber || '', clinicName: data.clinicName || '' }));
+        }
+      } catch (e) {
+        setError(e.message || 'Unable to load your application status.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [user, isPartner]);
+
+  const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!user) { openAuthModal?.(); return; }
+    setSubmitting(true); setError(''); setNotice('');
+    try {
+      const endpoint = isPartner ? '/api/channel-partners/apply' : '/api/doctor-verification';
+      const payload = isPartner
+        ? {
+            businessName: form.businessName, contactName: form.contactName, phone: form.phone,
+            email: form.email, address: form.address, city: form.city, state: form.state, message: form.message,
+          }
+        : { licenseNumber: form.licenseNumber, clinicName: form.clinicName };
+      const result = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+      if (isPartner) setAccount((current) => ({ ...(current || {}), application: result }));
+      else setAccount(result);
+      setNotice('Your request has been submitted. Our team will review it and update your account status.');
+    } catch (e) {
+      setError(e.message || 'Unable to submit your request.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const status = isPartner ? account?.application?.status || account?.partner?.status : account?.status;
+  const statusText = status ? status.replaceAll('_', ' ') : 'NOT SUBMITTED';
+
+  return (
+    <main style={{ background: '#F8FAFC', minHeight: '65vh', padding: '4rem 1rem 5rem' }}>
+      <div style={{ maxWidth: 860, margin: '0 auto' }}>
+        <div style={{ textAlign: 'center', marginBottom: '2.25rem' }}>
+          <div style={{ width: 64, height: 64, borderRadius: 18, margin: '0 auto 1rem', display: 'grid', placeItems: 'center', background: '#EAF2FF', color: '#0B4DA2' }}>
+            {isPartner ? <Users size={30} /> : <ShieldCheck size={30} />}
+          </div>
+          <span style={{ color: '#F36F21', fontWeight: 800, fontSize: 12, letterSpacing: '0.12em' }}>
+            {isPartner ? 'FULCRUM CHANNEL PARTNER PROGRAM' : 'PROFESSIONAL ACCESS'}
+          </span>
+          <h1 style={{ color: '#0A192F', fontSize: 'clamp(2rem, 5vw, 2.8rem)', margin: '0.6rem 0', fontWeight: 800 }}>
+            {isPartner ? 'Become a Channel Partner' : 'Professional Skincare Access'}
+          </h1>
+          <p style={{ color: '#64748B', lineHeight: 1.7, maxWidth: 650, margin: '0 auto' }}>
+            {isPartner
+              ? 'Apply to represent Fulcrum Cosmotech in your territory. Applications are reviewed by our team before partner access and PIN-code allocation are enabled.'
+              : 'Professional skincare products are available only to verified medical professionals. Submit your professional details for review.'}
+          </p>
+        </div>
+
+        <section style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 20, padding: 'clamp(1.25rem, 4vw, 2.25rem)', boxShadow: '0 12px 35px rgba(15,23,42,0.05)' }}>
+          {user && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0.9rem 1rem', borderRadius: 12, background: '#F1F5F9', marginBottom: '1.5rem' }}>
+              {status === 'APPROVED' ? <ShieldCheck color="#15803D" size={20} /> : status === 'PENDING' ? <Clock3 color="#B45309" size={20} /> : <FileCheck2 color="#0B4DA2" size={20} />}
+              <div>
+                <div style={{ fontSize: 11, color: '#64748B', fontWeight: 800, letterSpacing: '0.08em' }}>APPLICATION STATUS</div>
+                <div style={{ color: '#0F172A', fontWeight: 800 }}>{loading ? 'Loading...' : statusText}</div>
+              </div>
+            </div>
+          )}
+
+          {status === 'APPROVED' && !isPartner ? (
+            <div style={{ textAlign: 'center', padding: '1rem' }}>
+              <ShieldCheck size={34} color="#15803D" />
+              <h2 style={{ color: '#0A192F' }}>Professional access approved</h2>
+              <p style={{ color: '#64748B' }}>Your account is verified. Professional product access will be available when you browse the products section.</p>
+            </div>
+          ) : (
+            <form onSubmit={submit} style={{ display: 'grid', gap: '1rem' }}>
+              {isPartner ? (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '1rem' }}>
+                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Business name<input required maxLength={160} style={fieldStyle} value={form.businessName} onChange={update('businessName')} /></label>
+                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Contact person<input required maxLength={120} style={fieldStyle} value={form.contactName} onChange={update('contactName')} /></label>
+                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Phone<input required maxLength={30} style={fieldStyle} value={form.phone} onChange={update('phone')} /></label>
+                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Email<input required type="email" style={fieldStyle} value={form.email} onChange={update('email')} /></label>
+                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>City<input required style={fieldStyle} value={form.city} onChange={update('city')} /></label>
+                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>State<input required style={fieldStyle} value={form.state} onChange={update('state')} /></label>
+                  </div>
+                  <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Business address<textarea required rows={3} style={fieldStyle} value={form.address} onChange={update('address')} /></label>
+                  <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Additional information<textarea rows={3} style={fieldStyle} value={form.message} onChange={update('message')} /></label>
+                </>
+              ) : (
+                <>
+                  <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Medical registration / licence number<input required maxLength={100} style={fieldStyle} value={form.licenseNumber} onChange={update('licenseNumber')} /></label>
+                  <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Clinic / hospital name<input required maxLength={150} style={fieldStyle} value={form.clinicName} onChange={update('clinicName')} /></label>
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '0.9rem 1rem', borderRadius: 12, background: '#FFF7ED', color: '#9A3412', fontSize: 13, lineHeight: 1.5 }}>
+                    <AlertCircle size={18} style={{ flexShrink: 0 }} />
+                    Document upload and manual verification are required before professional products can be purchased. This form records your initial details only.
+                  </div>
+                </>
+              )}
+              {error && <p role="alert" style={{ color: '#B91C1C', margin: 0 }}>{error}</p>}
+              {notice && <p role="status" style={{ color: '#15803D', margin: 0 }}>{notice}</p>}
+              {!user && <p style={{ color: '#64748B', margin: 0 }}>Please sign in or create an account before submitting an application.</p>}
+              <button type="submit" disabled={submitting || loading || status === 'PENDING'} style={{ border: 0, borderRadius: 999, padding: '0.9rem 1.5rem', background: '#F36F21', color: '#FFFFFF', fontWeight: 800, cursor: submitting ? 'wait' : 'pointer', opacity: submitting || loading || status === 'PENDING' ? 0.65 : 1 }}>
+                {submitting ? 'Submitting...' : status === 'PENDING' ? 'Application under review' : isPartner ? 'Submit Partner Application' : 'Submit Verification Details'}
+              </button>
+            </form>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+};
