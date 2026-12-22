@@ -54,6 +54,7 @@ export async function createOrderFromCart(userId: string, addressId: string) {
     });
     if (!cart || cart.items.length === 0) throw new HttpError(400, 'Your cart is empty.');
 
+    const doctorVerification = await tx.doctorVerification.findUnique({ where: { userId }, select: { status: true } });
     let subtotalPaise = 0;
     const orderItemsData: Array<{
       productId: string; variantId: string | null; productName: string; variantLabel: string | null;
@@ -63,6 +64,9 @@ export async function createOrderFromCart(userId: string, addressId: string) {
 
     for (const item of cart.items) {
       if (!item.product.isActive) throw new HttpError(400, 'Product "' + item.product.name + '" is no longer available.');
+      if (item.product.audience === 'PROFESSIONAL' && doctorVerification?.status !== 'APPROVED') {
+        throw new HttpError(403, 'Professional products are available only to verified medical professionals.');
+      }
       let unitPricePaise: number, variantLabel: string | null = null;
       if (item.variantId) {
         if (!item.variant || !item.variant.isActive) throw new HttpError(400, 'Selected variant for "' + item.product.name + '" is unavailable.');
