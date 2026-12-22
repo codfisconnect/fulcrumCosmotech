@@ -195,7 +195,7 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincar
                 <strong style={{ color: '#0A192F' }}>Commission activity</strong>
                 {(account?.partner?.commissions || []).length ? account.partner.commissions.map((commission) => (
                   <div key={commission.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, borderTop: '1px solid #E2E8F0', padding: '0.7rem 0', marginTop: 8 }}>
-                    <span>{commission.pinCode} · {commission.status}</span>
+                    <span>{commission.order?.orderNumber || commission.pinCode} · {commission.status}{commission.order?.paymentStatus === 'REFUNDED' || commission.order?.paymentStatus === 'PARTIALLY_REFUNDED' ? ' · order refund adjustment' : ''}</span>
                     <strong>₹ {(commission.amountPaise / 100).toLocaleString('en-IN')}</strong>
                   </div>
                 )) : <p style={{ color: '#64748B', marginBottom: 0 }}>No commission records yet.</p>}
