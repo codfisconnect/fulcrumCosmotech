@@ -1,4 +1,5 @@
 import { prisma } from '../config/database.js';
+import { ProductAudience } from '@prisma/client';
 import { HttpError } from '../middleware/errorHandler.js';
 
 async function getOrCreateCart(userId: string) {
@@ -80,11 +81,17 @@ export async function addCartItem(
 ) {
   const product = await prisma.product.findUnique({
     where: { id: input.productId },
-    select: { id: true, name: true, stock: true, isActive: true },
+    select: { id: true, name: true, stock: true, isActive: true, audience: true },
   });
 
   if (!product || !product.isActive) {
     throw new HttpError(404, 'Product is unavailable or inactive.');
+  }
+  if (product.audience === ProductAudience.PROFESSIONAL) {
+    const verification = await prisma.doctorVerification.findUnique({ where: { userId }, select: { status: true } });
+    if (verification?.status !== 'APPROVED') {
+      throw new HttpError(403, 'Professional products are available only to verified medical professionals.');
+    }
   }
 
   let availableStock = product.stock;
@@ -144,7 +151,7 @@ export async function updateCartItem(userId: string, itemId: string, quantity: n
     where: { id: itemId },
     include: {
       cart: { select: { userId: true } },
-      product: { select: { stock: true, isActive: true } },
+      product: { select: { stock: true, isActive: true, audience: true } },
       variant: { select: { stock: true, isActive: true } },
     },
   });
@@ -158,6 +165,12 @@ export async function updateCartItem(userId: string, itemId: string, quantity: n
 
   if (!item.product.isActive || (item.variant && !item.variant.isActive)) {
     throw new HttpError(400, 'This item is no longer active.');
+  }
+  if (item.product.audience === ProductAudience.PROFESSIONAL) {
+    const verification = await prisma.doctorVerification.findUnique({ where: { userId }, select: { status: true } });
+    if (verification?.status !== 'APPROVED') {
+      throw new HttpError(403, 'Professional products are available only to verified medical professionals.');
+    }
   }
 
   const availableStock = item.variant ? item.variant.stock : item.product.stock;
