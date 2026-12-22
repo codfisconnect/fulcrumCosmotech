@@ -14,7 +14,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { user, signOut } = useAuth();
   const { 
     products, technologies, heroSlides, orders, quotes, customers,
-    addProduct, updateProduct, deleteProduct, updateHeroSlide, 
+    addProduct, updateProduct, deleteProduct, uploadProductImages, updateHeroSlide, 
     updateQuoteStatus, updateOrderStatus, updateCustomerStatus
   } = useData();
 
@@ -154,11 +154,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
   // Image replacement state per product
   const [imgManageProdId, setImgManageProdId] = useState(null);
-  const [manageImages, setManageImages] = useState({
-    imageUrl: '',
-    packagingUrl: '',
-    ingredientsUrl: ''
-  });
+  const [manageImages, setManageImages] = useState({ files: [] });
 
   const showNotification = (msg) => {
     setSuccessMsg(msg);
@@ -218,18 +214,17 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   // Save Product Images
   const handleSaveProductImages = async (e) => {
     e.preventDefault();
-    const prod = products.find(p => p.id === imgManageProdId);
-    if (prod) {
-      try {
-        await updateProduct({
-          ...prod,
-          ...manageImages
-        });
-        setImgManageProdId(null);
-        showNotification('Product details saved. Use the image upload control to update gallery files.');
-      } catch (error) {
-        showNotification(error.message || 'Unable to save product details.');
-      }
+    if (!imgManageProdId || !manageImages.files?.length) {
+      showNotification('Choose at least one product image.');
+      return;
+    }
+    try {
+      await uploadProductImages(imgManageProdId, manageImages.files);
+      setImgManageProdId(null);
+      setManageImages({ files: [] });
+      showNotification('Product gallery images uploaded successfully.');
+    } catch (error) {
+      showNotification(error.message || 'Unable to upload product images.');
     }
   };
 
@@ -501,7 +496,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                               <td>{prod.size}</td>
                               <td>
                                 <button
-                                  onClick={() => updateProduct({ ...prod, inStock: !prod.inStock })}
+                                  onClick={() => updateProduct({ ...prod, stock: prod.inStock ? 0 : 1, inStock: !prod.inStock }).catch((error) => showNotification(error.message || 'Stock update failed.'))}
                                   className={`stock-toggler-btn ${prod.inStock ? 'in-stock' : 'out-stock'}`}
                                 >
                                   {prod.inStock ? 'In Stock' : 'Out of Stock'}
@@ -515,18 +510,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                   <button 
                                     onClick={() => {
                                       setImgManageProdId(prod.id);
-                                      setManageImages({
-                                        imageUrl: prod.imageUrl || '',
-                                        packagingUrl: prod.packagingUrl || '',
-                                        ingredientsUrl: prod.ingredientsUrl || ''
-                                      });
+                                      setManageImages({ files: [] });
                                     }} 
                                     className="admin-action-icon-btn img" 
                                     title="Manage gallery"
                                   >
                                     <Image size={14} />
                                   </button>
-                                  <button onClick={() => { if (window.confirm('Delete this product?')) deleteProduct(prod.id); }} className="admin-action-icon-btn delete" title="Delete product">
+                                  <button onClick={() => { if (window.confirm('Delete this product?')) deleteProduct(prod.id).then(() => showNotification('Product deactivated.')).catch((error) => showNotification(error.message || 'Product update failed.')); }} className="admin-action-icon-btn delete" title="Delete product">
                                     <Trash2 size={14} />
                                   </button>
                                 </div>
@@ -1073,21 +1064,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
             </div>
 
             <form onSubmit={handleSaveProductImages} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Configure the 3 separate image types rendered in the Skincare Detail View gallery:</p>
-              
+              <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Upload up to five product images. The first image is used as the product thumbnail; additional images appear in the product gallery.</p>
               <div className="form-group">
-                <label>Image Type 1: Main Product Image URL</label>
-                <input type="text" required value={manageImages.imageUrl} onChange={(e) => setManageImages({ ...manageImages, imageUrl: e.target.value })} />
+                <label>Product images (JPEG, PNG or WebP; maximum 5 files)</label>
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setManageImages({ files: Array.from(e.target.files || []).slice(0, 5) })} />
               </div>
-
-              <div className="form-group">
-                <label>Image Type 2: Product Packaging Image URL</label>
-                <input type="text" required value={manageImages.packagingUrl} onChange={(e) => setManageImages({ ...manageImages, packagingUrl: e.target.value })} />
-              </div>
-
-              <div className="form-group">
-                <label>Image Type 3: Ingredients & Formula Image URL</label>
-                <input type="text" required value={manageImages.ingredientsUrl} onChange={(e) => setManageImages({ ...manageImages, ingredientsUrl: e.target.value })} />
+              <div style={{ color: '#334155', fontSize: 13 }}>
+                {manageImages.files?.length ? manageImages.files.map((file) => <div key={file.name + file.size}>{file.name}</div>) : 'No new images selected.'}
               </div>
 
               <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem', marginTop: '0.5rem' }}>
