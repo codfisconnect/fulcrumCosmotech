@@ -121,7 +121,32 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincar
             </div>
           )}
 
-          {status === 'APPROVED' && !isPartner ? (
+          {status === 'APPROVED' && isPartner ? (
+            <div style={{ display: 'grid', gap: '1.25rem' }}>
+              <div style={{ textAlign: 'center' }}>
+                <ShieldCheck size={34} color="#15803D" />
+                <h2 style={{ color: '#0A192F' }}>Channel partner account approved</h2>
+                <p style={{ color: '#64748B' }}>Your active territory and commission activity are shown below.</p>
+              </div>
+              <div style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem' }}>
+                <strong style={{ color: '#0A192F' }}>Assigned PIN-code territories</strong>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                  {(account?.partner?.territories || []).length ? account.partner.territories.map((territory) => (
+                    <span key={territory.id} style={{ background: '#EAF2FF', color: '#0B4DA2', borderRadius: 999, padding: '0.4rem 0.75rem', fontWeight: 800 }}>{territory.pinCode}</span>
+                  )) : <span style={{ color: '#64748B' }}>PIN codes have not been assigned yet.</span>}
+                </div>
+              </div>
+              <div style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem' }}>
+                <strong style={{ color: '#0A192F' }}>Commission activity</strong>
+                {(account?.partner?.commissions || []).length ? account.partner.commissions.map((commission) => (
+                  <div key={commission.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, borderTop: '1px solid #E2E8F0', padding: '0.7rem 0', marginTop: 8 }}>
+                    <span>{commission.pinCode} · {commission.status}</span>
+                    <strong>₹ {(commission.amountPaise / 100).toLocaleString('en-IN')}</strong>
+                  </div>
+                )) : <p style={{ color: '#64748B', marginBottom: 0 }}>No commission records yet.</p>}
+              </div>
+            </div>
+          ) : status === 'APPROVED' && !isPartner ? (
             <div style={{ padding: '0.25rem' }}>
               <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
                 <ShieldCheck size={34} color="#15803D" />
