@@ -659,6 +659,7 @@ model ChannelPartnerApplication {
   reviewedAt   DateTime?
   reviewedById String?
   reviewNote   String?
+  partner      ChannelPartner?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -671,6 +672,7 @@ model ChannelPartner {
   userId            String             @unique
   user              User               @relation(fields: [userId], references: [id], onDelete: Restrict)
   applicationId     String             @unique
+  application       ChannelPartnerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
   status            PartnerStatus      @default(PENDING)
   commissionRateBps Int                @default(0)
   approvedAt        DateTime?
