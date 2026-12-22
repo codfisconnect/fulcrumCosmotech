@@ -10,6 +10,17 @@ import clinicHero from "../assets/hero/hero-clinic.png";
 
 const DataContext = createContext();
 
+const mapBackendProduct = (product) => ({
+  ...product,
+  audience: product.audience || 'PERSONAL',
+  price: Number(product.pricePaise || 0) / 100,
+  formattedPrice: '₹ ' + (Number(product.pricePaise || 0) / 100).toLocaleString('en-IN'),
+  imageUrl: product.images?.[0]?.url || product.imageUrl || '/images/products/caffeine-hero.jpg',
+  category: product.category?.name || product.category?.slug || product.category || 'SKINCARE',
+  categoryId: product.categoryId,
+  inStock: Number(product.stock || 0) > 0,
+});
+
 const STORAGE_KEYS = {
   PRODUCTS: 'fulcrum_products_v3',
   TECHNOLOGIES: 'fulcrum_technologies_v2',
@@ -248,15 +259,7 @@ export const DataProvider = ({ children }) => {
         const data = await apiFetch('/api/products');
         const rows = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
         if (rows.length || Array.isArray(data?.items)) {
-          setProducts(rows.map((product) => ({
-            ...product,
-            audience: product.audience || 'PERSONAL',
-            price: Number(product.pricePaise || 0) / 100,
-            formattedPrice: '₹ ' + (Number(product.pricePaise || 0) / 100).toLocaleString('en-IN'),
-            imageUrl: product.images?.[0]?.url || product.imageUrl || '/images/products/caffeine-hero.jpg',
-            category: product.category?.name || product.category?.slug || product.category || 'SKINCARE',
-            inStock: Number(product.stock || 0) > 0,
-          })));
+          setProducts(rows.map(mapBackendProduct));
         }
       } catch (err) {
         console.error("Failed to load products from backend API, falling back to local data:", err);
@@ -303,19 +306,82 @@ export const DataProvider = ({ children }) => {
     localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
   }, [customers]);
 
-  // Skincare CRUD methods
-  const addProduct = (newProd) => {
-    setProducts((prev) => [newProd, ...prev]);
-  };
-
-  const updateProduct = (updatedProd) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === updatedProd.id ? updatedProd : p))
+  // Product CRUD is persisted through the backend API.
+  const resolveCategoryId = async (categoryName) => {
+    const name = String(categoryName || 'Skincare').trim();
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const categories = await apiFetch('/api/categories');
+    const existing = (Array.isArray(categories) ? categories : []).find((category) =>
+      category.slug === slug || category.name.toLowerCase() === name.toLowerCase()
     );
+    if (existing) return existing.id;
+    const created = await apiFetch('/api/categories', {
+      method: 'POST',
+      body: JSON.stringify({ slug: slug || 'skincare', name, sortOrder: 0, isActive: true }),
+    });
+    return created.id;
   };
 
-  const deleteProduct = (prodId) => {
-    setProducts((prev) => prev.filter((p) => p.id !== prodId));
+  const addProduct = async (newProd) => {
+    const categoryId = newProd.categoryId || await resolveCategoryId(newProd.category);
+    const price = Number(newProd.price ?? 0);
+    const created = await apiFetch('/api/products', {
+      method: 'POST',
+      body: JSON.stringify({
+        slug: newProd.slug || String(newProd.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        name: newProd.name,
+        description: newProd.description,
+        categoryId,
+        pricePaise: Math.round(price * 100),
+        stock: Number(newProd.stock ?? (newProd.inStock ? 1 : 0)),
+        size: newProd.size || null,
+        isFeatured: Boolean(newProd.isFeatured),
+        isActive: true,
+        audience: newProd.audience === 'PROFESSIONAL' ? 'PROFESSIONAL' : 'PERSONAL',
+      }),
+    });
+    const product = mapBackendProduct(created);
+    setProducts((prev) => [product, ...prev.filter((item) => item.id !== product.id)]);
+    return product;
+  };
+
+  const updateProduct = async (updatedProd) => {
+    const current = products.find((product) => product.id === updatedProd.id);
+    const payload = {};
+    if (updatedProd.name !== undefined) payload.name = updatedProd.name;
+    if (updatedProd.slug !== undefined) payload.slug = updatedProd.slug;
+    if (updatedProd.description !== undefined) payload.description = updatedProd.description;
+    if (updatedProd.category !== undefined && updatedProd.category !== current?.category) {
+      payload.categoryId = await resolveCategoryId(updatedProd.category);
+    } else if (updatedProd.categoryId) {
+      payload.categoryId = updatedProd.categoryId;
+    }
+    if (updatedProd.price !== undefined) payload.pricePaise = Math.round(Number(updatedProd.price) * 100);
+    if (updatedProd.size !== undefined) payload.size = updatedProd.size;
+    if (updatedProd.stock !== undefined) payload.stock = Number(updatedProd.stock);
+    else if (updatedProd.inStock !== undefined && updatedProd.inStock !== current?.inStock) {
+      payload.stock = updatedProd.inStock ? 1 : 0;
+    }
+    if (updatedProd.audience !== undefined) payload.audience = updatedProd.audience;
+    if (updatedProd.isFeatured !== undefined) payload.isFeatured = updatedProd.isFeatured;
+    if (updatedProd.isActive !== undefined) payload.isActive = updatedProd.isActive;
+    if (Object.keys(payload).length === 0) return current;
+    const saved = await apiFetch('/api/products/' + updatedProd.id, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    const product = mapBackendProduct(saved);
+    setProducts((prev) => prev.map((item) => item.id === product.id ? product : item));
+    return product;
+  };
+
+  const deleteProduct = async (prodId) => {
+    const saved = await apiFetch('/api/products/' + prodId, {
+      method: 'PUT',
+      body: JSON.stringify({ isActive: false }),
+    });
+    setProducts((prev) => prev.filter((product) => product.id !== prodId));
+    return saved;
   };
 
   // Hero content methods
