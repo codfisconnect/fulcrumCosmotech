@@ -99,7 +99,7 @@ export async function createOrderFromCart(userId: string, addressId: string) {
     const deliveryPinCode = address.postalCode.replace(/\D/g, '');
     const territory = /^\d{6}$/.test(deliveryPinCode)
       ? await tx.partnerTerritory.findFirst({
-          where: { pinCode: deliveryPinCode, isActive: true, partner: { status: 'APPROVED' } },
+          where: { pinCode: deliveryPinCode, isActive: true, partner: { is: { status: 'APPROVED' } } },
           select: { partnerId: true, pinCode: true },
         })
       : null;
