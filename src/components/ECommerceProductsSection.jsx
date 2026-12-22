@@ -80,9 +80,12 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
                         e.stopPropagation();
                         addToCart(prod);
                       }}
+                      disabled={!prod.inStock}
                       className={`btn-add-cart ${inCartQty > 0 ? 'added' : ''}`}
                     >
-                      {inCartQty > 0 ? (
+                      {!prod.inStock ? (
+                        <>Out of Stock</>
+                      ) : inCartQty > 0 ? (
                         <>
                           <Check size={16} /> Added ({inCartQty})
                         </>
@@ -98,9 +101,10 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
                         e.stopPropagation();
                         buyNow(prod);
                       }}
+                      disabled={!prod.inStock}
                       className="btn-buy-now"
                     >
-                      <Zap size={16} /> Buy Now
+                      <Zap size={16} /> {prod.inStock ? 'Buy Now' : 'Unavailable'}
                     </button>
                   </div>
                 </div>
