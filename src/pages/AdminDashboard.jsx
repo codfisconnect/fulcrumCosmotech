@@ -24,6 +24,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const [statsError, setStatsError] = useState(null);
   const [doctorRequests, setDoctorRequests] = useState([]);
   const [partnerApplications, setPartnerApplications] = useState([]);
+  const [commissionRecords, setCommissionRecords] = useState([]);
   const [accessLoading, setAccessLoading] = useState(false);
   const [partnerPinInputs, setPartnerPinInputs] = useState({});
   const [partnerRateInputs, setPartnerRateInputs] = useState({});
@@ -56,13 +57,15 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   useEffect(() => {
     let active = true;
     const loadAccessRequests = async () => {
-      if (activeTab !== 'doctors' && activeTab !== 'partners') return;
+      if (activeTab !== 'doctors' && activeTab !== 'partners' && activeTab !== 'commissions') return;
       setAccessLoading(true);
       try {
-        const data = await apiFetch(activeTab === 'doctors' ? '/api/admin/doctor-verifications' : '/api/admin/channel-partners/applications');
+        const endpoint = activeTab === 'doctors' ? '/api/admin/doctor-verifications' : activeTab === 'partners' ? '/api/admin/channel-partners/applications' : '/api/admin/channel-partners/commissions';
+        const data = await apiFetch(endpoint);
         if (!active) return;
         if (activeTab === 'doctors') setDoctorRequests(Array.isArray(data) ? data : []);
-        else setPartnerApplications(Array.isArray(data) ? data : []);
+        else if (activeTab === 'partners') setPartnerApplications(Array.isArray(data) ? data : []);
+        else setCommissionRecords(Array.isArray(data) ? data : []);
       } catch (error) {
         if (active) showNotification(error.message || 'Unable to load applications.');
       } finally {
@@ -116,6 +119,25 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       });
       showNotification(result.count + ' PIN codes assigned.');
     } catch (error) { showNotification(error.message || 'PIN allocation failed.'); }
+  };
+
+  const updateCommissionStatus = async (commissionId, status) => {
+    const note = status === 'PAID' ? window.prompt('Enter the bank transfer / payout reference before marking this commission as paid:') : window.prompt('Optional note for this commission action:') || undefined;
+    if (status === 'PAID' && !note?.trim()) {
+      showNotification('A payout reference is required before marking a commission paid.');
+      return;
+    }
+    if (note === null) return;
+    try {
+      const updated = await apiFetch('/api/admin/channel-partners/commissions/' + commissionId + '/status', {
+        method: 'POST',
+        body: JSON.stringify({ status, ...(note ? { note: note.trim() } : {}) }),
+      });
+      setCommissionRecords((items) => items.map((item) => item.id === commissionId ? { ...item, ...updated } : item));
+      showNotification('Commission marked ' + status.toLowerCase() + '.');
+    } catch (error) {
+      showNotification(error.message || 'Unable to update commission.');
+    }
   };
 
   const downloadDoctorDocument = async (documentId) => {
@@ -345,6 +367,9 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </button>
               <button className={`admin-nav-btn ${activeTab === 'partners' ? 'active' : ''}`} onClick={() => { setActiveTab('partners'); setMobileMenuOpen(false); }}>
                 <Users size={18} /> Channel Partners
+              </button>
+              <button className={`admin-nav-btn ${activeTab === 'commissions' ? 'active' : ''}`} onClick={() => { setActiveTab('commissions'); setMobileMenuOpen(false); }}>
+                <TrendingUp size={18} /> Partner Commissions
               </button>
 
               <div className="admin-sidebar-divider" />
@@ -928,6 +953,44 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                       )}
                     </div>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'commissions' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Partner Commission Review & Payouts</h3>
+                  <p style={{ color: '#64748B' }}>Review pending commissions, approve eligible records, and record a payout reference only after the transfer has been completed.</p>
+                  {accessLoading ? <p>Loading commissions...</p> : commissionRecords.length === 0 ? <p>No partner commission records found.</p> : (
+                    <div className="table-responsive">
+                      <table className="admin-table">
+                        <thead>
+                          <tr><th>Partner</th><th>Order</th><th>Territory PIN</th><th>Rate</th><th>Commission</th><th>Status</th><th>Action</th></tr>
+                        </thead>
+                        <tbody>
+                          {commissionRecords.map((commission) => (
+                            <tr key={commission.id}>
+                              <td><strong>{commission.partner?.user?.fullName || 'Partner'}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{commission.partner?.user?.email}</div></td>
+                              <td>{commission.order?.orderNumber || commission.orderId}</td>
+                              <td>{commission.pinCode}</td>
+                              <td>{(commission.rateBps / 100).toFixed(2)}%</td>
+                              <td className="font-bold">₹ {(commission.amountPaise / 100).toLocaleString('en-IN')}</td>
+                              <td><span className={`status-pill ${commission.status.toLowerCase()}`}>{commission.status}</span></td>
+                              <td>
+                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                  {commission.status === 'PENDING' && <button className="btn btn-primary btn-pill" onClick={() => updateCommissionStatus(commission.id, 'APPROVED')}>Approve</button>}
+                                  {commission.status === 'APPROVED' && <button className="btn btn-primary btn-pill" onClick={() => updateCommissionStatus(commission.id, 'PAID')}>Mark paid</button>}
+                                  {(commission.status === 'PENDING' || commission.status === 'APPROVED') && <button className="btn btn-outline-blue btn-pill" onClick={() => updateCommissionStatus(commission.id, 'REVERSED')}>Reverse</button>}
+                                  {commission.status === 'PAID' && <span style={{ color: '#64748B', fontSize: 12 }}>Payout recorded {commission.paidAt ? new Date(commission.paidAt).toLocaleDateString('en-IN') : ''}</span>}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
