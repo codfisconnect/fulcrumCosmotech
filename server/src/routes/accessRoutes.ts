@@ -48,6 +48,69 @@ router.get('/admin/stats', ...adminOnly, async (_req: Request, res: Response, ne
   } catch (error) { next(error); }
 });
 
+router.get('/admin/customers', ...adminOnly, async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const [users, paidTotals] = await Promise.all([
+      prisma.user.findMany({
+        where: { role: Role.CUSTOMER },
+        orderBy: { createdAt: 'desc' },
+        take: 500,
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          clinicName: true,
+          isActive: true,
+          createdAt: true,
+        },
+      }),
+      prisma.order.groupBy({
+        by: ['userId'],
+        where: { paymentStatus: 'PAID' },
+        _sum: { totalPaise: true },
+      }),
+    ]);
+    const totals = new Map(paidTotals.map((row) => [row.userId, row._sum.totalPaise ?? 0]));
+    sendSuccess(res, users.map((customer) => ({
+      ...customer,
+      totalSpentPaise: totals.get(customer.id) ?? 0,
+    })));
+  } catch (error) { next(error); }
+});
+
+router.put('/admin/customers/:id/status', ...adminOnly, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) throw new HttpError(401, 'Authentication required.');
+    const input = z.object({ isActive: z.boolean() }).parse(req.body);
+    const customer = await prisma.user.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, role: true, isActive: true },
+    });
+    if (!customer || customer.role !== Role.CUSTOMER) {
+      throw new HttpError(404, 'Customer account not found.');
+    }
+    const updated = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id: customer.id },
+        data: { isActive: input.isActive },
+        select: { id: true, isActive: true },
+      });
+      await tx.adminActivityLog.create({
+        data: {
+          actorId: req.user!.id,
+          action: 'CUSTOMER_ACCOUNT_STATUS_UPDATED',
+          entityType: 'User',
+          entityId: customer.id,
+          metadata: { previousIsActive: customer.isActive, isActive: input.isActive },
+        },
+      });
+      return user;
+    });
+    sendSuccess(res, updated, 'Customer account status updated.');
+  } catch (error) { next(error); }
+});
+
 router.get('/doctor-verification/me', async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (!req.user) throw new HttpError(401, 'Authentication required.');
