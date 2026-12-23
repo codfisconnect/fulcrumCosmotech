@@ -480,3 +480,12 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   .heading-xl { font-size: 1.6rem; }
   .heading-lg { font-size: 1.4rem; }
 }
+
+/* Same oversized-shell pattern on inner pages (about/academy/contact/
+   technology/consulting): cap page-shell and card padding on phones. */
+@media (max-width: 768px) {
+  .section-header { margin-bottom: 1.35rem !important; }
+  main > div[style] { padding-top: min(2rem, 8vw) !important; padding-bottom: min(2.5rem, 10vw) !important; }
+  .visual-display-box { padding: 1.4rem 1.2rem !important; border-radius: 16px !important; }
+  main .glass-card[style] { padding: 1.25rem !important; }
+}

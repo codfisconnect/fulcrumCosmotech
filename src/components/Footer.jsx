@@ -14,7 +14,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
         }} className="footer-grid">
           
           {/* Column 1: Brand Info */}
-          <div>
+          <div className="footer-brand">
             <div style={{ marginBottom: '1.25rem' }} onClick={() => setActivePage('home')}>
               <FulcrumLogo height={52} variant="dark" />
             </div>
@@ -41,7 +41,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           </div>
 
           {/* Column 2: Quick Links */}
-          <div>
+          <div className="footer-col-nav">
             <h4 style={{ color: '#FFFFFF', fontSize: '1rem', fontWeight: 700, marginBottom: '1.25rem' }}>
               Ecosystem Navigation
             </h4>
@@ -71,7 +71,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           </div>
 
           {/* Column 4: Contact Info */}
-          <div>
+          <div className="footer-col-contact">
             <h4 style={{ color: '#FFFFFF', fontSize: '1rem', fontWeight: 700, marginBottom: '1.25rem' }}>
               Corporate Headquarters
             </h4>
@@ -99,7 +99,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
         </div>
 
         {/* Bottom Bar */}
-        <div style={{
+        <div className="footer-bottom" style={{
           borderTop: '1px solid #1E293B',
           paddingTop: '1.75rem',
           display: 'flex',
@@ -112,7 +112,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           <div>
             © {new Date().getFullYear()} Fulcrum Cosmotech Pvt. Ltd. All rights reserved. Open-Source Ecosystem.
           </div>
-          <div style={{ display: 'flex', gap: '1.5rem' }}>
+          <div className="footer-legal" style={{ display: 'flex', gap: '1.5rem' }}>
             <span style={{ color: '#64748B' }}>Privacy Policy</span>
             <span style={{ color: '#64748B' }}>Terms of Service</span>
             <span style={{ color: '#64748B' }}>Medical Disclaimer</span>
@@ -126,23 +126,47 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           .footer-grid { grid-template-columns: 1fr 1fr !important; gap: 2rem !important; }
         }
         @media (max-width: 768px) {
-          .footer-desc {
-            display: none !important;
-          }
-          .footer-col-medical {
-            display: none !important;
-          }
+          /* Compact mobile footer (was ~1.5 screens of sparse links) */
+          footer { padding-top: 2rem !important; }
+          .footer-desc { display: none !important; }
+          .footer-col-medical { display: none !important; }
           .footer-grid {
             grid-template-columns: 1fr !important;
-            gap: 1.5rem !important;
+            gap: 1.4rem !important;
+            margin-bottom: 1.4rem !important;
           }
-          footer {
-            padding-top: 2.5rem !important;
-            padding-bottom: 1.5rem !important;
-          }
+          .footer-brand { text-align: center; }
+          .footer-brand > div:first-child { margin-bottom: 0.85rem !important; }
+          .footer-brand svg, .footer-brand img { height: 42px !important; width: auto !important; }
+          .footer-brand .btn { min-height: 44px !important; padding: 0.55rem 1.4rem !important; }
           .footer-socials {
-            margin-top: 1.25rem !important;
+            margin-top: 1rem !important; gap: 0.5rem !important;
+            justify-content: center;
           }
+          .footer-grid h4 {
+            font-size: 0.92rem !important; margin-bottom: 0.6rem !important;
+            letter-spacing: 0.02em;
+          }
+          .footer-col-nav ul {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 1rem !important;
+          }
+          .footer-col-nav ul button {
+            min-height: 40px !important; padding: 0.3rem 0 !important;
+            font-size: 0.88rem; text-align: left;
+          }
+          .footer-col-contact > div { gap: 0.45rem !important; font-size: 0.87rem !important; }
+          .footer-col-contact a[href^="tel:"], .footer-col-contact a[href^="mailto:"] {
+            min-height: 36px !important;
+          }
+          .footer-bottom {
+            padding-top: 1.1rem !important;
+            flex-direction: column; text-align: center;
+            gap: 0.55rem !important; font-size: 0.78rem !important;
+            line-height: 1.5;
+          }
+          .footer-legal { justify-content: center; flex-wrap: wrap; gap: 0.4rem 1.1rem !important; }
         }
       `}</style>
     </footer>
