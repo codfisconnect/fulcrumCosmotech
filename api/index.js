@@ -91,8 +91,9 @@ const canSeeProfessional = (user) =>
 
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean)
-    .map((s) => decodeURIComponent(s));
+  const routed = url.searchParams.get('path');
+  const parts = (routed !== null ? routed : url.pathname.replace(/^\/api\/?/, ''))
+    .split('/').filter(Boolean).map((s) => decodeURIComponent(s));
   const method = req.method;
   const send = (status, data) => res.status(status).json(
     status < 400 ? { success: true, data } : { success: false, message: data });
