@@ -83,7 +83,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
         <div
           className="navbar-logo"
           onClick={() => handleNavClick('home')}
-          style={{ cursor: 'pointer', flexShrink: 0 }}
+          style={{ cursor: 'pointer', flexShrink: 0, lineHeight: 0 }}
         >
           <FulcrumLogo height={56} variant="light" />
         </div>
@@ -375,7 +375,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
             padding-top: 0.2rem !important; padding-bottom: 0.2rem !important;
             gap: 0.35rem !important;
           }
-          .navbar-logo svg, .navbar-logo img { height: 38px !important; width: auto !important; }
+          .navbar-logo svg, .navbar-logo img { height: 46px !important; width: auto !important; }
           .navbar-actions { gap: 0.45rem !important; }
           .navbar-cart { width: 40px !important; height: 40px !important; }
           .navbar-cart svg { width: 19px; height: 19px; }
@@ -388,7 +388,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
         @media (max-width: 370px) {
           .utility-phone { font-size: 0.72rem !important; }
           .navbar-signin { font-size: 0.72rem !important; padding: 0 0.6rem !important; }
-          .navbar-logo svg, .navbar-logo img { height: 34px !important; }
+          .navbar-logo svg, .navbar-logo img { height: 42px !important; }
         }
       `}</style>
     </header>

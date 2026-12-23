@@ -16,7 +16,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           {/* Column 1: Brand Info */}
           <div className="footer-brand">
             <div style={{ marginBottom: '1.25rem' }} onClick={() => setActivePage('home')}>
-              <FulcrumLogo height={52} variant="dark" />
+              <FulcrumLogo height={72} variant="dark" />
             </div>
 
             <p className="footer-desc" style={{ fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1.5rem', color: '#94A3B8' }}>
@@ -137,7 +137,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           }
           .footer-brand { text-align: center; }
           .footer-brand > div:first-child { margin-bottom: 0.85rem !important; }
-          .footer-brand > div:first-child svg, .footer-brand > div:first-child img { height: 42px !important; width: auto !important; }
+          .footer-brand > div:first-child svg, .footer-brand > div:first-child img { height: 60px !important; width: auto !important; }
           .footer-brand .btn { min-height: 44px !important; padding: 0.55rem 1.4rem !important; }
           .footer-socials {
             margin-top: 1rem !important; gap: 0.5rem !important;
