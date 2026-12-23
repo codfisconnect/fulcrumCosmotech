@@ -169,7 +169,7 @@ export const CheckoutModal = () => {
       setCheckoutError('Your cart is empty. Add a product before checkout.');
       return;
     }
-    if (!/^\\d{6}$/.test(formData.postalCode.trim())) {
+    if (!/^\d{6}$/.test(formData.postalCode.trim())) {
       setCheckoutError('Enter a valid six-digit delivery PIN code.');
       return;
     }

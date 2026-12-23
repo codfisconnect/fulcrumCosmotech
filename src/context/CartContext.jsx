@@ -187,7 +187,7 @@ export const CartProvider = ({ children }) => {
 
   const updateQuantity = async (productId, delta) => {
     setCartError('');
-    const current = cartItems.find((item) => item.id === productId || item.cartItemId === productId);
+    const current = (user ? cartItems : guestItems).find((item) => item.id === productId || item.cartItemId === productId);
     if (!current) return;
     const quantity = current.quantity + delta;
     if (user) {
@@ -243,8 +243,11 @@ export const CartProvider = ({ children }) => {
     if (added) triggerCheckoutFlow();
   };
 
-  const cartCount = useMemo(() => cartItems.reduce((sum, item) => sum + item.quantity, 0), [cartItems]);
-  const cartSubtotal = useMemo(() => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0), [cartItems]);
+  // Guest cart lives in guestItems; server cart in cartItems. Expose whichever
+  // is active so add/quantity/remove reflect immediately for guests too.
+  const visibleCartItems = user ? cartItems : guestItems;
+  const cartCount = useMemo(() => visibleCartItems.reduce((sum, item) => sum + item.quantity, 0), [visibleCartItems]);
+  const cartSubtotal = useMemo(() => visibleCartItems.reduce((sum, item) => sum + item.price * item.quantity, 0), [visibleCartItems]);
 
   const openCart = () => setIsCartOpen(true);
   const closeCart = () => setIsCartOpen(false);
@@ -254,7 +257,7 @@ export const CartProvider = ({ children }) => {
 
   return (
     <CartContext.Provider value={{
-      cartItems, cartCount, cartSubtotal, isCartOpen, isCheckoutOpen,
+      cartItems: visibleCartItems, cartCount, cartSubtotal, isCartOpen, isCheckoutOpen,
       cartError, cartLoading, addToCart, removeFromCart, updateQuantity,
       clearCart, buyNow, openCart, closeCart, toggleCart, openCheckout,
       closeCheckout, refreshCart: loadServerCart,

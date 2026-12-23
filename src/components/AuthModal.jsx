@@ -30,7 +30,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
 
   // Admin Form State
   const [adminData, setAdminData] = useState({
-    email: 'admin@fulcrum.com',
+    email: '',
     password: ''
   });
 

@@ -28,7 +28,7 @@ import './styles/index.css';
 
 export function AppContent({ activePage, setActivePage }) {
   const { 
-    user, role, isAdmin, authModalOpen, setAuthModalOpen, 
+    user, role, isAdmin, loading: authLoading, authModalOpen, setAuthModalOpen, 
     onLoginSuccessCallback, setOnLoginSuccessCallback 
   } = useAuth();
   const { products, technologies } = useData();
@@ -117,11 +117,11 @@ export function AppContent({ activePage, setActivePage }) {
   // Guard routes for unauthenticated users
   useEffect(() => {
     const isDashboard = activePage === 'user-dashboard' || activePage === 'dashboard' || activePage === 'admin-dashboard' || activePage === 'admin/dashboard';
-    if (isDashboard && !user) {
+    if (isDashboard && !authLoading && !user) {
       setAuthModalOpen(true);
       setActivePage('home');
     }
-  }, [activePage, user]);
+  }, [activePage, user, authLoading]);
 
   // Enforce role-based routing/guards
   useEffect(() => {
