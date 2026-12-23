@@ -224,12 +224,23 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   };
 
   const updateCommissionStatus = async (commissionId, status) => {
-    const note = status === 'PAID' ? window.prompt('Enter the bank transfer / payout reference before marking this commission as paid:') : window.prompt('Optional note for this commission action:') || undefined;
-    if (status === 'PAID' && !note?.trim()) {
-      showNotification('A payout reference is required before marking a commission paid.');
-      return;
+    let note;
+    if (status === 'PAID') {
+      note = window.prompt('Enter the bank transfer / payout reference before marking this commission as paid:');
+      if (note === null) return;
+      if (!note.trim()) {
+        showNotification('A payout reference is required before marking a commission paid.');
+        return;
+      }
+    } else if (status === 'REVERSED') {
+      if (!window.confirm('Reverse this commission? This action cannot be used to undo a recorded payout.')) return;
+      note = window.prompt('Reason for reversing this commission:');
+      if (note === null) return;
+      if (!note.trim()) {
+        showNotification('Enter a reason for the commission reversal.');
+        return;
+      }
     }
-    if (note === null) return;
     try {
       const updated = await apiFetch('/api/admin/channel-partners/commissions/' + commissionId + '/status', {
         method: 'POST',
