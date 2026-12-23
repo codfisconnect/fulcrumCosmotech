@@ -589,3 +589,22 @@
 @media (max-width: 768px) {
   .explore-all-products-card-mobile { background-image: var(--explore-bg) !important; }
 }
+
+/* Add to Cart label was overflowing its pill on phones (card too narrow
+   for icon + text side by side). Widen carousel cards a touch and trim
+   card padding so both action labels sit fully inside their buttons. */
+@media (max-width: 768px) {
+  .skincare-products-grid {
+    padding-left: 10% !important;
+    padding-right: 10% !important;
+  }
+  .skincare-product-card, .explore-all-products-card-mobile {
+    flex: 0 0 80% !important;
+  }
+  .skincare-card-content { padding-left: 0.85rem !important; padding-right: 0.85rem !important; }
+  .skincare-card-actions button {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+}
