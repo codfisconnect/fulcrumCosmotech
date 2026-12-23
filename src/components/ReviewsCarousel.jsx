@@ -1,205 +1,108 @@
-import React, { useState } from 'react';
-import { Star } from 'lucide-react';
+import React from 'react';
+import { Star, StarHalf } from 'lucide-react';
+import { REVIEWS } from '../data/reviews';
 
-export const ReviewsCarousel = ({ testimonials }) => {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [touchStart, setTouchStart] = useState(null);
-  const [touchEnd, setTouchEnd] = useState(null);
-
-  // Minimum distance to trigger swipe (in pixels)
-  const minSwipeDistance = 50;
-
-  const onTouchStart = (e) => {
-    setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
-  };
-
-  const onTouchMove = (e) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const onTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    const distance = touchStart - touchEnd;
-    const isLeftSwipe = distance > minSwipeDistance;
-    const isRightSwipe = distance < -minSwipeDistance;
-    if (isLeftSwipe && activeIndex < testimonials.length - 1) {
-      setActiveIndex((prev) => prev + 1);
-    } else if (isRightSwipe && activeIndex > 0) {
-      setActiveIndex((prev) => prev - 1);
-    }
-  };
-
+const Stars = ({ rating }) => {
+  const full = Math.floor(rating);
+  const half = rating - full >= 0.5;
   return (
-    <div className="reviews-carousel-wrapper">
-      {/* Desktop Grid Layout */}
-      <div className="reviews-desktop-grid">
-        {testimonials.map((test) => (
-          <div key={test.id} className="glass-card review-card">
-            <div className="stars-row">
-              {[...Array(test.rating)].map((_, i) => (
-                <Star key={i} size={18} color="#F36F21" fill="#F36F21" />
-              ))}
-            </div>
-            <p className="review-quote">
-              "{test.quote}"
-            </p>
-            <div className="review-author-info">
-              <div className="author-name">{test.name}</div>
-              <div className="author-clinic">{test.clinic}</div>
-            </div>
-          </div>
+    <div className="stars-row" aria-label={`${rating} out of 5 stars`}>
+      {[...Array(full)].map((_, i) => (
+        <Star key={`f${i}`} size={16} color="#F36F21" fill="#F36F21" />
+      ))}
+      {half && (
+        <span className="half-star">
+          <Star size={16} color="#F36F21" fill="none" />
+          <StarHalf size={16} color="#F36F21" fill="#F36F21" className="half-star-fill" />
+        </span>
+      )}
+      {[...Array(5 - full - (half ? 1 : 0))].map((_, i) => (
+        <Star key={`e${i}`} size={16} color="#CBD5E1" fill="#E2E8F0" />
+      ))}
+      <span className="rating-num">{rating.toFixed(1)}</span>
+    </div>
+  );
+};
+
+const ReviewCard = ({ review, hidden }) => (
+  <article className="review-card" aria-hidden={hidden || undefined}>
+    <Stars rating={review.rating} />
+    <p className="review-quote">“{review.text}”</p>
+    <div className="review-author-info">
+      <div className="author-name">{review.name}</div>
+      <div className="author-detail">{review.detail}</div>
+      <div className="review-product">{review.product}</div>
+    </div>
+  </article>
+);
+
+export const ReviewsCarousel = () => {
+  const loop = [...REVIEWS, ...REVIEWS];
+  return (
+    <div className="reviews-marquee">
+      <div className="reviews-track">
+        {loop.map((review, i) => (
+          <ReviewCard key={`${review.id}-${i}`} review={review} hidden={i >= REVIEWS.length} />
         ))}
       </div>
-
-      {/* Mobile Swipe Carousel Layout */}
-      <div 
-        className="reviews-mobile-carousel"
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      >
-        <div 
-          className="reviews-carousel-slides"
-          style={{ transform: `translateX(-${activeIndex * 84}%)` }}
-        >
-          {testimonials.map((test) => (
-            <div key={test.id} className="glass-card review-card mobile-slide">
-              <div className="stars-row">
-                {[...Array(test.rating)].map((_, i) => (
-                  <Star key={i} size={18} color="#F36F21" fill="#F36F21" />
-                ))}
-              </div>
-              <p className="review-quote">
-                "{test.quote}"
-              </p>
-              <div className="review-author-info">
-                <div className="author-name">{test.name}</div>
-                <div className="author-clinic">{test.clinic}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Pagination Indicators */}
-        <div className="carousel-indicators">
-          {testimonials.map((_, index) => (
-            <button
-              key={index}
-              className={`indicator-dot ${activeIndex === index ? 'active' : ''}`}
-              onClick={() => setActiveIndex(index)}
-              aria-label={`Go to slide ${index + 1}`}
-            />
-          ))}
-        </div>
-      </div>
-
       <style>{`
-        /* Desktop styles */
-        .reviews-desktop-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 2rem;
+        .reviews-marquee {
+          overflow: hidden;
+          width: 100%;
+          -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
         }
-
+        .reviews-track {
+          display: flex;
+          gap: 1.25rem;
+          width: max-content;
+          padding: 0.5rem 0.625rem 1rem;
+          animation: reviews-scroll 110s linear infinite;
+          will-change: transform;
+        }
+        .reviews-marquee:hover .reviews-track,
+        .reviews-marquee:active .reviews-track,
+        .reviews-marquee:focus-within .reviews-track {
+          animation-play-state: paused;
+        }
+        @keyframes reviews-scroll {
+          from { transform: translateX(0); }
+          to { transform: translateX(-50%); }
+        }
         .review-card {
-          padding: 2rem;
-          background-color: #FFFFFF;
+          flex: 0 0 300px;
+          width: 300px;
+          box-sizing: border-box;
+          background: #FFFFFF;
+          border-radius: 16px;
+          padding: 1.4rem 1.4rem 1.2rem;
           display: flex;
           flex-direction: column;
-          border-radius: 16px;
+          box-shadow: 0 4px 16px rgba(10, 25, 47, 0.05);
         }
-
-        .stars-row {
-          display: flex;
-          gap: 0.25rem;
-          margin-bottom: 1rem;
-        }
-
+        .stars-row { display: flex; align-items: center; gap: 0.2rem; margin-bottom: 0.8rem; }
+        .half-star { position: relative; display: inline-flex; width: 16px; height: 16px; }
+        .half-star-fill { position: absolute; left: 0; top: 0; }
+        .rating-num { margin-left: 0.35rem; font-size: 0.85rem; font-weight: 700; color: #334155; }
         .review-quote {
-          font-size: 0.925rem;
-          color: #334155;
-          font-style: italic;
-          margin-bottom: 1.5rem;
-          line-height: 1.6;
+          font-size: 0.925rem; color: #334155; line-height: 1.55;
+          margin: 0 0 1.1rem;
         }
-
-        .review-author-info {
-          border-top: 1px solid #E2E8F0;
-          padding-top: 1rem;
-          margin-top: auto;
+        .review-author-info { border-top: 1px solid #E2E8F0; padding-top: 0.85rem; margin-top: auto; }
+        .author-name { font-weight: 700; color: #0B4DA2; font-size: 0.95rem; }
+        .author-detail { font-size: 0.8rem; color: #64748B; margin-top: 0.1rem; }
+        .review-product {
+          display: inline-block; margin-top: 0.55rem; font-size: 0.72rem; font-weight: 700;
+          letter-spacing: 0.02em; color: #B44A12; background: #FFF1E8;
+          padding: 0.25rem 0.6rem; border-radius: 999px;
         }
-
-        .author-name {
-          font-weight: 700;
-          color: #0B4DA2;
-          font-size: 0.95rem;
-        }
-
-        .author-clinic {
-          font-size: 0.8rem;
-          color: #64748B;
-        }
-
-        .reviews-mobile-carousel {
-          display: none;
-        }
-
-        /* Mobile Responsive Overrides */
         @media (max-width: 768px) {
-          .reviews-desktop-grid {
-            display: none;
-          }
-
-          .reviews-mobile-carousel {
-            display: block;
-            position: relative;
-            overflow: hidden;
-            width: 100%;
-            padding-bottom: 0.5rem;
-          }
-
-          .reviews-carousel-slides {
-            display: flex;
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            width: 100%;
-            gap: 14px;
-            padding: 0.25rem 0 0.5rem 11%;
-          }
-
-          .review-card.mobile-slide {
-            flex: 0 0 78%; /* Centred card with peek of neighbours */
-            box-sizing: border-box;
-            margin: 0;
-            padding: 1.15rem 1.2rem;
-            border-radius: 16px;
-            box-shadow: 0 4px 16px rgba(10, 25, 47, 0.04);
-          }
-
-          .carousel-indicators {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 6px;
-            margin-top: 0.85rem;
-          }
-
-          .indicator-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #CBD5E1;
-            border: none;
-            cursor: pointer;
-            padding: 0;
-            transition: all 0.2s ease;
-          }
-
-          .indicator-dot.active {
-            width: 24px;
-            border-radius: 999px;
-            background-color: #F36F21;
-          }
+          .review-card { flex-basis: 260px; width: 260px; padding: 1.15rem 1.2rem 1rem; }
+          .reviews-track { gap: 1rem; animation-duration: 90s; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .reviews-track { animation: none; }
+          .reviews-marquee { overflow-x: auto; }
         }
       `}</style>
     </div>

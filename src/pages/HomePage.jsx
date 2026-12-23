@@ -3,7 +3,7 @@ import { HeroSlider } from '../components/HeroSlider';
 import { EcosystemCards } from '../components/EcosystemCards';
 import { ECommerceProductsSection } from '../components/ECommerceProductsSection';
 import { ReviewsCarousel } from '../components/ReviewsCarousel';
-import { REAL_TECHNOLOGIES, REAL_PRODUCTS, REAL_ACADEMY_COURSES, REAL_TESTIMONIALS } from '../data/realData';
+import { REAL_TECHNOLOGIES, REAL_PRODUCTS, REAL_ACADEMY_COURSES } from '../data/realData';
 import { Cpu, Sparkles, GraduationCap, Building2, ShieldCheck, ArrowRight, Star, CheckCircle, MessageSquare } from 'lucide-react';
 
 export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevice, openProductDetail, openSkincareDetail }) => {
@@ -411,11 +411,11 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
       <section className="testimonials-section" style={{ padding: '5rem 0', backgroundColor: '#F0F6FF' }}>
         <div className="container">
           <div className="section-header" style={{ marginBottom: '2.5rem' }}>
-            <span className="text-eyebrow">CLIENT VERIFIED REVIEWS</span>
-            <h2 className="heading-lg">Trusted by Leading Dermatologists & Surgeons</h2>
+            <span className="text-eyebrow">CUSTOMER & DOCTOR REVIEWS</span>
+            <h2 className="heading-lg">What Our Customers Say</h2>
           </div>
 
-          <ReviewsCarousel testimonials={REAL_TESTIMONIALS} />
+          <ReviewsCarousel />
         </div>
       </section>
 
