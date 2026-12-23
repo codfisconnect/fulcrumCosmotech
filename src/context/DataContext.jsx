@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { REAL_TECHNOLOGIES } from '../data/realData';
+import { REAL_TECHNOLOGIES, REAL_PRODUCTS } from '../data/realData';
 import { apiFetch } from '../lib/api';
 import { useAuth } from './AuthContext';
 
@@ -125,9 +125,13 @@ const defaultOrders = [
 
 
 export const DataProvider = ({ children }) => {
-  // Product access is driven by the authenticated API, never by a local seed/cache.
-  // This prevents unverified users seeing professional inventory during initial load.
-  const [products, setProducts] = useState([]);
+  // Product access is driven by the authenticated API. Until it responds
+  // (or if it is unreachable), fall back to the local catalogue of
+  // PERSONAL products only — professional inventory is never shown from
+  // local data, so unverified users cannot see it during initial load.
+  const [products, setProducts] = useState(() =>
+    REAL_PRODUCTS.filter((product) => product.audience === 'PERSONAL')
+  );
 
   const [technologies, setTechnologies] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.TECHNOLOGIES);
@@ -232,10 +236,11 @@ export const DataProvider = ({ children }) => {
           totalPages = Number(data?.pagination?.totalPages || 1);
           page += 1;
         } while (page <= totalPages && page <= 20);
-        if (active) setProducts(allRows.map(mapBackendProduct));
+        if (active && allRows.length > 0) setProducts(allRows.map(mapBackendProduct));
       } catch (err) {
-        console.error("Failed to load authorized products from the backend:", err);
-        if (active) setProducts([]);
+        // Keep the local PERSONAL catalogue fallback so the storefront
+        // still renders when the API is unreachable.
+        console.error("Failed to load authorized products from the backend, using local catalogue:", err);
       }
     };
     loadProducts();
