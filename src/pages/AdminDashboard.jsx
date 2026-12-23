@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { apiFetch } from '../lib/api';
 import './AdminDashboard.css';
+import { formatPersonName } from '../lib/formatName';
 
 export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { user, signOut } = useAuth();
@@ -169,7 +170,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const handleCustomerStatusChange = async (customer, nextStatus) => {
     try {
       await updateCustomerStatus(customer.id, nextStatus);
-      showNotification('Account for ' + customer.name + ' is now ' + nextStatus.toLowerCase() + '.');
+      showNotification('Account for ' + formatPersonName(customer.name) + ' is now ' + nextStatus.toLowerCase() + '.');
     } catch (error) {
       showNotification(error.message || 'Customer account status update failed.');
     }
@@ -889,7 +890,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                             <tr key={ord.id}>
                               <td className="font-bold text-blue">{ord.id}</td>
                               <td>
-                                <div><strong>{ord.customer}</strong></div>
+                                <div><strong>{formatPersonName(ord.customer)}</strong></div>
                                 <span style={{ fontSize: '0.75rem', color: '#64748B' }}>{ord.email}</span>
                               </td>
                               <td>{ord.date}</td>
@@ -969,7 +970,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                           .map((cust) => (
                             <tr key={cust.id}>
                               <td className="font-bold text-blue">
-                                {cust.name}
+                                {formatPersonName(cust.name)}
                                 <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 'normal' }}>{cust.email}</div>
                               </td>
                               <td>{cust.clinicName}</td>
@@ -1020,7 +1021,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                       <tbody>
                         {quotes.map((q) => (
                           <tr key={q.id}>
-                            <td className="font-bold text-blue">{q.name}</td>
+                            <td className="font-bold text-blue">{formatPersonName(q.name)}</td>
                             <td>
                               <div>Email: {q.email}</div>
                               <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Phone: {q.phone}</div>
@@ -1181,7 +1182,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                         <tbody>
                           {academyApplications.map((item) => (
                             <tr key={item.id}>
-                              <td><strong>{item.fullName}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{item.email}</div></td>
+                              <td><strong>{formatPersonName(item.fullName)}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{item.email}</div></td>
                               <td>{item.courseTitleSnapshot || item.course?.title || 'Academy course'}</td>
                               <td>{item.phone}</td>
                               <td>{item.qualification}</td>
@@ -1213,7 +1214,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                         <div key={item.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                             <div>
-                              <strong>{item.fullName}</strong>
+                              <strong>{formatPersonName(item.fullName)}</strong>
                               <div style={{ fontSize: 12, color: '#64748B' }}>{item.email} · {item.phone}</div>
                               <div style={{ marginTop: 6, color: '#0B4DA2', fontWeight: 700 }}>{item.subject}</div>
                             </div>
@@ -1241,7 +1242,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                   {accessLoading ? <p>Loading verification requests...</p> : doctorRequests.length === 0 ? <p>No verification requests found.</p> : doctorRequests.map((request) => (
                     <div key={request.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', marginTop: '1rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                        <div><strong>{request.user?.fullName || 'Applicant'}</strong><div>{request.user?.email}</div><div>Licence: {request.licenseNumber}</div><div>Clinic: {request.clinicName}</div></div>
+                        <div><strong>{formatPersonName(request.user?.fullName || '') || 'Applicant'}</strong><div>{request.user?.email}</div><div>Licence: {request.licenseNumber}</div><div>Clinic: {request.clinicName}</div></div>
                         <strong>{request.status}</strong>
                       </div>
                       <div style={{ marginTop: 10 }}>
@@ -1273,7 +1274,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                   {accessLoading ? <p>Loading partner applications...</p> : partnerApplications.length === 0 ? <p>No partner applications found.</p> : partnerApplications.map((application) => (
                     <div key={application.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', marginTop: '1rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                        <div><strong>{application.name || application.businessName}</strong><div>{application.phone}</div>{application.email ? <div>{application.email}</div> : null}<div>{[application.address, application.city, application.state].filter(Boolean).join(', ')}</div></div>
+                        <div><strong>{formatPersonName(application.name || '') || application.businessName}</strong><div>{application.phone}</div>{application.email ? <div>{application.email}</div> : null}<div>{[application.address, application.city, application.state].filter(Boolean).join(', ')}</div></div>
                         <strong>{application.status}</strong>
                       </div>
                       {application.status !== 'APPROVED' && (
@@ -1314,7 +1315,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                         <tbody>
                           {commissionRecords.map((commission) => (
                             <tr key={commission.id}>
-                              <td><strong>{commission.partner?.user?.fullName || 'Partner'}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{commission.partner?.user?.email}</div></td>
+                              <td><strong>{formatPersonName(commission.partner?.user?.fullName || '') || 'Partner'}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{commission.partner?.user?.email}</div></td>
                               <td>{commission.order?.orderNumber || commission.orderId}</td>
                               <td>{commission.pinCode}</td>
                               <td>{(commission.rateBps / 100).toFixed(2)}%</td>

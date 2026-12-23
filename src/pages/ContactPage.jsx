@@ -3,6 +3,7 @@ import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle } from 'lucide-re
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { formatPersonName } from '../lib/formatName';
 import { whatsappQuoteUrl } from '../lib/whatsapp';
 
 export const ContactPage = () => {
@@ -12,7 +13,7 @@ export const ContactPage = () => {
   const [error, setError] = useState('');
 
   const [formData, setFormData] = useState({
-    fullName: user?.user_metadata?.full_name || '',
+    fullName: formatPersonName(user?.user_metadata?.full_name || ''),
     email: user?.email || '',
     phone: user?.user_metadata?.phone || '',
     subject: 'General B2B Enquiry',
@@ -32,7 +33,7 @@ export const ContactPage = () => {
       await apiFetch('/api/enquiries', {
         method: 'POST',
         body: JSON.stringify({
-          fullName: formData.fullName,
+          fullName: formatPersonName(formData.fullName),
           email: formData.email,
           phone: formData.phone,
           subject: formData.subject,
@@ -164,7 +165,8 @@ export const ContactPage = () => {
                 <form onSubmit={handleSubmit}>
                   <div className="form-group">
                     <label className="form-label">Full Name *</label>
-                    <input type="text" name="fullName" required placeholder="Dr. Rajesh Varma" value={formData.fullName} onChange={handleChange} className="form-input" />
+                    <input type="text" name="fullName" required placeholder="Your full name" value={formData.fullName} onChange={handleChange}
+                        onBlur={(e) => setFormData((p) => ({ ...p, fullName: formatPersonName(e.target.value) }))} className="form-input" />
                   </div>
 
                   <div className="form-row-2">

@@ -4,6 +4,7 @@ import { useCart, cartItemUnitPrice } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { apiFetch } from '../lib/api';
+import { formatPersonName } from '../lib/formatName';
 
 const loadRazorpayCheckout = () => new Promise((resolve, reject) => {
   if (window.Razorpay) return resolve(true);
@@ -67,6 +68,8 @@ export const CheckoutModal = () => {
   const [checkoutNotice, setCheckoutNotice] = useState('');
   const [pendingOrder, setPendingOrder] = useState(null);
   const [paidOrder, setPaidOrder] = useState(null);
+  const [placedOrder, setPlacedOrder] = useState(null);
+  const [paymentConfigured, setPaymentConfigured] = useState(null);
   const [pinStatus, setPinStatus] = useState(''); // '', 'detecting', 'detected', 'fallback', 'notfound'
   const manualCityStateRef = useRef({ city: false, state: false });
   const detectedPinRef = useRef('');
@@ -83,11 +86,20 @@ export const CheckoutModal = () => {
     if (isCheckoutOpen && user) refreshCart?.().catch(() => {});
   }, [isCheckoutOpen, user?.id]);
 
+  // Know upfront whether online payment is live, so the button/copy
+  // never promise a Razorpay window that cannot open.
+  useEffect(() => {
+    if (!isCheckoutOpen) return;
+    apiFetch('/api/payments/config')
+      .then((cfg) => setPaymentConfigured(cfg?.paymentConfigured !== false))
+      .catch(() => setPaymentConfigured(null));
+  }, [isCheckoutOpen]);
+
   useEffect(() => {
     if (!user || !isCheckoutOpen) return;
     setFormData((previous) => ({
       ...previous,
-      fullName: previous.fullName || user.fullName || user.user_metadata?.full_name || '',
+      fullName: previous.fullName || formatPersonName(user.fullName || user.user_metadata?.full_name || ''),
       email: previous.email || user.email || '',
       phone: previous.phone || user.phone || user.user_metadata?.phone || '',
       clinicName: previous.clinicName || user.clinicName || user.user_metadata?.clinic_name || '',
@@ -154,8 +166,17 @@ export const CheckoutModal = () => {
         method: 'POST',
         body: JSON.stringify({ orderId: order.id }),
       });
-      if (paymentOrder.isMock) {
-        throw new Error('Razorpay test keys are not configured on the backend. The order is saved as pending; no payment was taken.');
+      if (paymentOrder.paymentConfigured === false || paymentOrder.configured === false
+          || paymentOrder.isMock || !paymentOrder.keyId) {
+        // Online payment not live yet: order is saved as
+        // PENDING_PAYMENT — show a clean confirmation, never open
+        // Razorpay without a key (raw "No key passed" error).
+        setPlacedOrder(order);
+        setPendingOrder(null);
+        setIsPaying(false);
+        await clearCart().catch(() => {});
+        await refreshOrders?.().catch(() => {});
+        return;
       }
       const loaded = await loadRazorpayCheckout();
       if (!loaded || !window.Razorpay) {
@@ -170,7 +191,7 @@ export const CheckoutModal = () => {
         description: 'Order ' + order.orderNumber,
         order_id: paymentOrder.razorpayOrderId,
         prefill: {
-          name: formData.fullName,
+          name: formatPersonName(formData.fullName),
           email: formData.email,
           contact: formData.phone,
         },
@@ -217,13 +238,16 @@ export const CheckoutModal = () => {
       checkout.open();
     } catch (error) {
       setIsPaying(false);
-      setCheckoutError(error.message || 'Unable to start the payment.');
+      const msg = String(error?.message || '');
+      setCheckoutError(/no key passed|razorpay|key_id/i.test(msg)
+        ? 'Could not start the payment right now. Your order is saved — our team will contact you to complete payment.'
+        : (msg || 'Unable to start the payment.'));
     }
   };
 
   const findOrCreateAddress = async () => {
     const addressPayload = {
-      fullName: formData.fullName.trim(),
+      fullName: formatPersonName(formData.fullName),
       phone: formData.phone.trim(),
       clinicName: formData.clinicName.trim() || null,
       line1: formData.address.trim(),
@@ -270,8 +294,14 @@ export const CheckoutModal = () => {
           addressId: address.id,
         }),
       });
-      setPendingOrder(order);
       await refreshOrders?.();
+      if (order.paymentConfigured === false) {
+        setPlacedOrder(order);
+        setIsPaying(false);
+        await clearCart().catch(() => {});
+        return;
+      }
+      setPendingOrder(order);
       await launchRazorpay(order);
     } catch (error) {
       setIsPaying(false);
@@ -297,7 +327,21 @@ export const CheckoutModal = () => {
       }}>
         <button onClick={handleClose} disabled={isPaying} aria-label="Close checkout" className="modal-close-btn"><X size={22} /></button>
 
-        {paidOrder ? (
+        {placedOrder ? (
+          <div style={{ textAlign: 'center', padding: '1.5rem 0.5rem' }}>
+            <CheckCircle size={54} color="#16A34A" />
+            <h2 style={{ color: '#0B4DA2', marginBottom: 8 }}>Order placed successfully</h2>
+            <p style={{ color: '#475569', lineHeight: 1.6 }}>
+              Thank you for your order with Fulcrum Cosmotech. Our team will contact you to complete payment.
+            </p>
+            <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', textAlign: 'left', margin: '1.25rem 0' }}>
+              <small style={{ color: '#64748B' }}>Order reference</small>
+              <div style={{ fontWeight: 800, color: '#0B4DA2', fontSize: '1.1rem' }}>{placedOrder.orderNumber}</div>
+              <div style={{ marginTop: 6, color: '#334155' }}>Amount: ₹ {(placedOrder.totalPaise / 100).toLocaleString('en-IN')}</div>
+            </div>
+            <button onClick={() => { setPlacedOrder(null); setPendingOrder(null); closeCheckout(); }} className="btn btn-primary btn-pill" style={{ width: '100%' }}>Continue Shopping</button>
+          </div>
+        ) : paidOrder ? (
           <div style={{ textAlign: 'center', padding: '1.5rem 0.5rem' }}>
             <CheckCircle size={54} color="#16A34A" />
             <h2 style={{ color: '#0B4DA2', marginBottom: 8 }}>Payment confirmed</h2>
@@ -317,7 +361,9 @@ export const CheckoutModal = () => {
                 {pendingOrder ? 'Complete Your Payment' : 'Delivery Details'}
               </h2>
               <p style={{ color: '#64748B', fontSize: '0.9rem', lineHeight: 1.5 }}>
-                {pendingOrder ? 'Your order is saved. Continue to the secure Razorpay checkout to complete payment.' : 'Enter the delivery address for your order. Payment is handled securely by Razorpay.'}
+                {pendingOrder ? 'Your order is saved. Continue to the secure checkout to complete payment.'
+                  : paymentConfigured === false ? 'Enter the delivery address for your order. Our team will contact you to complete payment.'
+                  : 'Enter the delivery address for your order. Payment is handled securely by Razorpay.'}
               </p>
             </div>
 
@@ -353,7 +399,8 @@ export const CheckoutModal = () => {
                 <form onSubmit={handlePlaceOrder} style={{ display: 'grid', gap: '0.9rem' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: '0.9rem' }}>
                     <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 700 }}>Full name
-                      <input required maxLength={120} value={formData.fullName} onChange={updateField('fullName')} />
+                      <input required maxLength={120} value={formData.fullName} onChange={updateField('fullName')}
+                        onBlur={(e) => setFormData((p) => ({ ...p, fullName: formatPersonName(e.target.value) }))} />
                     </label>
                     <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 700 }}>Email
                       <input required type="email" value={formData.email} onChange={updateField('email')} />
@@ -405,15 +452,17 @@ export const CheckoutModal = () => {
                     </div>
                   </div>
                   <button type="submit" disabled={isPaying || !cartItems.length} className="btn btn-orange btn-pill" style={{ width: '100%', padding: '0.9rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
-                    {isPaying ? 'Creating your order...' : 'Continue to Secure Payment'} <ArrowRight size={18} />
+                    {isPaying ? 'Creating your order...' : paymentConfigured === false ? 'Place Order' : 'Continue to Secure Payment'} <ArrowRight size={18} />
                   </button>
                 </form>
               </>
             )}
 
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#64748B', fontSize: 12, marginTop: '1rem' }}>
-              <ShieldCheck size={16} color="#0B4DA2" /> Your payment details are entered only in Razorpay checkout and are not stored by this website.
-            </div>
+            {paymentConfigured !== false && (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#64748B', fontSize: 12, marginTop: '1rem' }}>
+                <ShieldCheck size={16} color="#0B4DA2" /> Your payment details are entered only in Razorpay checkout and are not stored by this website.
+              </div>
+            )}
           </>
         )}
       </div>

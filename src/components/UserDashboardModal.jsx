@@ -3,6 +3,7 @@ import { X, User, FileText, Clock, ShieldCheck, CheckCircle2 } from 'lucide-reac
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import { localAuthStore } from '../lib/supabase';
+import { formatPersonName } from '../lib/formatName';
 
 export const UserDashboardModal = ({ isOpen, onClose }) => {
   const { user } = useAuth();
@@ -51,11 +52,11 @@ export const UserDashboardModal = ({ isOpen, onClose }) => {
             fontSize: '1.25rem',
             fontWeight: 800
           }}>
-            {user?.user_metadata?.full_name ? user.user_metadata.full_name.charAt(0) : (user?.email || 'U').charAt(0).toUpperCase()}
+            {(formatPersonName(user?.fullName || user?.user_metadata?.full_name || '') || (user?.email || 'U')).charAt(0).toUpperCase()}
           </div>
           <div>
             <h3 className="heading-md" style={{ fontSize: '1.25rem' }}>
-              {user?.fullName || user?.user_metadata?.full_name || (user?.email || '').split('@')[0] || 'My Account'}
+              {formatPersonName(user?.fullName || user?.user_metadata?.full_name || '') || (user?.email || '').split('@')[0] || 'My Account'}
             </h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.85rem', color: '#64748B', marginTop: '0.2rem' }}>
               <span>{user?.email || ''}</span>

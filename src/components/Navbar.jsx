@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { FulcrumLogo } from './FulcrumLogo';
+import { formatPersonName } from '../lib/formatName';
 
 export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModal, openDashboardModal }) => {
  const { user, role, signOut } = useAuth();
@@ -187,7 +188,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                 }}
               >
                 <User size={16} />
-                <span>{role?.toLowerCase() === 'admin' ? 'Admin Executive' : (user?.user_metadata?.full_name || (user?.email || 'User').split('@')[0])}</span>
+                <span>{role?.toLowerCase() === 'admin' ? 'Admin Executive' : (formatPersonName(user?.user_metadata?.full_name || '') || (user?.email || 'User').split('@')[0])}</span>
               </button>
 
               {userDropdownOpen && (

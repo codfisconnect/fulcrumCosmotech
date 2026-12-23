@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, Lock, ShieldCheck, CheckCircle, AlertCircle, UserCheck, Mail, KeyRound } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
+import { formatPersonName } from '../lib/formatName';
 
 // Simple account access for normal users:
 //  - Primary: email OTP. Sign up = name + email -> OTP; sign in =
@@ -82,7 +83,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
     }
     setLoading(true);
     try {
-      const res = await verifyEmailOtp({ email, otp, fullName: fullName.trim() || undefined });
+      const res = await verifyEmailOtp({ email, otp, fullName: formatPersonName(fullName) || undefined });
       finish(res, res.created || formMode === 'signup');
     } catch (err) {
       if (err?.code === 'NAME_REQUIRED') {
@@ -104,7 +105,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
     setLoading(true);
     try {
       if (formMode === 'signup') {
-        const res = await signUp({ email, password, fullName: fullName.trim() });
+        const res = await signUp({ email, password, fullName: formatPersonName(fullName) });
         finish(res, true);
       } else {
         const res = await signIn({ email, password, expectedRole: 'user' });
@@ -163,6 +164,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
         id="auth-full-name" type="text" autoComplete="name" required
         placeholder="Your full name" value={fullName}
         onChange={(e) => { setFullName(e.target.value); setErrorMsg(''); }}
+        onBlur={(e) => setFullName(formatPersonName(e.target.value))}
         style={inputStyle}
       />
     </div>

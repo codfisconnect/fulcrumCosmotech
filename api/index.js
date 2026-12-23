@@ -31,6 +31,39 @@ const JWT_SECRET = process.env.JWT_SECRET || '';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
 const now = () => new Date().toISOString();
+
+// Online payment is live only when Razorpay keys are set in Vercel env
+// (RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET). Until then orders are saved
+// as PENDING_PAYMENT and the UI shows a clean order-placed message —
+// Razorpay is never opened without a key.
+const paymentConfigured = () =>
+  Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+
+// Person-name formatting, mirrored from src/lib/formatName.js:
+// "syed salman" -> "Syed Salman". Person names only — never
+// clinic/business/product names (acronyms stay untouched).
+const NAME_TITLES = new Set(['dr', 'mr', 'mrs', 'ms', 'miss', 'prof', 'er', 'adv']);
+const formatNameSegment = (segment) => {
+  if (!segment) return segment;
+  const lower = segment.toLowerCase();
+  if (NAME_TITLES.has(lower)) return lower.charAt(0).toUpperCase() + lower.slice(1);
+  const letters = segment.replace(/[^A-Za-z]/g, '');
+  if (!letters) return segment;
+  const isAllCaps = letters === letters.toUpperCase();
+  const isAllLower = letters === letters.toLowerCase();
+  if (isAllCaps && letters.length <= 2) return segment; // initials: AJ, KP
+  if (isAllCaps || isAllLower) {
+    return segment.charAt(0).toUpperCase() + segment.slice(1).toLowerCase();
+  }
+  return segment.charAt(0).toUpperCase() + segment.slice(1);
+};
+const formatPersonName = (value) => {
+  const name = String(value ?? '').trim().replace(/\s+/g, ' ');
+  if (!name) return '';
+  return name.split(' ').map((word) => word.split(/([-'.])/)
+    .map((part) => (part === '-' || part === "'" || part === '.' ? part : formatNameSegment(part)))
+    .join('')).join(' ');
+};
 const uid = (p) => `${p}_${crypto.randomUUID()}`;
 const b64u = (b) => Buffer.from(b).toString('base64url');
 
@@ -412,7 +445,7 @@ async function saveDb(db) {
 }
 
 const publicUser = (u) => u && ({
-  id: u.id, email: u.email, fullName: u.fullName, phone: u.phone || null,
+  id: u.id, email: u.email, fullName: formatPersonName(u.fullName), phone: u.phone || null,
   clinicName: (u.clinicName && u.clinicName !== FAKE_DEFAULT_CLINIC) ? u.clinicName : null, role: u.role, isActive: u.isActive !== false,
   doctorVerification: u.doctorVerification || null, createdAt: u.createdAt,
 });
@@ -473,7 +506,7 @@ export default async function handler(req, res) {
       }
       const newUser = {
         id: uid('usr'), email, passwordHash: hashPassword(body.password),
-        fullName: String(body.fullName || '').trim() || email.split('@')[0], phone: regPhone,
+        fullName: formatPersonName(body.fullName) || email.split('@')[0], phone: regPhone,
         clinicName: null, role: 'CUSTOMER', isActive: true, createdAt: now(),
       };
       db.users.push(newUser); dirty = true;
@@ -585,7 +618,7 @@ export default async function handler(req, res) {
           message: 'Incorrect OTP. Please check and try again.' });
       }
       let account = db.users.find((u) => u.email === email);
-      const fullName = String(body.fullName || '').trim();
+      const fullName = formatPersonName(body.fullName);
       if (!account && fullName.length < 2) {
         // OTP is correct but not consumed yet: UI asks for the name,
         // then resubmits the same OTP to create the account.
@@ -681,7 +714,7 @@ export default async function handler(req, res) {
           message: 'Incorrect OTP. Please check and try again.' });
       }
       let account = db.users.find((u) => normalizePhone(u.phone) === phone);
-      const fullName = String(body.fullName || '').trim();
+      const fullName = formatPersonName(body.fullName);
       if (!account && fullName.length < 2) {
         // OTP is correct but not consumed yet: UI asks for the name,
         // then resubmits the same OTP to create the account.
@@ -708,7 +741,7 @@ export default async function handler(req, res) {
     if (parts[0] === 'auth' && parts[1] === 'profile') {
       if (!requireUser()) return;
       if (method === 'PUT') {
-        if (body.fullName !== undefined) user.fullName = String(body.fullName || '').trim() || user.fullName;
+        if (body.fullName !== undefined) user.fullName = formatPersonName(body.fullName) || user.fullName;
         if (body.clinicName !== undefined) {
           const clinic = String(body.clinicName || '').trim();
           user.clinicName = (clinic && clinic !== FAKE_DEFAULT_CLINIC) ? clinic : null;
@@ -931,11 +964,15 @@ export default async function handler(req, res) {
     const leadCollections = { enquiries: 'enquiries', quotes: 'quotes' };
     if (method === 'POST' && leadCollections[parts[0]]) {
       const lead = { id: uid('lead'), ...body, status: 'NEW', createdAt: now() };
+      if (lead.fullName) lead.fullName = formatPersonName(lead.fullName);
+      if (lead.name) lead.name = formatPersonName(lead.name);
+      if (lead.contactName) lead.contactName = formatPersonName(lead.contactName);
       db[leadCollections[parts[0]]].unshift(lead); dirty = true;
       return finish(201, lead);
     }
     if (method === 'POST' && parts[0] === 'academy' && parts[1] === 'applications') {
       const app = { id: uid('academy'), ...body, status: 'NEW', createdAt: now() };
+      if (app.fullName) app.fullName = formatPersonName(app.fullName);
       db.academyApplications.unshift(app); dirty = true;
       return finish(201, app);
     }
@@ -967,6 +1004,11 @@ export default async function handler(req, res) {
         dirty = true; return finish(200, wishlistView());
       }
       return send(404, 'Not found.');
+    }
+
+    // Public: lets checkout UI know whether online payment is live.
+    if (parts[0] === 'payments' && parts[1] === 'config' && method === 'GET') {
+      return send(200, { paymentConfigured: paymentConfigured() });
     }
 
     // ---------- cart / addresses / orders ----------
@@ -1009,11 +1051,12 @@ export default async function handler(req, res) {
         if (method === 'GET') return send(200, mine);
         if (method === 'POST') {
           const addr = { id: uid('addr'), userId: user.id, ...body, createdAt: now() };
+          if (addr.fullName) addr.fullName = formatPersonName(addr.fullName);
           db.addresses.push(addr); dirty = true; return finish(201, addr);
         }
         const addr = db.addresses.find((a) => a.id === parts[1] && a.userId === user.id);
         if (!addr) return send(404, 'Address not found.');
-        if (method === 'PUT') { Object.assign(addr, body, { id: addr.id, userId: user.id }); dirty = true; return finish(200, addr); }
+        if (method === 'PUT') { Object.assign(addr, body, { id: addr.id, userId: user.id }); if (addr.fullName) addr.fullName = formatPersonName(addr.fullName); dirty = true; return finish(200, addr); }
         if (method === 'DELETE') { db.addresses = db.addresses.filter((a) => a.id !== addr.id); dirty = true; return finish(200, { deleted: true }); }
       }
       if (parts[0] === 'orders') {
@@ -1039,11 +1082,12 @@ export default async function handler(req, res) {
             id: uid('ord'), orderNumber: `FC-${Date.now().toString(36).toUpperCase()}`,
             userId: user.id, items, totalPaise: items.reduce((s, i) => s + i.unitPricePaise * i.quantity, 0),
             orderStatus: 'PENDING_PAYMENT', paymentStatus: 'PENDING', paymentMethod: body.paymentMethod || 'RAZORPAY',
-            shippingSnapshot: body.shippingAddress || body.address || {},
+            shippingSnapshot: body.shippingAddress || body.address
+              || db.addresses.find((a) => a.id === body.addressId && a.userId === user.id) || {},
             createdAt: now(),
           };
           db.orders.unshift(order); cart.items = []; dirty = true;
-          return finish(201, order);
+          return finish(201, { ...order, paymentConfigured: paymentConfigured() });
         }
         const order = db.orders.find((o) => o.id === parts[1] || o.orderNumber === parts[1]);
         if (!order) return send(404, 'Order not found.');
@@ -1058,11 +1102,57 @@ export default async function handler(req, res) {
         }
       }
       if (parts[0] === 'payments') {
-        // Razorpay keys are not configured yet: order stays PENDING_PAYMENT.
-        if (parts[1] === 'create-order') {
-          return send(200, { configured: false, message: 'Online payment is not configured yet. Your order is saved as pending payment.' });
+        if (parts[1] === 'config' && method === 'GET') {
+          return send(200, { paymentConfigured: paymentConfigured() });
         }
-        return send(400, 'Online payment is not configured yet.');
+        if (parts[1] === 'create-order' && method === 'POST') {
+          const order = db.orders.find((o) => o.id === body.orderId && o.userId === user.id);
+          if (!order) return send(404, 'Order not found.');
+          if (!paymentConfigured()) {
+            // No keys yet: order stays PENDING_PAYMENT, team completes
+            // payment with the customer directly. Never open Razorpay.
+            return send(200, { paymentConfigured: false, configured: false,
+              message: 'Order placed. Our team will contact you to complete payment.' });
+          }
+          try {
+            const auth = Buffer.from(
+              `${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString('base64');
+            const resp = await fetch('https://api.razorpay.com/v1/orders', {
+              method: 'POST',
+              headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ amount: order.totalPaise, currency: 'INR',
+                receipt: order.orderNumber, notes: { orderId: order.id } }),
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.id) {
+              console.error('Razorpay order create failed', resp.status);
+              return send(502, 'Could not start the payment right now. Your order is saved — please retry.');
+            }
+            order.razorpayOrderId = data.id; dirty = true;
+            return finish(200, { paymentConfigured: true, configured: true,
+              keyId: process.env.RAZORPAY_KEY_ID, razorpayOrderId: data.id,
+              amountPaise: order.totalPaise, currency: 'INR' });
+          } catch (e) {
+            console.error('Razorpay order create error', e.message);
+            return send(502, 'Could not start the payment right now. Your order is saved — please retry.');
+          }
+        }
+        if (parts[1] === 'verify' && method === 'POST') {
+          const order = db.orders.find((o) => o.id === body.orderId && o.userId === user.id);
+          if (!order) return send(404, 'Order not found.');
+          if (!paymentConfigured()) return send(200, { verified: false, paymentConfigured: false });
+          const expect = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+            .update(`${body.razorpayOrderId}|${body.razorpayPaymentId}`).digest('hex');
+          const ok = typeof body.razorpaySignature === 'string'
+            && body.razorpaySignature.length === expect.length
+            && crypto.timingSafeEqual(Buffer.from(body.razorpaySignature), Buffer.from(expect));
+          if (!ok) return send(200, { verified: false });
+          order.paymentStatus = 'PAID'; order.orderStatus = 'CONFIRMED';
+          order.razorpayPaymentId = body.razorpayPaymentId;
+          dirty = true;
+          return finish(200, { verified: true, order });
+        }
+        return send(404, 'Not found.');
       }
     }
 
@@ -1070,7 +1160,7 @@ export default async function handler(req, res) {
     // Simple form: name, phone, city, state. Recorded for admin; the
     // applicant is also sent to the client's WhatsApp from the frontend.
     if (parts[0] === 'channel-partners' && parts[1] === 'apply' && method === 'POST') {
-      const name = String(body.name || body.contactName || '').trim();
+      const name = formatPersonName(body.name || body.contactName || '');
       const digits = String(body.phone || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
       const city = String(body.city || '').trim();
       const state = String(body.state || '').trim();
@@ -1155,7 +1245,7 @@ export default async function handler(req, res) {
       }
       if (parts[1] === 'doctor-verifications' && method === 'GET') {
         return send(200, db.users.filter((u) => u.doctorVerification).map((u) => ({
-          id: u.doctorVerification.id, userId: u.id, fullName: u.fullName, email: u.email, ...u.doctorVerification,
+          id: u.doctorVerification.id, userId: u.id, fullName: formatPersonName(u.fullName), email: u.email, ...u.doctorVerification,
         })));
       }
       if (parts[1] === 'doctor-verifications' && parts[3] === 'review') {

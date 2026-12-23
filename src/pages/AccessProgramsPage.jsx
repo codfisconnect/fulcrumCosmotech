@@ -6,6 +6,7 @@ import { ProductsPage } from './ProductsPage';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
 import { INDIAN_CITIES } from '../data/indianCities';
 import { channelPartnerWhatsAppUrl } from '../lib/whatsapp';
+import { formatPersonName } from '../lib/formatName';
 
 const PARTNER_AGREEMENT_VERSION = 'FC-CHANNEL-PARTNER-ACK-2026-12-1';
 
@@ -31,7 +32,7 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
   const [form, setForm] = useState({
     licenseNumber: '', clinicName: '', businessName: '', contactName: '',
     phone: user?.phone || '', email: user?.email || '', address: '', city: '', state: '', message: '',
-    name: user?.fullName || '',
+    name: formatPersonName(user?.fullName || ''),
   });
   const [cityQuery, setCityQuery] = useState('');
   const [cityOpen, setCityOpen] = useState(false);
@@ -110,7 +111,7 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
 
   const submitPartner = async (event) => {
     event.preventDefault();
-    const name = form.name.trim();
+    const name = formatPersonName(form.name);
     const digits = form.phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
     if (name.length < 2) { setError('Please enter your full name.'); return; }
     if (!/^[6-9]\d{9}$/.test(digits)) { setError('Please enter a valid 10-digit Indian mobile number.'); return; }
@@ -242,7 +243,8 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
               {isPartner ? (
                 <>
                   <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Full Name
-                    <input required maxLength={120} autoComplete="name" placeholder="Your full name" style={fieldStyle} value={form.name} onChange={update('name')} />
+                    <input required maxLength={120} autoComplete="name" placeholder="Your full name" style={fieldStyle} value={form.name} onChange={update('name')}
+                      onBlur={(e) => setForm((c) => ({ ...c, name: formatPersonName(e.target.value) }))} />
                   </label>
                   <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Phone Number
                     <input required type="tel" inputMode="tel" autoComplete="tel" maxLength={16} placeholder="+91 98765 43210" style={fieldStyle} value={form.phone} onChange={update('phone')} />

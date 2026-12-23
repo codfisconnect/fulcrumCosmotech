@@ -12,6 +12,7 @@ import './UserDashboard.css';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
 import { isProfessionalProduct } from '../lib/whatsapp';
 import { apiFetch } from '../lib/api';
+import { formatPersonName } from '../lib/formatName';
 
 export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { user, signOut, role, refreshProfile } = useAuth();
@@ -48,7 +49,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
       // Only values the user actually provided; anything not given
       // stays empty (no default name/clinic/phone).
       setProfile((previous) => ({
-        fullName: user.fullName || user.user_metadata?.full_name || '',
+        fullName: formatPersonName(user.fullName || user.user_metadata?.full_name || ''),
         email: user.email || '',
         phone: user.phone || user.user_metadata?.phone || '',
         clinicName: user.clinicName || user.user_metadata?.clinic_name || '',
@@ -63,7 +64,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
       await apiFetch('/api/auth/profile', {
         method: 'PUT',
         body: JSON.stringify({
-          fullName: profile.fullName.trim(),
+          fullName: formatPersonName(profile.fullName),
           clinicName: profile.clinicName.trim() || null,
           phone: profile.phone.trim() || null,
         }),
@@ -102,7 +103,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
       {/* Demo Account Indicator Banner */}
       <div className="demo-role-banner">
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <span>Logged in as: <strong>{profile.fullName}</strong>{profile.clinicName ? <> ({profile.clinicName})</> : null}</span>
+          <span>Logged in as: <strong>{formatPersonName(profile.fullName)}</strong>{profile.clinicName ? <> ({profile.clinicName})</> : null}</span>
           {role?.toLowerCase() === 'admin' && (
             <button onClick={() => setActivePage('admin-dashboard')} className="btn-switch-admin">
               <ShieldCheck size={14} /> Go to Admin Executive Center
@@ -130,7 +131,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                 <User size={28} color="#0B4DA2" />
               </div>
               <div className="user-avatar-info">
-                <h4>{profile.fullName}</h4>
+                <h4>{formatPersonName(profile.fullName)}</h4>
                 <span className="user-role-badge">
                   {role?.toLowerCase() === 'admin' ? 'ADMINISTRATOR' : 'CUSTOMER ACCOUNT'}
                 </span>
@@ -232,7 +233,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                 <div className="user-welcome-card">
                   <div>
                     <span className="welcome-sub">WELCOME BACK</span>
-                    <h2>Welcome back, {profile.fullName}</h2>
+                    <h2>Welcome back, {formatPersonName(profile.fullName)}</h2>
                     <p>Manage your Fulcrum Cosmotech account, orders and clinical products.</p>
                   </div>
                   <button onClick={() => setActivePage('products')} className="btn btn-orange btn-pill">
@@ -419,6 +420,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                         type="text"
                         value={profile.fullName}
                         onChange={(e) => setProfile({ ...profile, fullName: e.target.value })}
+                        onBlur={(e) => setProfile((p) => ({ ...p, fullName: formatPersonName(e.target.value) }))}
                         placeholder="Your full name"
                         required
                       />

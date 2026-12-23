@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { INDIAN_CITIES } from '../data/indianCities';
 import { b2bQuoteWhatsAppUrl } from '../lib/whatsapp';
 import { apiFetch } from '../lib/api';
+import { formatPersonName } from '../lib/formatName';
 
 const fieldStyle = {
   width: '100%', minHeight: 48, padding: '0.85rem 1rem', border: '1px solid #CBD5E1',
@@ -30,7 +31,7 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
     if (user) {
       setForm((prev) => ({
         ...prev,
-        name: prev.name || user.user_metadata?.full_name || '',
+        name: prev.name || formatPersonName(user.user_metadata?.full_name || ''),
         phone: prev.phone || user.user_metadata?.phone || '',
       }));
     }
@@ -52,7 +53,7 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const name = form.name.trim();
+    const name = formatPersonName(form.name);
     const digits = form.phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
     if (name.length < 2) { setError('Please enter your full name.'); return; }
     if (!/^[6-9]\d{9}$/.test(digits)) { setError('Please enter a valid 10-digit Indian mobile number.'); return; }
@@ -99,7 +100,7 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
             </div>
             <h3 className="heading-md">Request Submitted</h3>
             <p style={{ fontSize: '0.9rem', color: '#64748B', margin: '0.5rem 0 1.5rem' }}>
-              Thank you, <strong>{form.name}</strong>. Our team will contact you shortly.
+              Thank you, <strong>{formatPersonName(form.name)}</strong>. Our team will contact you shortly.
             </p>
             <button onClick={onClose} className="btn btn-primary">Done</button>
           </div>
@@ -122,7 +123,8 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
               <label style={labelStyle}>Full Name
                 <input required maxLength={120} autoComplete="name" placeholder="Your full name"
-                  style={fieldStyle} value={form.name} onChange={update('name')} />
+                  style={fieldStyle} value={form.name} onChange={update('name')}
+                  onBlur={(e) => setForm((c) => ({ ...c, name: formatPersonName(e.target.value) }))} />
               </label>
               <label style={labelStyle}>Phone Number
                 <input required type="tel" inputMode="tel" autoComplete="tel" maxLength={16}
