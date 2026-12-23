@@ -85,9 +85,9 @@ const publicUser = (u) => u && ({
 const withCategory = (db, p) => ({
   ...p, category: db.categories.find((c) => c.id === p.categoryId) || null,
 });
-const canSeeProfessional = (user) =>
-  user && (user.role === 'ADMIN' || user.role === 'STAFF' ||
-    user.doctorVerification?.status === 'APPROVED');
+// Professional products are visible and purchasable by everyone (Salman,
+// 23 Dec 2026): doctor-specific items carry a not-recommended notice in
+// the UI, but there is no verification/licence gate on viewing or buying.
 
 export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
@@ -198,19 +198,18 @@ export default async function handler(req, res) {
         const page = Math.max(1, Number(url.searchParams.get('page') || 1));
         const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 50)));
         let rows = db.products.filter((p) => p.isActive !== false);
-        if (!canSeeProfessional(user)) rows = rows.filter((p) => p.audience !== 'PROFESSIONAL');
         const total = rows.length;
         rows = rows.slice((page - 1) * limit, page * limit).map((p) => withCategory(db, p));
         return send(200, { items: rows, pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } });
       }
       if (method === 'GET' && parts[1] === 'slug') {
         const p = db.products.find((x) => x.slug === parts[2] && x.isActive !== false);
-        if (!p || (p.audience === 'PROFESSIONAL' && !canSeeProfessional(user))) return send(404, 'Product not found.');
+        if (!p) return send(404, 'Product not found.');
         return send(200, withCategory(db, p));
       }
       if (method === 'GET') {
         const p = db.products.find((x) => (x.id === parts[1] || x.slug === parts[1]) && x.isActive !== false);
-        if (!p || (p.audience === 'PROFESSIONAL' && !canSeeProfessional(user))) return send(404, 'Product not found.');
+        if (!p) return send(404, 'Product not found.');
         return send(200, withCategory(db, p));
       }
       if (!requireAdmin()) return;
@@ -351,7 +350,9 @@ export default async function handler(req, res) {
             id: uid('ord'), orderNumber: `FC-${Date.now().toString(36).toUpperCase()}`,
             userId: user.id, items, totalPaise: items.reduce((s, i) => s + i.unitPricePaise * i.quantity, 0),
             orderStatus: 'PENDING_PAYMENT', paymentStatus: 'PENDING', paymentMethod: body.paymentMethod || 'RAZORPAY',
-            shippingSnapshot: body.shippingAddress || body.address || {}, createdAt: now(),
+            shippingSnapshot: body.shippingAddress || body.address || {},
+            doctorName: body.doctorName || null, hospitalName: body.hospitalName || null,
+            createdAt: now(),
           };
           db.orders.unshift(order); cart.items = []; dirty = true;
           return finish(201, order);

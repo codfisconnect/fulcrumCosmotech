@@ -95,7 +95,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
         <section className="products-header">
 
           <span className="products-eyebrow">
-            {audience === 'PROFESSIONAL' ? 'VERIFIED PROFESSIONALS' : 'PREMIUM SKINCARE'}
+            {audience === 'PROFESSIONAL' ? 'DOCTOR-SPECIFIC • PROFESSIONAL USE' : 'PREMIUM SKINCARE'}
           </span>
 
           <h1>
@@ -103,7 +103,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           </h1>
 
           <p>
-            {audience === 'PROFESSIONAL' ? 'Professional-use skincare products for verified medical practitioners and clinics.' : 'Explore skincare products selected for everyday routines, skin comfort, and care.'}
+            {audience === 'PROFESSIONAL' ? 'Professional-use skincare made for doctors and clinics. These are doctor-specific items — not recommended for general consumers.' : 'Explore skincare products selected for everyday routines, skin comfort, and care.'}
           </p>
 
         </section>

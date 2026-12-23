@@ -125,13 +125,11 @@ const defaultOrders = [
 
 
 export const DataProvider = ({ children }) => {
-  // Product access is driven by the authenticated API. Until it responds
-  // (or if it is unreachable), fall back to the local catalogue of
-  // PERSONAL products only — professional inventory is never shown from
-  // local data, so unverified users cannot see it during initial load.
-  const [products, setProducts] = useState(() =>
-    REAL_PRODUCTS.filter((product) => product.audience === 'PERSONAL')
-  );
+  // Until the API responds (or if it is unreachable), fall back to the
+  // full local catalogue. Professional products are visible to everyone
+  // (doctor-specific notice only, no purchase restriction), so the
+  // fallback matches live API behaviour.
+  const [products, setProducts] = useState(() => REAL_PRODUCTS);
 
   const [technologies, setTechnologies] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.TECHNOLOGIES);

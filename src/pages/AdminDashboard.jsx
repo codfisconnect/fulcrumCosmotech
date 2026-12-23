@@ -1227,7 +1227,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 <label>Product audience *</label>
                 <select value={newProdData.audience} onChange={(e) => setNewProdData({ ...newProdData, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
                   <option value="PERSONAL">Premium personal skincare</option>
-                  <option value="PROFESSIONAL">Professional skincare (verified doctors)</option>
+                  <option value="PROFESSIONAL">Professional skincare (doctor-specific)</option>
                 </select>
               </div>
 
@@ -1289,7 +1289,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 <label>Product audience *</label>
                 <select value={editingProduct.audience || 'PERSONAL'} onChange={(e) => setEditingProduct({ ...editingProduct, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
                   <option value="PERSONAL">Premium personal skincare</option>
-                  <option value="PROFESSIONAL">Professional skincare (verified doctors)</option>
+                  <option value="PROFESSIONAL">Professional skincare (doctor-specific)</option>
                 </select>
               </div>
 

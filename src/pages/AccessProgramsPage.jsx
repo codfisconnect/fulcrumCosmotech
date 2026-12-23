@@ -11,7 +11,7 @@ const fieldStyle = {
   borderRadius: 10, fontSize: '0.95rem', color: '#0F172A', background: '#FFFFFF',
 };
 
-export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincareDetail }) => {
+const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareDetail }) => {
   const { user, refreshProfile } = useAuth();
   const isPartner = mode === 'partner';
   const [loading, setLoading] = useState(Boolean(user));
@@ -268,3 +268,62 @@ export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincar
     </main>
   );
 };
+
+
+// Professional skincare: visible and purchasable by everyone — no licence
+// or verification gate (Salman, 23 Dec 2026). Doctor-specific notice plus
+// optional Doctor Name / Hospital Name, stored locally and attached to
+// the order at checkout. Products show whether the fields are filled or not.
+const ProfessionalSkincarePage = ({ openSkincareDetail }) => {
+  const [details, setDetails] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('fulcrum_professional_details') || '{}'); }
+    catch { return {}; }
+  });
+  const update = (key) => (event) => {
+    const next = { ...details, [key]: event.target.value };
+    setDetails(next);
+    try { localStorage.setItem('fulcrum_professional_details', JSON.stringify(next)); } catch { /* ignore */ }
+  };
+  const inputStyle = { ...fieldStyle, fontSize: 16, minHeight: 48 };
+  return (
+    <main style={{ background: '#F8FAFC', minHeight: '65vh', padding: '1.25rem 1rem 3rem' }}>
+      <div style={{ maxWidth: 1100, margin: '0 auto', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '1rem' }}>
+        <section aria-label="Professional use notice" style={{
+          background: '#FFF7ED', border: '1px solid #FDBA74', borderRadius: 16,
+          padding: '1rem 1.1rem', display: 'grid', gap: '0.85rem',
+        }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+            <AlertCircle size={22} color="#EA580C" style={{ flexShrink: 0, marginTop: 2 }} />
+            <div>
+              <strong style={{ color: '#9A3412', fontSize: '1rem' }}>Doctor-specific products</strong>
+              <p style={{ color: '#7C2D12', margin: '0.3rem 0 0', lineHeight: 1.55, fontSize: '0.92rem' }}>
+                These are professional-use items made for doctors and clinics. They are
+                not recommended for general consumers — please buy only if you are a
+                medical professional or under a doctor's guidance.
+              </p>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '0.75rem' }}>
+            <label style={{ display: 'grid', gap: 6, color: '#7C2D12', fontWeight: 700, fontSize: '0.9rem' }}>
+              Doctor Name
+              <input style={inputStyle} maxLength={120} placeholder="Dr. Your Name"
+                value={details.doctorName || ''} onChange={update('doctorName')} autoComplete="name" />
+            </label>
+            <label style={{ display: 'grid', gap: 6, color: '#7C2D12', fontWeight: 700, fontSize: '0.9rem' }}>
+              Hospital Name
+              <input style={inputStyle} maxLength={160} placeholder="Hospital / clinic name"
+                value={details.hospitalName || ''} onChange={update('hospitalName')} autoComplete="organization" />
+            </label>
+          </div>
+        </section>
+        <ProductsPage audience="PROFESSIONAL" openSkincareDetail={openSkincareDetail} />
+      </div>
+    </main>
+  );
+};
+
+export const AccessProgramsPage = ({ mode = 'doctor', openAuthModal, openSkincareDetail }) => (
+  mode === 'partner'
+    ? <AccessProgramsPageInner mode={mode} openAuthModal={openAuthModal} openSkincareDetail={openSkincareDetail} />
+    : <ProfessionalSkincarePage openSkincareDetail={openSkincareDetail} />
+);
