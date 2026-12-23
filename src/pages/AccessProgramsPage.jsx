@@ -317,7 +317,7 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
               {error && <p role="alert" style={{ color: '#B91C1C', margin: 0 }}>{error}</p>}
               {notice && <p role="status" style={{ color: '#15803D', margin: 0 }}>{notice}</p>}
               {!user && !isPartner && <p style={{ color: '#64748B', margin: 0 }}>Please sign in or create an account before submitting an application.</p>}
-              <button type="submit" disabled={submitting || (!isPartner && (loading || status === 'PENDING'))} style={{ border: 0, borderRadius: 999, minHeight: 52, padding: '0.9rem 1.5rem', background: isPartner ? '#25D366' : '#F36F21', color: '#FFFFFF', fontSize: 16, fontWeight: 800, cursor: submitting ? 'wait' : 'pointer', opacity: submitting ? 0.65 : 1 }}>
+              <button type="submit" disabled={submitting || (!isPartner && (loading || status === 'PENDING'))} style={{ border: 0, borderRadius: 999, minHeight: 52, padding: '0.9rem 1.5rem', background: isPartner ? 'linear-gradient(135deg, #1E6B34 0%, #144D24 100%)' : '#F36F21', color: '#FFFFFF', fontSize: 16, fontWeight: 800, cursor: submitting ? 'wait' : 'pointer', opacity: submitting ? 0.65 : 1 }}>
                 {submitting ? 'Submitting...' : isPartner ? 'Submit Application on WhatsApp' : status === 'PENDING' ? 'Application under review' : 'Submit Verification Details'}
               </button>
             </form>
@@ -331,31 +331,11 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
 
 // Professional skincare (client-confirmed rule, 23 Dec 2026): products and
 // prices are displayed to everyone with a professional-use disclaimer, but
-// there is NO direct purchase on the website. Quote/purchase happens on the
+// there is NO direct purchase on the website. Ordering happens on the
 // client's WhatsApp, where genuine doctors are verified before supply.
 const ProfessionalSkincarePage = ({ openSkincareDetail }) => (
-  <main style={{ background: '#F8FAFC', minHeight: '65vh', padding: '1.25rem 1rem 3rem' }}>
-    <div style={{ maxWidth: 1100, margin: '0 auto', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '1rem' }}>
-      <section aria-label="Professional use disclaimer" style={{
-        background: '#FFF7ED', border: '1px solid #FDBA74', borderRadius: 16,
-        padding: '1rem 1.1rem', display: 'grid', gap: '0.85rem',
-      }}>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-          <AlertCircle size={22} color="#EA580C" style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>
-            <strong style={{ color: '#9A3412', fontSize: '1rem' }}>For professional use only</strong>
-            <p style={{ color: '#7C2D12', margin: '0.3rem 0 0', lineHeight: 1.55, fontSize: '0.92rem' }}>
-              These products are for doctors and clinics only and are not sold
-              directly on this website. To get a quote or place an order,
-              contact us on WhatsApp — our team will verify your professional
-              details there and arrange supply.
-            </p>
-          </div>
-        </div>
-        <WhatsAppQuoteButton style={{ justifySelf: 'start' }} />
-      </section>
-      <ProductsPage audience="PROFESSIONAL" openSkincareDetail={openSkincareDetail} />
-    </div>
+  <main style={{ background: '#F8FAFC', minHeight: '65vh', padding: '0.5rem 0 2rem' }}>
+    <ProductsPage audience="PROFESSIONAL" openSkincareDetail={openSkincareDetail} />
   </main>
 );
 

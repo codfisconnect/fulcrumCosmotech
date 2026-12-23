@@ -303,7 +303,7 @@ export default async function handler(req, res) {
           const p = db.products.find((x) => x.id === body.productId || x.slug === body.productId);
           if (!p) return send(404, 'Product not found.');
           if ((p.audience || 'PERSONAL') === 'PROFESSIONAL') {
-            return send(403, 'Professional products are not sold on the website. Please get a quote on WhatsApp.');
+            return send(403, 'Professional products are not sold on the website. Please order on WhatsApp.');
           }
           const existing = cart.items.find((i) => i.productId === p.id);
           if (existing) existing.quantity += Number(body.quantity || 1);
@@ -345,7 +345,7 @@ export default async function handler(req, res) {
           }).filter(Boolean);
           if (!items.length) return send(400, 'Order has no items.');
           if (items.some((i) => (db.products.find((x) => x.id === i.productId)?.audience || 'PERSONAL') === 'PROFESSIONAL')) {
-            return send(403, 'Professional products are not sold on the website. Please get a quote on WhatsApp.');
+            return send(403, 'Professional products are not sold on the website. Please order on WhatsApp.');
           }
           for (const i of items) {
             const p = db.products.find((x) => x.id === i.productId);

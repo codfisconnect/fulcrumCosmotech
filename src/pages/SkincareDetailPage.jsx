@@ -167,7 +167,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                   <span className="price-num">{product.price ? product.price.toLocaleString('en-IN') : '1,999'}</span>
                 </div>
                 <div className="price-details-note">
-                  {isProfessionalProduct(product) ? 'Reference price. Final quote and supply via WhatsApp after professional verification.' : <>Inclusive of all taxes. <strong>Free Express Clinical Shipping</strong> on all orders.</>}
+                  {isProfessionalProduct(product) ? 'Professional use only · Order via WhatsApp' : <>Inclusive of all taxes. <strong>Free Express Clinical Shipping</strong> on all orders.</>}
                 </div>
               </div>
 
@@ -225,14 +225,6 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
 
               {isProfessionalProduct(product) ? (
                 <div className="skincare-buy-box" style={{ display: 'grid', gap: '0.75rem' }}>
-                  <div role="note" style={{
-                    background: '#FFF7ED', border: '1px solid #FDBA74', borderRadius: 12,
-                    padding: '0.85rem 1rem', color: '#7C2D12', lineHeight: 1.55, fontSize: '0.92rem',
-                  }}>
-                    <strong>For professional use only.</strong> This product is not
-                    sold directly on this website. Get a quote on WhatsApp — our
-                    team will verify your professional details there and arrange supply.
-                  </div>
                   <WhatsAppQuoteButton product={product} style={{ width: '100%', minHeight: 52, fontSize: '1rem' }} />
                 </div>
               ) : (

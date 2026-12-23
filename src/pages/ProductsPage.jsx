@@ -105,7 +105,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           </h1>
 
           <p>
-            {audience === 'PROFESSIONAL' ? 'Professional-use skincare for doctors and clinics only. Prices are shown for reference — to get a quote or order, contact us on WhatsApp.' : 'Explore skincare products selected for everyday routines, skin comfort, and care.'}
+            {audience === 'PROFESSIONAL' ? 'Professional use only · Order via WhatsApp' : 'Explore skincare products selected for everyday routines, skin comfort, and care.'}
           </p>
 
         </section>

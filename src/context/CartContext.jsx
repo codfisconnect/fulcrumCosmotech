@@ -127,7 +127,7 @@ export const CartProvider = ({ children }) => {
   const addToCart = async (product, qty = 1) => {
     setCartError('');
     if (isProfessionalProduct(product)) {
-      setCartError('Professional products are not sold on the website. Please get a quote on WhatsApp.');
+      setCartError('Professional products are not sold on the website. Please order on WhatsApp.');
       return false;
     }
     if (user) {

@@ -1,4 +1,4 @@
-// Client WhatsApp number for professional-product quotes (same number as
+// Client WhatsApp number for professional-product orders (same number as
 // the Contact page). Change it here and every WhatsApp CTA updates.
 export const WHATSAPP_NUMBER = '91449444301936';
 
@@ -17,8 +17,8 @@ export const whatsappQuoteUrl = (product) => {
     .filter(Boolean)
     .join(', ');
   const message = product?.name
-    ? `Hi Fulcrum Cosmotech, I am interested in ${product.name}${details ? ` (${details})` : ''}. Please share quote/details.`
-    : 'Hi Fulcrum Cosmotech, I have an enquiry about your professional skincare products. Please share quote/details.';
+    ? `Hi Fulcrum Cosmotech, I would like to order ${product.name}${details ? ` (${details})` : ''}. Please confirm availability and supply details.`
+    : 'Hi Fulcrum Cosmotech, I would like to order from your professional skincare range. Please confirm availability and supply details.';
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 };
 

@@ -7,9 +7,9 @@ export const WhatsAppIcon = ({ size = 16 }) => (
   </svg>
 );
 
-// Professional products are not sold on the website: quote/purchase happens
+// Professional products are not sold on the website: ordering happens
 // on the client's WhatsApp, where genuine doctors are verified.
-export const WhatsAppQuoteButton = ({ product, label = 'Get Quote on WhatsApp', style, className }) => (
+export const WhatsAppQuoteButton = ({ product, label = 'Order on WhatsApp', style, className }) => (
   <a
     href={whatsappQuoteUrl(product)}
     target="_blank"
@@ -19,10 +19,10 @@ export const WhatsAppQuoteButton = ({ product, label = 'Get Quote on WhatsApp', 
     aria-label={`${label}${product?.name ? ` for ${product.name}` : ''}`}
     style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-      background: '#25D366', color: '#FFFFFF', fontWeight: 800, textDecoration: 'none',
+      background: 'linear-gradient(135deg, #1E6B34 0%, #144D24 100%)', color: '#FFFFFF', fontWeight: 800, textDecoration: 'none',
       borderRadius: 999, minHeight: 44, padding: '0.65rem 1rem', fontSize: '0.85rem',
       lineHeight: 1.15, textAlign: 'center', boxSizing: 'border-box',
-      boxShadow: '0 5px 14px rgba(37,211,102,0.35)',
+      boxShadow: '0 5px 14px rgba(20,77,36,0.28)',
       ...style,
     }}
   >

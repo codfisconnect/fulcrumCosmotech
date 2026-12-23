@@ -127,14 +127,14 @@ export const ContactPage = () => {
             </div>
 
             {/* Instant WhatsApp Banner */}
-            <div style={{ backgroundColor: '#25D366', color: '#FFFFFF', padding: '1.5rem', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ background: 'linear-gradient(135deg, #1E6B34 0%, #144D24 100%)', color: '#FFFFFF', padding: '1.5rem', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>Instant WhatsApp Connect</div>
                 <div style={{ fontSize: '0.85rem', opacity: 0.9 }}>Chat directly with a product specialist</div>
               </div>
               <button
                 onClick={() => window.open(whatsappQuoteUrl(null), '_blank')}
-                style={{ backgroundColor: '#FFFFFF', color: '#128C7E', fontWeight: 800, padding: '0.6rem 1.2rem', borderRadius: 'var(--radius-pill)', fontSize: '0.85rem' }}
+                style={{ backgroundColor: '#FFFFFF', color: '#144D24', fontWeight: 800, padding: '0.6rem 1.2rem', borderRadius: 'var(--radius-pill)', fontSize: '0.85rem' }}
               >
                 Chat Now
               </button>
