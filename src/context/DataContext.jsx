@@ -85,48 +85,6 @@ const defaultSlides = [
   }
 ];
 
-const defaultOrders = [
-  {
-    id: 'FC-SKIN-2026-894210',
-    customer: 'Dr. Rajesh Varma',
-    email: 'user@fulcrum.com',
-    date: '2026-08-05',
-    items: [
-      { name: 'Fulcrum Xfoliate L-CAFFEINE-L Serum', qty: 2, price: 1999, img: '/images/products/caffeine-hero.jpg' }
-    ],
-    total: 3998,
-    status: 'Shipped',
-    trackingNo: 'EXP-BLR-902841',
-    estDelivery: '2026-08-09'
-  },
-  {
-    id: 'FC-SKIN-2026-731904',
-    customer: 'Dr. Ananya Sen',
-    email: 'ananya@aesthetica.in',
-    date: '2026-07-28',
-    items: [
-      { name: 'Fulcrum Xfoliate C VIT Brightening Serum', qty: 1, price: 2399, img: '/images/products/cvit-hero.jpg' },
-      { name: 'Fulcrum Radiance Cellular Renewal Cream', qty: 1, price: 2199, img: '/images/products/cream-hero.jpg' }
-    ],
-    total: 4598,
-    status: 'Delivered',
-    trackingNo: 'EXP-DEL-410928',
-    estDelivery: '2026-07-31'
-  },
-  {
-    id: 'FC-SKIN-2026-512093',
-    customer: 'Dr. Vikram Malhotra',
-    email: 'drvikram@skinclinic.com',
-    date: '2026-08-08',
-    items: [
-      { name: 'Fulcrum Radiance Cellular Renewal Cream', qty: 2, price: 2199, img: '/images/products/cream-hero.jpg' }
-    ],
-    total: 4398,
-    status: 'Processing',
-    trackingNo: 'EXP-MUM-712038',
-    estDelivery: '2026-08-12'
-  }
-];
 
 
 export const DataProvider = ({ children }) => {

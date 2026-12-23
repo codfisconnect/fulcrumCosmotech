@@ -373,6 +373,18 @@ function mergeSeedCatalogue(db) {
   return changed;
 }
 
+// One-time cleanup of a fake default the old dashboard used to show:
+// users who never entered a clinic name must have it empty. Only the
+// exact old default value is cleared; user-entered values are kept.
+const FAKE_DEFAULT_CLINIC = 'Aura Medical Aesthetics';
+function cleanupFakeDefaults(db) {
+  let changed = false;
+  for (const u of db.users || []) {
+    if (u.clinicName === FAKE_DEFAULT_CLINIC) { u.clinicName = null; changed = true; }
+  }
+  return changed;
+}
+
 async function loadDb() {
   try {
     const result = await get(DB_PATH, { access: 'private', useCache: false });
@@ -380,7 +392,9 @@ async function loadDb() {
       const text = await new Response(result.stream).text();
       const db = JSON.parse(text);
       if (db && Array.isArray(db.products)) {
-        if (mergeSeedCatalogue(db)) await saveDb(db);
+        const merged = mergeSeedCatalogue(db);
+        const cleaned = cleanupFakeDefaults(db);
+        if (merged || cleaned) await saveDb(db);
         return db;
       }
     }
@@ -399,7 +413,7 @@ async function saveDb(db) {
 
 const publicUser = (u) => u && ({
   id: u.id, email: u.email, fullName: u.fullName, phone: u.phone || null,
-  clinicName: u.clinicName || null, role: u.role, isActive: u.isActive !== false,
+  clinicName: (u.clinicName && u.clinicName !== FAKE_DEFAULT_CLINIC) ? u.clinicName : null, role: u.role, isActive: u.isActive !== false,
   doctorVerification: u.doctorVerification || null, createdAt: u.createdAt,
 });
 const findBrand = (db, ref) => (db.brands || []).find((b) => b.id === ref || b.slug === ref) || null;
@@ -694,7 +708,11 @@ export default async function handler(req, res) {
     if (parts[0] === 'auth' && parts[1] === 'profile') {
       if (!requireUser()) return;
       if (method === 'PUT') {
-        for (const k of ['fullName', 'clinicName']) if (body[k] !== undefined) user[k] = body[k];
+        if (body.fullName !== undefined) user.fullName = String(body.fullName || '').trim() || user.fullName;
+        if (body.clinicName !== undefined) {
+          const clinic = String(body.clinicName || '').trim();
+          user.clinicName = (clinic && clinic !== FAKE_DEFAULT_CLINIC) ? clinic : null;
+        }
         if (body.phone !== undefined) user.phone = body.phone ? (normalizePhone(body.phone) || user.phone) : null;
         dirty = true; return finish(200, publicUser(user));
       }

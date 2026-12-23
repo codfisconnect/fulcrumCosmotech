@@ -11,9 +11,10 @@ import { useData } from '../context/DataContext';
 import './UserDashboard.css';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
 import { isProfessionalProduct } from '../lib/whatsapp';
+import { apiFetch } from '../lib/api';
 
 export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
-  const { user, signOut, role } = useAuth();
+  const { user, signOut, role, refreshProfile } = useAuth();
   const { cartItems, cartCount, cartSubtotal, addToCart, buyNow } = useCart();
   const { orders, products } = useData();
 
@@ -29,14 +30,12 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
     email: '',
     phone: '',
     clinicName: '',
-    address: '102, Medical Enclave, Sector 15, Gurugram, Haryana - 122001'
+    address: ''
   });
 
   // Addresses list state
-  const [addresses, setAddresses] = useState([
-    { id: 'addr-1', label: 'Primary Clinic', address: '102, Medical Enclave, Sector 15, Gurugram, Haryana - 122001' },
-    { id: 'addr-2', label: 'South Delhi Branch', address: 'B-45, Greater Kailash-I, New Delhi - 110048' }
-  ]);
+  // No pre-filled addresses: only what the user adds themselves.
+  const [addresses, setAddresses] = useState([]);
   const [newAddrLabel, setNewAddrLabel] = useState('');
   const [newAddrText, setNewAddrText] = useState('');
 
@@ -46,20 +45,35 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
   // Sync profile with user context
   useEffect(() => {
     if (user) {
-      setProfile({
-        fullName: user.user_metadata?.full_name || 'Dr. Rajesh Varma',
-        email: user.email || 'user@fulcrum.com',
-        phone: user.user_metadata?.phone || '+91 98765 43210',
-        clinicName: user.user_metadata?.clinic_name || 'Aura Medical Aesthetics',
-        address: profile.address
-      });
+      // Only values the user actually provided; anything not given
+      // stays empty (no default name/clinic/phone).
+      setProfile((previous) => ({
+        fullName: user.fullName || user.user_metadata?.full_name || '',
+        email: user.email || '',
+        phone: user.phone || user.user_metadata?.phone || '',
+        clinicName: user.clinicName || user.user_metadata?.clinic_name || '',
+        address: previous.address || ''
+      }));
     }
   }, [user]);
 
-  const handleProfileSave = (e) => {
+  const handleProfileSave = async (e) => {
     e.preventDefault();
-    setSavedMsg(true);
-    setTimeout(() => setSavedMsg(false), 3000);
+    try {
+      await apiFetch('/api/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify({
+          fullName: profile.fullName.trim(),
+          clinicName: profile.clinicName.trim() || null,
+          phone: profile.phone.trim() || null,
+        }),
+      });
+      await refreshProfile?.().catch(() => {});
+      setSavedMsg(true);
+      setTimeout(() => setSavedMsg(false), 3000);
+    } catch (err) {
+      alert(err?.message || 'Could not save your profile. Please try again.');
+    }
   };
 
   const handleAddAddress = (e) => {
@@ -88,7 +102,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
       {/* Demo Account Indicator Banner */}
       <div className="demo-role-banner">
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <span>Logged in as: <strong>{profile.fullName}</strong> ({profile.clinicName || 'Practitioner'})</span>
+          <span>Logged in as: <strong>{profile.fullName}</strong>{profile.clinicName ? <> ({profile.clinicName})</> : null}</span>
           {role?.toLowerCase() === 'admin' && (
             <button onClick={() => setActivePage('admin-dashboard')} className="btn-switch-admin">
               <ShieldCheck size={14} /> Go to Admin Executive Center
@@ -400,11 +414,12 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
 
                   <form onSubmit={handleProfileSave} className="user-form-grid">
                     <div className="form-group">
-                      <label>Practitioner Full Name *</label>
+                      <label>Full Name *</label>
                       <input
                         type="text"
                         value={profile.fullName}
                         onChange={(e) => setProfile({ ...profile, fullName: e.target.value })}
+                        placeholder="Your full name"
                         required
                       />
                     </div>
@@ -414,36 +429,39 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                       <input
                         type="email"
                         value={profile.email}
+                        placeholder="you@example.com"
                         disabled
                         style={{ backgroundColor: '#F1F5F9', cursor: 'not-allowed', color: '#64748B' }}
                       />
                     </div>
 
                     <div className="form-group">
-                      <label>Phone Number *</label>
+                      <label>Phone Number</label>
                       <input
                         type="text"
                         value={profile.phone}
                         onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
-                        required
+                        placeholder="Your phone number"
                       />
                     </div>
 
                     <div className="form-group">
-                      <label>Clinic / Practice Name</label>
+                      <label>Clinic / Business Name (Optional)</label>
                       <input
                         type="text"
                         value={profile.clinicName}
                         onChange={(e) => setProfile({ ...profile, clinicName: e.target.value })}
+                        placeholder="Clinic / business name (optional)"
                       />
                     </div>
 
                     <div className="form-group full-width">
-                      <label>Clinic Mailing Address</label>
+                      <label>Mailing Address</label>
                       <textarea
                         rows={3}
                         value={profile.address}
                         onChange={(e) => setProfile({ ...profile, address: e.target.value })}
+                        placeholder="Your address"
                       />
                     </div>
 
@@ -550,7 +568,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                           <tr key={ord.id}>
                             <td className="font-bold text-blue">{ord.id}</td>
                             <td>{ord.date}</td>
-                            <td>{profile.clinicName}</td>
+                            <td>{ord.clinicName || '—'}</td>
                             <td className="font-bold">₹ {ord.total.toLocaleString('en-IN')}</td>
                             <td>{ord.trackingNo || 'N/A'}</td>
                             <td>
@@ -733,6 +751,9 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                 <div className="user-section-card">
                   <h3>Saved Shipping Addresses</h3>
 
+                  {addresses.length === 0 && (
+                    <p style={{ color: '#64748B', marginBottom: '1.5rem' }}>No saved addresses yet. Add one below.</p>
+                  )}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.25rem', marginBottom: '2rem' }}>
                     {addresses.map((addr) => (
                       <div key={addr.id} style={{ border: '1px solid #E2E8F0', padding: '1rem', borderRadius: '12px', position: 'relative' }}>
@@ -762,15 +783,15 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                     ))}
                   </div>
 
-                  <h4>Add New Clinic Branch Address</h4>
+                  <h4>Add New Address</h4>
                   <form onSubmit={handleAddAddress} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginTop: '1rem' }}>
                     <div className="form-group">
-                      <label>Address Label (e.g. Gurugram Clinic, Noida Branch)</label>
+                      <label>Address Label</label>
                       <input 
                         type="text" 
                         value={newAddrLabel} 
                         onChange={(e) => setNewAddrLabel(e.target.value)} 
-                        placeholder="e.g. East Delhi Branch"
+                        placeholder="e.g. Home, Office"
                       />
                     </div>
                     <div className="form-group">
@@ -779,7 +800,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                         rows={2} 
                         value={newAddrText} 
                         onChange={(e) => setNewAddrText(e.target.value)} 
-                        placeholder="Complete Street Address, City, State, ZIP Code"
+                        placeholder="Complete address, city, state, PIN code"
                       />
                     </div>
                     <button type="submit" className="btn btn-primary btn-pill" style={{ alignSelf: 'flex-start' }}>
@@ -812,7 +833,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                       <PhoneCall size={28} color="#F36F21" />
                       <h4>Doctor Consultation</h4>
                       <p>Professional skincare consultation and product questions.</p>
-                      <strong>Support: +91 98765 43210</strong>
+                      <strong>Support: <a href="tel:+919444301936" style={{ color: '#0B4DA2' }}>+91 94443 01936</a></strong>
                       <strong>Working Hours: 10:00 AM - 6:00 PM</strong>
                     </div>
                   </div>

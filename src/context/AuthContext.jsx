@@ -151,7 +151,7 @@ export const AuthProvider = ({ children }) => {
       user_metadata: {
         ...(user.user_metadata || {}),
         role: newRole,
-        full_name: newRole === "admin" ? "Administrator" : user.user_metadata?.full_name || "Doctor",
+        full_name: newRole === "admin" ? "Administrator" : user.user_metadata?.full_name || "",
       },
     };
 
