@@ -37,6 +37,20 @@ export function AppContent({ activePage, setActivePage }) {
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [dashboardModalOpen, setDashboardModalOpen] = useState(false);
   const [selectedDeviceForQuote, setSelectedDeviceForQuote] = useState('');
+  const [partnerPillHidden, setPartnerPillHidden] = useState(false);
+
+  // The floating channel-partner pill must never cover footer content:
+  // fade it out as soon as the footer enters the viewport.
+  useEffect(() => {
+    const footer = document.querySelector('footer');
+    if (!footer || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => setPartnerPillHidden(entry.isIntersecting),
+      { rootMargin: '0px 0px -40px 0px' }
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [activePage]);
 
   // Handle browser URL navigation mapping on mount & popstate
   useEffect(() => {
@@ -314,7 +328,9 @@ export function AppContent({ activePage, setActivePage }) {
         type="button"
         onClick={() => { setActivePage('channel-partner'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
         aria-label="Become a Channel Partner"
-        className="channel-partner-pill"
+        className={`channel-partner-pill${partnerPillHidden ? ' pill-hidden' : ''}`}
+        aria-hidden={partnerPillHidden}
+        tabIndex={partnerPillHidden ? -1 : 0}
         style={{ position: 'fixed', right: 18, bottom: 22, zIndex: 120, border: 'none', borderRadius: 999, padding: '0.85rem 1.15rem', background: '#F36F21', color: '#FFFFFF', fontWeight: 800, fontSize: '0.82rem', boxShadow: '0 8px 24px rgba(243,111,33,0.35)', cursor: 'pointer' }}
       >Become a Channel Partner</button>
 

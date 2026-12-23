@@ -443,3 +443,40 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   .indicator-dot::after { content: ''; position: absolute; inset: -18px -10px; }
   body .product-card .product-action-btn { min-height: 44px !important; font-size: 0.85rem !important; }
 }
+
+/* =====================================================================
+   MOBILE DESIGN REWORK (Salman feedback, 23 Dec 2026)
+   Proportions of a real mobile template: tighter type scale, section
+   rhythm, centred headers, compact floating pill. Desktop untouched.
+   ===================================================================== */
+.channel-partner-pill { transition: opacity 0.25s ease, transform 0.25s ease; }
+.channel-partner-pill.pill-hidden {
+  opacity: 0; pointer-events: none; transform: translateY(12px);
+}
+@media (max-width: 768px) {
+  /* Type scale + section rhythm */
+  .heading-xl { font-size: 1.75rem; line-height: 1.2; }
+  .heading-lg { font-size: 1.5rem; line-height: 1.25; }
+  .heading-md { font-size: 1.15rem; }
+  .text-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; margin-bottom: 0.45rem; }
+  .text-lead { font-size: 0.92rem; line-height: 1.55; }
+  .section-header { margin-bottom: 1.35rem; padding: 0 0.25rem; }
+  section[style] { padding-top: 2rem !important; padding-bottom: 2rem !important; }
+  .btn { padding: 0.65rem 1.15rem; font-size: 0.9rem; }
+  /* Footer no longer needs a giant pill-clearance pad: the pill hides
+     when the footer is on screen (App.jsx IntersectionObserver). */
+  footer { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)) !important; }
+  /* Smaller floating pill so it stops covering headings/cards */
+  .channel-partner-pill {
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+    padding: 0.55rem 0.9rem !important;
+    font-size: 0.75rem !important;
+    min-height: 40px !important;
+    box-shadow: 0 6px 18px rgba(243, 111, 33, 0.35) !important;
+  }
+}
+@media (max-width: 480px) {
+  .heading-xl { font-size: 1.6rem; }
+  .heading-lg { font-size: 1.4rem; }
+}

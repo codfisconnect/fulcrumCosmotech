@@ -55,7 +55,8 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
               <Phone size={14} color="#F36F21" /> <span className="utility-phone-number">+91 44 94443 01936</span>
             </a>
             
-            <button 
+            <button
+              className="utility-quote"
               onClick={() => openQuoteModal()}
               style={{
                 backgroundColor: '#F36F21',
@@ -77,7 +78,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
       </div>
 
       {/* Main Navbar */}
-      <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '68px', paddingTop: '0.35rem', paddingBottom: '0.35rem', gap: '0.5rem' }}>
+      <div className="container navbar-main" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '68px', paddingTop: '0.35rem', paddingBottom: '0.35rem', gap: '0.5rem' }}>
         {/* Brand Logo */}
         <div
           className="navbar-logo"
@@ -108,9 +109,10 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
         </nav>
 
         {/* User Actions: Cart + Auth Profile */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           {/* Shopping Cart Button */}
           <button
+            className="navbar-cart"
             onClick={openCart}
             style={{
               position: 'relative',
@@ -347,15 +349,43 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           .desktop-nav { display: none !important; }
           .mobile-menu-btn { display: flex !important; }
         }
+        /* Compact mobile header: slim utility strip + 56px navbar (~96px total,
+           was ~126px of sticky chrome eating a quarter of the screen) */
         @media (max-width: 640px) {
           .utility-certified { display: none !important; }
-          .utility-bar .container { justify-content: flex-end !important; }
-          .navbar-logo svg, .navbar-logo img { height: 44px !important; width: auto !important; }
-          .navbar-signin { padding: 0.45rem 0.8rem !important; font-size: 0.82rem !important; min-height: 44px !important; }
+          .utility-bar { padding: 0 !important; }
+          .utility-bar .container {
+            justify-content: space-between !important;
+            height: 40px; gap: 0.75rem;
+          }
+          .utility-phone {
+            min-height: 40px !important; font-size: 0.78rem !important;
+            letter-spacing: 0.01em;
+          }
+          .utility-phone-number { display: inline !important; }
+          .utility-quote {
+            min-height: 32px !important; height: 32px;
+            padding: 0 0.8rem !important; font-size: 0.74rem !important;
+          }
+          .navbar-main {
+            min-height: 56px !important;
+            padding-top: 0.2rem !important; padding-bottom: 0.2rem !important;
+            gap: 0.35rem !important;
+          }
+          .navbar-logo svg, .navbar-logo img { height: 38px !important; width: auto !important; }
+          .navbar-actions { gap: 0.45rem !important; }
+          .navbar-cart { width: 40px !important; height: 40px !important; }
+          .navbar-cart svg { width: 19px; height: 19px; }
+          .navbar-signin {
+            padding: 0 0.75rem !important; font-size: 0.78rem !important;
+            min-height: 40px !important; height: 40px;
+          }
+          .mobile-menu-btn { width: 40px !important; height: 44px !important; padding: 0 !important; }
         }
-        @media (max-width: 400px) {
-          .utility-phone-number { display: none !important; }
-          .utility-phone { width: 36px; height: 36px; justify-content: center; }
+        @media (max-width: 370px) {
+          .utility-phone { font-size: 0.72rem !important; }
+          .navbar-signin { font-size: 0.72rem !important; padding: 0 0.6rem !important; }
+          .navbar-logo svg, .navbar-logo img { height: 34px !important; }
         }
       `}</style>
     </header>
