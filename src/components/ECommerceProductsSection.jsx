@@ -1,8 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ShoppingCart, Zap, Sparkles, Check, ArrowRight, ShieldCheck, Truck, FlaskConical } from 'lucide-react';
+import { ShoppingCart, Zap, Sparkles, ArrowRight, ShieldCheck, Truck, FlaskConical } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useData } from '../context/DataContext';
 import heroProducts from '../assets/hero/hero-products.jpg';
+import { QuantityStepper, WishlistButton } from './ProductActions';
 import './ECommerceProductsSection.css';
 
 export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) => {
@@ -111,6 +112,7 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
                     </span>
                   )}
                   {prod.size && <span className="skincare-size-badge">{prod.size}</span>}
+                  <WishlistButton product={prod} />
                 </div>
 
                 {/* Product Card Content */}
@@ -126,26 +128,26 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
 
                   {/* Dual E-Commerce Action Buttons */}
                   <div className="skincare-card-actions" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        addToCart(prod);
-                      }}
-                      disabled={!prod.inStock}
-                      className={`btn-add-cart ${inCartQty > 0 ? 'added' : ''}`}
-                    >
-                      {!prod.inStock ? (
-                        <>Out of Stock</>
-                      ) : inCartQty > 0 ? (
-                        <>
-                          <Check size={16} /> Added ({inCartQty})
-                        </>
-                      ) : (
-                        <>
-                          <ShoppingCart size={16} /> Add to Cart
-                        </>
-                      )}
-                    </button>
+                    {inCartQty > 0 ? (
+                      <QuantityStepper product={prod} quantity={inCartQty} />
+                    ) : (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          addToCart(prod);
+                        }}
+                        disabled={!prod.inStock}
+                        className="btn-add-cart"
+                      >
+                        {!prod.inStock ? (
+                          <>Out of Stock</>
+                        ) : (
+                          <>
+                            <ShoppingCart size={16} /> Add to Cart
+                          </>
+                        )}
+                      </button>
+                    )}
 
                     <button
                       onClick={(e) => {

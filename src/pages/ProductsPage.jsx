@@ -8,6 +8,7 @@ import {
   Search,
 } from "lucide-react";
 import { WhatsAppQuoteButton } from "../components/WhatsAppQuoteButton";
+import { QuantityStepper, WishlistButton } from "../components/ProductActions";
 import { isProfessionalProduct } from "../lib/whatsapp";
 
 export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
@@ -235,6 +236,8 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                       {product.size ? product.size.toUpperCase() : '50 ML'}
                     </span>
 
+                    <WishlistButton product={product} />
+
                   </div>
 
 
@@ -305,7 +308,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                     ================================================= */}
 
                     <div
-                      className="product-actions"
+                      className={`product-actions ${inCartQty > 0 && !isProfessionalProduct(product) ? 'in-cart' : ''}`}
                       onClick={(e) =>
                         e.stopPropagation()
                       }
@@ -317,18 +320,22 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                         />
                       ) : (
                         <>
-                          <button
-                            type="button"
-                            className="product-action-btn cart-btn"
-                            onClick={(e) => handleAddToCart(e, product)}
-                            disabled={!product.inStock}
-                            aria-label={!product.inStock ? product.name + ' is out of stock' : 'Add ' + product.name + ' to cart'}
-                          >
-                            <ShoppingCart size={14} />
-                            <span>
-                              {!product.inStock ? "Out of Stock" : inCartQty > 0 ? `Added (${inCartQty})` : "Add to Cart"}
-                            </span>
-                          </button>
+                          {inCartQty > 0 ? (
+                            <QuantityStepper product={product} quantity={inCartQty} />
+                          ) : (
+                            <button
+                              type="button"
+                              className="product-action-btn cart-btn"
+                              onClick={(e) => handleAddToCart(e, product)}
+                              disabled={!product.inStock}
+                              aria-label={!product.inStock ? product.name + ' is out of stock' : 'Add ' + product.name + ' to cart'}
+                            >
+                              <ShoppingCart size={14} />
+                              <span>
+                                {!product.inStock ? "Out of Stock" : "Add to Cart"}
+                              </span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="product-action-btn buy-btn"
@@ -1259,6 +1266,16 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           .product-action-btn svg {
             width: 12px;
             height: 12px;
+          }
+
+          /* In-cart: stepper needs full card width for 44px tap targets
+             in the 2-column grid; Buy Now moves to its own row below. */
+          .product-actions.in-cart .qty-stepper {
+            grid-column: 1 / -1;
+          }
+          .product-actions.in-cart .buy-btn {
+            grid-column: 1 / -1;
+            height: 40px !important;
           }
 
         }

@@ -1,0 +1,101 @@
+/* Quantity stepper + wishlist heart, shared by product cards. */
+
+.qty-stepper {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 9999px;
+  background: #16a34a;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
+  overflow: hidden;
+}
+
+.qty-stepper-btn {
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.15s ease;
+}
+
+.qty-stepper-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.qty-stepper-btn:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.qty-stepper-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qty-stepper-value {
+  flex: 1 1 auto;
+  min-width: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.wishlist-heart-btn {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 2px 8px rgba(10, 25, 47, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.wishlist-heart-btn:hover {
+  transform: scale(1.06);
+}
+
+.wishlist-heart-btn:active {
+  transform: scale(0.94);
+}
+
+.wishlist-heart-btn.saved {
+  background: #fff1f2;
+}
+
+/* Card action rows style every <button> as a full pill; keep stepper
+   buttons at their fixed tap size instead of stretching. */
+.skincare-card-actions .qty-stepper-btn,
+.product-actions .qty-stepper-btn,
+.wishlist-item-actions .qty-stepper-btn {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}

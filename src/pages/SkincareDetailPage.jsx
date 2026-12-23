@@ -23,6 +23,7 @@ import { useCart } from '../context/CartContext';
 import { apiFetch } from '../lib/api';
 import './SkincareDetailPage.css';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
+import { WishlistButton } from '../components/ProductActions';
 import { isProfessionalProduct } from '../lib/whatsapp';
 
 export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, setActivePage }) => {
@@ -294,6 +295,8 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                   alt={`${product.name} - ${currentImage.label}`}
                   className="skincare-main-img"
                 />
+
+                <WishlistButton product={product} />
 
                 <div className="skincare-zoom-badge">
                   <Maximize2 size={14} />

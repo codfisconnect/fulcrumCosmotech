@@ -286,6 +286,35 @@ export default async function handler(req, res) {
       return finish(201, app);
     }
 
+    // ---------- wishlist (per account; guests keep a local copy) ----------
+    if (parts[0] === 'wishlist') {
+      if (!requireUser()) return;
+      if (!Array.isArray(user.wishlistIds)) user.wishlistIds = [];
+      const wishlistView = () => user.wishlistIds
+        .map((id) => db.products.find((p) => p.id === id && p.isActive !== false))
+        .filter(Boolean)
+        .map((p) => withCategory(db, p));
+      if (method === 'GET') return send(200, wishlistView());
+      if (method === 'PUT' && !parts[1]) {
+        const ids = Array.isArray(body.productIds) ? body.productIds : [];
+        user.wishlistIds = [...new Set(ids)]
+          .map((id) => db.products.find((p) => p.id === id || p.slug === id)?.id)
+          .filter(Boolean);
+        dirty = true; return finish(200, wishlistView());
+      }
+      if (method === 'POST' && parts[1] === 'items') {
+        const p = db.products.find((x) => x.id === body.productId || x.slug === body.productId);
+        if (!p) return send(404, 'Product not found.');
+        if (!user.wishlistIds.includes(p.id)) user.wishlistIds.push(p.id);
+        dirty = true; return finish(201, wishlistView());
+      }
+      if (method === 'DELETE' && parts[1] === 'items') {
+        user.wishlistIds = user.wishlistIds.filter((id) => id !== parts[2]);
+        dirty = true; return finish(200, wishlistView());
+      }
+      return send(404, 'Not found.');
+    }
+
     // ---------- cart / addresses / orders ----------
     if (parts[0] === 'cart' || parts[0] === 'addresses' || parts[0] === 'orders' || parts[0] === 'payments') {
       if (!requireUser()) return;

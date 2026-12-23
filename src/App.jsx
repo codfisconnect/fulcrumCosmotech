@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { WishlistProvider } from './context/WishlistContext';
 import { DataProvider, useData } from './context/DataContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -8,6 +9,7 @@ import { AuthModal } from './components/AuthModal';
 import { QuoteModal } from './components/QuoteModal';
 import { UserDashboardModal } from './components/UserDashboardModal';
 import { CartDrawer } from './components/CartDrawer';
+import { WishlistDrawer } from './components/WishlistDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -347,6 +349,7 @@ export function AppContent({ activePage, setActivePage }) {
 
       {/* Global Modals & Cart Drawer */}
       <CartDrawer setActivePage={setActivePage} />
+      <WishlistDrawer setActivePage={setActivePage} openSkincareDetail={openSkincareDetail} />
 
       <CheckoutModal />
 
@@ -389,7 +392,9 @@ export default function App() {
       <AuthProvider>
         <DataProvider>
           <CartProvider>
-            <AppContent activePage={activePage} setActivePage={setActivePage} />
+            <WishlistProvider>
+              <AppContent activePage={activePage} setActivePage={setActivePage} />
+            </WishlistProvider>
           </CartProvider>
         </DataProvider>
       </AuthProvider>

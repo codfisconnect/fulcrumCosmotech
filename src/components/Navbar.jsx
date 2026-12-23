@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Phone, ShieldCheck, User, LogOut, Menu, X, ArrowRight, Layers, FileText, ShoppingCart } from 'lucide-react';
+import { Phone, ShieldCheck, User, LogOut, Menu, X, ArrowRight, Layers, FileText, ShoppingCart, Heart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
 import { FulcrumLogo } from './FulcrumLogo';
 
 export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModal, openDashboardModal }) => {
  const { user, role, signOut } = useAuth();
   const { cartCount, openCart } = useCart();
+  const { wishlistCount, openWishlist } = useWishlist();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
@@ -110,6 +112,54 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
 
         {/* User Actions: Cart + Auth Profile */}
         <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+
+          {/* Wishlist Button */}
+          <button
+            className="navbar-cart navbar-wishlist"
+            onClick={openWishlist}
+            style={{
+              position: 'relative',
+              backgroundColor: '#FFF1F2',
+              border: 'none',
+              borderRadius: '50%',
+              width: '44px',
+              height: '44px', flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#E11D48',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+            aria-label="Wishlist"
+            title="View Wishlist"
+          >
+            <Heart size={20} fill={wishlistCount > 0 ? '#E11D48' : 'none'} />
+            {wishlistCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-2px',
+                  right: '-2px',
+                  backgroundColor: '#E11D48',
+                  color: '#FFFFFF',
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                  height: '18px',
+                  minWidth: '18px',
+                  borderRadius: '9999px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 4px',
+                  boxShadow: '0 2px 6px rgba(225, 29, 72, 0.4)'
+                }}
+              >
+                {wishlistCount}
+              </span>
+            )}
+          </button>
+
           {/* Shopping Cart Button */}
           <button
             className="navbar-cart"
@@ -299,7 +349,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
               className="btn btn-outline-blue btn-pill navbar-signin"
               style={{ padding: '0.45rem 1.2rem', fontSize: '0.875rem', whiteSpace: 'nowrap' }}
             >
-              Sign In / Sign Up
+              Sign In<span className="navbar-signin-extra"> / Sign Up</span>
             </button>
           )}
 
@@ -379,6 +429,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           .navbar-actions { gap: 0.45rem !important; }
           .navbar-cart { width: 40px !important; height: 40px !important; }
           .navbar-cart svg { width: 19px; height: 19px; }
+          .navbar-signin-extra { display: none !important; }
           .navbar-signin {
             padding: 0 0.75rem !important; font-size: 0.78rem !important;
             min-height: 40px !important; height: 40px;

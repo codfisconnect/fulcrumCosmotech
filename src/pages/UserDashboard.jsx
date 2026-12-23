@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
 import { useData } from '../context/DataContext';
 import './UserDashboard.css';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
@@ -39,8 +40,8 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
   const [newAddrLabel, setNewAddrLabel] = useState('');
   const [newAddrText, setNewAddrText] = useState('');
 
-  // Wishlist local state initialized with a default product
-  const [wishlist, setWishlist] = useState([]);
+  // Real wishlist (shared with header drawer, persisted + account-synced)
+  const { wishlistItems: wishlist, removeFromWishlist, toggleWishlist } = useWishlist();
 
   // Sync profile with user context
   useEffect(() => {
@@ -54,13 +55,6 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
       });
     }
   }, [user]);
-
-  // Sync default wishlist with a couple of products
-  useEffect(() => {
-    if (products.length >= 2) {
-      setWishlist([products[1]]);
-    }
-  }, [products]);
 
   const handleProfileSave = (e) => {
     e.preventDefault();
@@ -80,13 +74,10 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
     setAddresses(addresses.filter(addr => addr.id !== id));
   };
 
-  const handleRemoveFromWishlist = (id) => {
-    setWishlist(wishlist.filter(item => item.id !== id));
-  };
+  const handleRemoveFromWishlist = (id) => removeFromWishlist(id);
 
   const handleAddToWishlist = (prod) => {
-    if (wishlist.some(item => item.id === prod.id)) return;
-    setWishlist([...wishlist, prod]);
+    if (!wishlist.some(item => item.id === prod.id)) toggleWishlist(prod);
   };
 
   // Filter orders for current logged in user
