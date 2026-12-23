@@ -1,4 +1,6 @@
 import dotenv from 'dotenv';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { PrismaClient, ProductAudience } from '@prisma/client';
 
 // tsx does not load server/.env the way the Prisma CLI does; without this
@@ -129,6 +131,154 @@ const products = [
   },
 ] as const;
 
+// Devices/technologies shown on the Technology page. Mirrors the local
+// catalogue in src/data/realData.js (REAL_TECHNOLOGIES).
+const technologies = [
+  {
+    "slug": "fulcrum-diode-master-808nm",
+    "name": "Fulcrum Diode Master 808nm",
+    "category": "Laser Hair Removal",
+    "tagline": "Gold-Standard Triple Wavelength Hair Removal Platform",
+    "description": "High-speed triple wavelength (808nm, 755nm Alexandrite, and 1064nm YAG) laser hair removal console with real-time TEC sapphire contact cooling down to -10°C. Engineered for painless, high-frequency treatment across all Fitzpatrick skin types I-VI.",
+    "imageUrl": "/images/products/diode-front.png",
+    "wavelength": "808nm / 755nm / 1064nm",
+    "powerOutput": "1200W High Peak Power",
+    "coolingSystem": "Dual TEC + Sapphire Contact Cooling (-10°C)",
+    "applications": [
+      "Permanent Laser Hair Reduction across Fitzpatrick I-VI",
+      "Pseudofolliculitis Barbae (Ingrown Hair Treatment)",
+      "Epidermal Pigmentation & Sun Spot Lightening"
+    ],
+    "benefits": [
+      "Virtually Painless In-Motion Slide Technique",
+      "Fast 10Hz Repetition Rate for Quick Sessions",
+      "Safe on Tanned & Darker Skin Tones",
+      "Extended Handpiece Lifespan (50 Million Pulses guaranteed)"
+    ],
+    "isProfessionalOnly": true
+  },
+  {
+    "slug": "fulcrum-cosmoflux-co2-fractional-laser",
+    "name": "Fulcrum Cosmofrax CO2 Fractional Laser",
+    "category": "Fractional Resurfacing",
+    "tagline": "Precision Surgical & Micro-Ablative Skin Resurfacing",
+    "description": "Advanced 10,600nm RF-excited metal tube CO2 fractional laser system designed for micro-ablative skin resurfacing, deep acne scar remodeling, surgical scar revision, and perioral rhytides treatment.",
+    "imageUrl": "/images/products/cosmofrax-front.png",
+    "wavelength": "10,600nm Fractional CO2 Laser",
+    "powerOutput": "60W Metal RF Excitation Tube",
+    "coolingSystem": "Integrated Air Blast + Chilled Tip",
+    "applications": [
+      "Deep Atrophic Acne Scar Resurfacing (Icepick & Boxcar)",
+      "Surgical & Burn Scar Revision",
+      "Anti-Aging Wrinkle & Perioral Line Reduction",
+      "Stretch Mark (Striae Distensae) Ablation"
+    ],
+    "benefits": [
+      "Dramatically Reduced Recovery Downtime (3-5 Days)",
+      "Multiple Fractional Scan Shapes (Square, Circle, Hexagon)",
+      "Precision Micron Spot Size for Minimal Thermal Spread",
+      "Powerful Neocollagenesis & Elastin Induction"
+    ],
+    "isProfessionalOnly": true
+  },
+  {
+    "slug": "fulcrum-cosmofreeze-cryolipolysis-workstation",
+    "name": "Fulcrum CosmoFreeze Cryolipolysis Workstation",
+    "category": "Body Contouring & Cryo",
+    "tagline": "360° Surround Cooling Adipocyte Reduction System",
+    "description": "Dual-handle 360-degree surround cooling cryolipolysis station engineered for non-invasive subcutaneous fat layer reduction, body sculpting, and targeted stubborn roll elimination.",
+    "imageUrl": "/images/products/cosmofreeze-front.png",
+    "wavelength": "Controlled Cryo Cooling (-11°C to +5°C)",
+    "powerOutput": "800W System Power / Dual Vacuum Pump",
+    "coolingSystem": "Semiconductor + Water Cooling Circuit",
+    "applications": [
+      "Abdominal & Flank Stubborn Adipocyte Reduction",
+      "Thigh & Inner Arm Body Contouring",
+      "Submental (Double Chin) Cryo Tightening",
+      "Post-Weight Reduction Sculpting"
+    ],
+    "benefits": [
+      "Non-Invasive Fat Cell Apoptosis",
+      "Dual Handpiece Simultaneous Operation",
+      "Integrated Vacuum Thermal Sensors",
+      "Zero Anaesthesia & Zero Downtime"
+    ],
+    "isProfessionalOnly": true
+  },
+  {
+    "slug": "fulcrum-koolvaq-skin-cryo-cooling",
+    "name": "Fulcrum KoolVaq Skin Cryo Cooling Companion",
+    "category": "Clinical Companion & Cooling",
+    "tagline": "Continuous Forced Cold-Air Thermal Protection Unit",
+    "description": "Continuous forced cold-air skin cooling workstation delivering -30°C thermal protection for high-energy laser treatments, RF microneedling, and tattoo removal procedures.",
+    "imageUrl": "/images/products/koolvaq-front.png",
+    "wavelength": "Sub-Zero Air Blast Delivery",
+    "powerOutput": "1500L/min Variable Airflow Velocity",
+    "coolingSystem": "Heavy-Duty Compressor Cryo Engine (-30°C)",
+    "applications": [
+      "Epidermal Cooling during Laser Hair Removal",
+      "Post-Fractional Laser Skin Calming",
+      "Tattoo Removal & Vascular Laser Thermal Shield",
+      "Topical Anaesthesia Alternative"
+    ],
+    "benefits": [
+      "Maintains Patient Comfort During High Fluence Pulses",
+      "Adjustable 9-Speed Air Flow Control",
+      "Hands-Free Articulated Arm Attachment",
+      "Reduces Post-Procedure Erythema & Edema"
+    ],
+    "isProfessionalOnly": true
+  },
+  {
+    "slug": "fulcrum-cosmosonic-us900-focused-ultrasound",
+    "name": "Fulcrum Cosmosonic US-900 Focused Ultrasound",
+    "category": "Non-Surgical Facelift & HIFU",
+    "tagline": "Precision Diagnostic & SMAS Layer Ultrasonic Console",
+    "description": "Precision Focused Ultrasound diagnostic & therapeutic lifting console. Targets 1.5mm, 3.0mm, 4.5mm, and 13mm dermal tissue depths for non-invasive face lifting.",
+    "imageUrl": "/images/products/us900-front.png",
+    "wavelength": "Focused Ultrasound (4MHz & 7MHz)",
+    "powerOutput": "0.1J - 3.0J Adjustable Energy Output",
+    "coolingSystem": "Internal Transducer Thermal Protection",
+    "applications": [
+      "SMAS Layer Deep Facial Lifting",
+      "Submental Double Chin Tightening",
+      "Periorbital Fine Line & Crow’s Feet Smoothing",
+      "Decollete & Neck Skin Firming"
+    ],
+    "benefits": [
+      "Immediate Visible Lift with Progressive 90-Day Results",
+      "Real-Time High-Resolution Ultrasound Depth Imaging",
+      "Zero Downtime Non-Surgical Procedure",
+      "Precision Multi-Depth Cartridges"
+    ],
+    "isProfessionalOnly": true
+  },
+  {
+    "slug": "fulcrum-hydroderm-microdermabrasion",
+    "name": "Fulcrum HydroDerm Microdermabrasion System",
+    "category": "Medical Hydro-Facial",
+    "tagline": "Dual Microdermabrasion & Serum Infusion Workstation",
+    "description": "Medical-grade dual micro-dermabrasion and serum hydro-infusion workstation featuring adjustable vacuum pressure gauges, diamond tips, and gentle vortex deep pore extraction.",
+    "imageUrl": "/images/products/hydroderm-front.png",
+    "wavelength": "Vacuum Micro-Suction (90kPa)",
+    "powerOutput": "350W Medical Vacuum Pump",
+    "coolingSystem": "Integrated Liquid Flow Cooling",
+    "applications": [
+      "Deep Pore Comedone Extraction",
+      "Hyper-Keratosis & Epidermal Polishing",
+      "Transdermal Serum Solution Infusion",
+      "Pre-Peel & Post-Laser Skin Conditioning"
+    ],
+    "benefits": [
+      "Instant Patient Radial Glow & Smoothness",
+      "Dual Diamond Head + Hydro-Tip Flexibility",
+      "Non-Invasive with Zero Downtime",
+      "Variable Vacuum Control Dial"
+    ],
+    "isProfessionalOnly": false
+  }
+] as const;
+
 async function main() {
   const categoryIds = new Map<string, string>();
 
@@ -154,7 +304,7 @@ async function main() {
         description: product.description,
         categoryId,
         pricePaise: product.pricePaise,
-        stock: 0,
+        stock: 50,
         size: product.size,
         activeIngredients: [...product.activeIngredients],
         skinTypes: [...product.skinTypes],
@@ -180,24 +330,56 @@ async function main() {
       select: { id: true, name: true },
     });
 
+    const galleryUrls = [product.image];
+    const base = product.image.replace(/-hero\.(jpg|png)$/, '');
+    if (base !== product.image) {
+      for (const suffix of ['packaging', 'ingredients', 'texture']) {
+        const candidate = base + '-' + suffix + '.jpg';
+        if (existsSync(join(process.cwd(), '..', 'public', candidate))) galleryUrls.push(candidate);
+      }
+    }
+    for (const [sortOrder, url] of galleryUrls.entries()) {
     const existingImage = await prisma.productImage.findFirst({
-      where: { productId: saved.id, url: product.image },
+      where: { productId: saved.id, url },
       select: { id: true },
     });
     if (!existingImage) {
       await prisma.productImage.create({
         data: {
           productId: saved.id,
-          url: product.image,
+          url,
           altText: saved.name,
-          sortOrder: 0,
+          sortOrder,
         },
       });
     }
+    }
   }
 
-  console.log('Seeded ' + categories.length + ' product categories and ' + products.length + ' products.');
-  console.log('Product stock was initialized to zero where products were new; existing stock levels were preserved.');
+  for (const technology of technologies) {
+    const data = {
+      name: technology.name,
+      category: technology.category,
+      tagline: technology.tagline,
+      description: technology.description,
+      imageUrl: technology.imageUrl,
+      wavelength: technology.wavelength,
+      powerOutput: technology.powerOutput,
+      coolingSystem: technology.coolingSystem,
+      applications: [...technology.applications],
+      benefits: [...technology.benefits],
+      isProfessionalOnly: technology.isProfessionalOnly,
+      isActive: true,
+    };
+    await prisma.technology.upsert({
+      where: { slug: technology.slug },
+      create: { slug: technology.slug, ...data },
+      update: data,
+    });
+  }
+
+  console.log('Seeded ' + categories.length + ' product categories, ' + products.length + ' products and ' + technologies.length + ' technologies.');
+  console.log('Product stock was initialized to 50 where products were new; existing stock levels were preserved.');
 }
 
 main()
