@@ -1,0 +1,471 @@
+// Fulcrum live backend — Vercel serverless API backed by a private
+// Vercel Blob store (fulcrum-backend-data). One JSON document holds the
+// catalogue/users/orders; seeded from api/_seed.json on first use.
+// The Express/Prisma server in server/ remains the long-term backend;
+// this gives the live site a real persistent API today: products load
+// from here and admin price/stock edits persist and reflect storefront.
+import { put, get } from '@vercel/blob';
+import crypto from 'node:crypto';
+import seed from './_seed.json' with { type: 'json' };
+
+const DB_PATH = 'fulcrum-db-v1.json';
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@fulcrumcosmotech.com').toLowerCase();
+const JWT_SECRET = process.env.JWT_SECRET || '';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+
+const now = () => new Date().toISOString();
+const uid = (p) => `${p}_${crypto.randomUUID()}`;
+const b64u = (b) => Buffer.from(b).toString('base64url');
+
+function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+function verifyPassword(password, stored) {
+  if (!stored || !stored.includes(':')) return false;
+  const [salt, hash] = stored.split(':');
+  const calc = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(calc));
+}
+function signToken(user) {
+  const header = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const payload = b64u(JSON.stringify({
+    sub: user.id, email: user.email, role: user.role,
+    exp: Math.floor(Date.now() / 1000) + 7 * 24 * 3600,
+  }));
+  const sig = crypto.createHmac('sha256', JWT_SECRET).update(`${header}.${payload}`).digest('base64url');
+  return `${header}.${payload}.${sig}`;
+}
+function verifyToken(token) {
+  try {
+    const [header, payload, sig] = String(token || '').split('.');
+    if (!header || !payload || !sig || !JWT_SECRET) return null;
+    const expect = crypto.createHmac('sha256', JWT_SECRET).update(`${header}.${payload}`).digest('base64url');
+    if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect))) return null;
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    if (data.exp < Math.floor(Date.now() / 1000)) return null;
+    return data;
+  } catch { return null; }
+}
+
+function freshDb() {
+  return {
+    version: 1, seededAt: now(),
+    categories: seed.categories, products: seed.products, technologies: seed.technologies,
+    users: [], orders: [], quotes: [], enquiries: [], academyApplications: [],
+    addresses: [], carts: {}, doctorVerifications: [], channelPartners: [], commissions: [],
+  };
+}
+
+async function loadDb() {
+  try {
+    const result = await get(DB_PATH, { access: 'private' });
+    if (result && result.stream) {
+      const text = await new Response(result.stream).text();
+      const db = JSON.parse(text);
+      if (db && Array.isArray(db.products)) return db;
+    }
+  } catch (e) { /* not seeded yet */ }
+  const db = freshDb();
+  await saveDb(db);
+  return db;
+}
+async function saveDb(db) {
+  await put(DB_PATH, JSON.stringify(db), {
+    access: 'private', addRandomSuffix: false, allowOverwrite: true,
+    contentType: 'application/json', cacheControlMaxAge: 0,
+  });
+}
+
+const publicUser = (u) => u && ({
+  id: u.id, email: u.email, fullName: u.fullName, phone: u.phone || null,
+  clinicName: u.clinicName || null, role: u.role, isActive: u.isActive !== false,
+  doctorVerification: u.doctorVerification || null, createdAt: u.createdAt,
+});
+const withCategory = (db, p) => ({
+  ...p, category: db.categories.find((c) => c.id === p.categoryId) || null,
+});
+const canSeeProfessional = (user) =>
+  user && (user.role === 'ADMIN' || user.role === 'STAFF' ||
+    user.doctorVerification?.status === 'APPROVED');
+
+export default async function handler(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean)
+    .map((s) => decodeURIComponent(s));
+  const method = req.method;
+  const send = (status, data) => res.status(status).json(
+    status < 400 ? { success: true, data } : { success: false, message: data });
+  const body = typeof req.body === 'string'
+    ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })()
+    : (req.body || {});
+
+  try {
+    if (!JWT_SECRET) return send(500, 'Backend is not configured: JWT_SECRET missing.');
+    const db = await loadDb();
+    let dirty = false;
+    const authData = verifyToken((req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+    const user = authData ? db.users.find((u) => u.id === authData.sub && u.isActive !== false) : null;
+    const requireUser = () => { if (!user) { send(401, 'Unauthorized: please sign in.'); return false; } return true; };
+    const requireAdmin = () => {
+      if (!user) { send(401, 'Unauthorized: please sign in.'); return false; }
+      if (!['ADMIN', 'STAFF'].includes(user.role)) { send(403, 'Forbidden: admin access required.'); return false; }
+      return true;
+    };
+    const finish = async (status, data) => { if (dirty) await saveDb(db); return send(status, data); };
+
+    // ---------- health ----------
+    if (parts[0] === 'health') return send(200, { status: 'UP', products: db.products.length, seededAt: db.seededAt });
+
+    // ---------- auth ----------
+    if (parts[0] === 'auth' && parts[1] === 'register' && method === 'POST') {
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!email || !body.password || String(body.password).length < 6) return send(400, 'Email and a password of at least 6 characters are required.');
+      if (db.users.some((u) => u.email === email)) return send(409, 'An account with this email already exists.');
+      const newUser = {
+        id: uid('usr'), email, passwordHash: hashPassword(body.password),
+        fullName: body.fullName || email.split('@')[0], phone: body.phone || null,
+        clinicName: body.clinicName || null, role: 'CUSTOMER', isActive: true, createdAt: now(),
+      };
+      db.users.push(newUser); dirty = true;
+      return finish(201, { token: signToken(newUser), user: publicUser(newUser), role: newUser.role });
+    }
+    if (parts[0] === 'auth' && parts[1] === 'login' && method === 'POST') {
+      const email = String(body.email || '').trim().toLowerCase();
+      let account = db.users.find((u) => u.email === email);
+      // Bootstrap admin from env on first login (password only in Vercel env).
+      if (!account && email === ADMIN_EMAIL && ADMIN_PASSWORD && body.password === ADMIN_PASSWORD) {
+        account = {
+          id: uid('usr'), email, passwordHash: hashPassword(ADMIN_PASSWORD),
+          fullName: 'Fulcrum Admin', role: 'ADMIN', isActive: true, createdAt: now(),
+        };
+        db.users.push(account); dirty = true;
+      }
+      if (!account || !verifyPassword(body.password || '', account.passwordHash)) {
+        return send(401, 'Unauthorized: please check your email and password.');
+      }
+      if (account.isActive === false) return send(403, 'This account has been suspended.');
+      return finish(200, { token: signToken(account), user: publicUser(account), role: account.role });
+    }
+    if (parts[0] === 'auth' && parts[1] === 'profile') {
+      if (!requireUser()) return;
+      if (method === 'PUT') {
+        for (const k of ['fullName', 'phone', 'clinicName']) if (body[k] !== undefined) user[k] = body[k];
+        dirty = true; return finish(200, publicUser(user));
+      }
+      return send(200, publicUser(user));
+    }
+    if (parts[0] === 'auth' && parts[1] === 'change-password' && method === 'PUT') {
+      if (!requireUser()) return;
+      if (!verifyPassword(body.currentPassword || '', user.passwordHash)) return send(401, 'Current password is incorrect.');
+      if (!body.newPassword || String(body.newPassword).length < 6) return send(400, 'New password must be at least 6 characters.');
+      user.passwordHash = hashPassword(body.newPassword); dirty = true;
+      return finish(200, { message: 'Password updated.' });
+    }
+
+    // ---------- categories ----------
+    if (parts[0] === 'categories') {
+      if (method === 'GET' && !parts[1]) return send(200, db.categories.filter((c) => c.isActive !== false));
+      if (method === 'GET') {
+        const cat = db.categories.find((c) => c.slug === parts[1] || c.id === parts[1]);
+        return cat ? send(200, cat) : send(404, 'Category not found.');
+      }
+      if (!requireAdmin()) return;
+      if (method === 'POST') {
+        const cat = { id: uid('cat'), slug: body.slug, name: body.name, description: body.description || '', sortOrder: body.sortOrder || 0, isActive: body.isActive !== false };
+        db.categories.push(cat); dirty = true; return finish(201, cat);
+      }
+      const cat = db.categories.find((c) => c.id === parts[1]);
+      if (!cat) return send(404, 'Category not found.');
+      if (method === 'PUT') { Object.assign(cat, body, { id: cat.id }); dirty = true; return finish(200, cat); }
+      if (method === 'DELETE') { cat.isActive = false; dirty = true; return finish(200, cat); }
+    }
+
+    // ---------- products ----------
+    if (parts[0] === 'products') {
+      if (method === 'GET' && !parts[1]) {
+        const page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 50)));
+        let rows = db.products.filter((p) => p.isActive !== false);
+        if (!canSeeProfessional(user)) rows = rows.filter((p) => p.audience !== 'PROFESSIONAL');
+        const total = rows.length;
+        rows = rows.slice((page - 1) * limit, page * limit).map((p) => withCategory(db, p));
+        return send(200, { items: rows, pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } });
+      }
+      if (method === 'GET' && parts[1] === 'slug') {
+        const p = db.products.find((x) => x.slug === parts[2] && x.isActive !== false);
+        if (!p || (p.audience === 'PROFESSIONAL' && !canSeeProfessional(user))) return send(404, 'Product not found.');
+        return send(200, withCategory(db, p));
+      }
+      if (method === 'GET') {
+        const p = db.products.find((x) => (x.id === parts[1] || x.slug === parts[1]) && x.isActive !== false);
+        if (!p || (p.audience === 'PROFESSIONAL' && !canSeeProfessional(user))) return send(404, 'Product not found.');
+        return send(200, withCategory(db, p));
+      }
+      if (!requireAdmin()) return;
+      if (method === 'POST' && !parts[1]) {
+        const p = {
+          id: uid('prod'), slug: body.slug || uid('product'), name: body.name,
+          description: body.description || '', categoryId: body.categoryId,
+          pricePaise: Number(body.pricePaise || 0), stock: Number(body.stock || 0),
+          size: body.size || null, audience: body.audience || 'PERSONAL',
+          isFeatured: Boolean(body.isFeatured), isActive: body.isActive !== false,
+          activeIngredients: body.activeIngredients || [], skinTypes: body.skinTypes || [],
+          usageInstructions: body.usageInstructions || '',
+          images: body.imageUrl ? [{ id: uid('img'), url: body.imageUrl, altText: body.name, sortOrder: 0 }] : [],
+          createdAt: now(), updatedAt: now(),
+        };
+        db.products.unshift(p); dirty = true; return finish(201, withCategory(db, p));
+      }
+      const p = db.products.find((x) => x.id === parts[1] || x.slug === parts[1]);
+      if (!p) return send(404, 'Product not found.');
+      if (method === 'PUT' && !parts[2]) {
+        for (const k of ['name', 'slug', 'description', 'categoryId', 'size', 'audience', 'isFeatured', 'isActive', 'activeIngredients', 'skinTypes', 'usageInstructions']) {
+          if (body[k] !== undefined) p[k] = body[k];
+        }
+        if (body.pricePaise !== undefined) p.pricePaise = Math.max(0, Math.round(Number(body.pricePaise)));
+        if (body.price !== undefined) p.pricePaise = Math.max(0, Math.round(Number(body.price) * 100));
+        if (body.stock !== undefined) p.stock = Math.max(0, Math.round(Number(body.stock)));
+        if (body.imageUrl) p.images = [{ id: uid('img'), url: body.imageUrl, altText: p.name, sortOrder: 0 }, ...(p.images || []).slice(1)];
+        p.updatedAt = now(); dirty = true;
+        return finish(200, withCategory(db, p));
+      }
+      if (method === 'POST' && parts[2] === 'stock' && parts[3] === 'adjust') {
+        p.stock = Math.max(0, Number(p.stock || 0) + Math.round(Number(body.delta || 0)));
+        p.updatedAt = now(); dirty = true;
+        return finish(200, withCategory(db, p));
+      }
+      if (method === 'GET' && parts[2] === 'stock') return send(200, { productId: p.id, stock: p.stock });
+      if (method === 'POST' && parts[2] === 'images') {
+        // Multipart upload needs object storage for files; accept image URLs here.
+        const urls = Array.isArray(body.imageUrls) ? body.imageUrls : (body.imageUrl ? [body.imageUrl] : []);
+        if (!urls.length) return send(400, 'Provide imageUrl(s). File upload is not enabled on this backend yet.');
+        p.images = urls.map((u, i) => ({ id: uid('img'), url: u, altText: p.name, sortOrder: i }));
+        dirty = true; return finish(200, withCategory(db, p));
+      }
+      if (method === 'DELETE' && parts[2] === 'images') {
+        p.images = (p.images || []).filter((i) => i.id !== parts[3]); dirty = true;
+        return finish(200, withCategory(db, p));
+      }
+    }
+
+    // ---------- technologies ----------
+    if (parts[0] === 'technologies') {
+      if (method === 'GET' && !parts[1]) return send(200, db.technologies);
+      if (method === 'GET') {
+        const t = db.technologies.find((x) => x.id === parts[1] || x.slug === parts[1]);
+        return t ? send(200, t) : send(404, 'Technology not found.');
+      }
+      if (!requireAdmin()) return;
+      if (method === 'POST') { const t = { id: uid('tech'), ...body }; db.technologies.push(t); dirty = true; return finish(201, t); }
+      const t = db.technologies.find((x) => x.id === parts[1] || x.slug === parts[1]);
+      if (!t) return send(404, 'Technology not found.');
+      Object.assign(t, body, { id: t.id }); dirty = true; return finish(200, t);
+    }
+
+    // ---------- leads (guest) ----------
+    const leadCollections = { enquiries: 'enquiries', quotes: 'quotes' };
+    if (method === 'POST' && leadCollections[parts[0]]) {
+      const lead = { id: uid('lead'), ...body, status: 'NEW', createdAt: now() };
+      db[leadCollections[parts[0]]].unshift(lead); dirty = true;
+      return finish(201, lead);
+    }
+    if (method === 'POST' && parts[0] === 'academy' && parts[1] === 'applications') {
+      const app = { id: uid('academy'), ...body, status: 'NEW', createdAt: now() };
+      db.academyApplications.unshift(app); dirty = true;
+      return finish(201, app);
+    }
+
+    // ---------- cart / addresses / orders ----------
+    if (parts[0] === 'cart' || parts[0] === 'addresses' || parts[0] === 'orders' || parts[0] === 'payments') {
+      if (!requireUser()) return;
+      const cart = db.carts[user.id] || (db.carts[user.id] = { items: [] });
+      const cartView = () => ({
+        items: cart.items.map((i) => {
+          const p = db.products.find((x) => x.id === i.productId);
+          return { ...i, product: p ? withCategory(db, p) : null, unitPricePaise: p?.pricePaise || 0 };
+        }),
+        totalPaise: cart.items.reduce((s, i) => s + (db.products.find((x) => x.id === i.productId)?.pricePaise || 0) * i.quantity, 0),
+      });
+      if (parts[0] === 'cart') {
+        if (method === 'GET') return send(200, cartView());
+        if (method === 'POST' && parts[1] === 'items') {
+          const p = db.products.find((x) => x.id === body.productId || x.slug === body.productId);
+          if (!p) return send(404, 'Product not found.');
+          const existing = cart.items.find((i) => i.productId === p.id);
+          if (existing) existing.quantity += Number(body.quantity || 1);
+          else cart.items.push({ id: uid('cart'), productId: p.id, quantity: Number(body.quantity || 1) });
+          dirty = true; return finish(201, cartView());
+        }
+        if (method === 'PUT' && parts[1] === 'items') {
+          const item = cart.items.find((i) => i.id === parts[2] || i.productId === parts[2]);
+          if (item) item.quantity = Math.max(1, Number(body.quantity || 1));
+          dirty = true; return finish(200, cartView());
+        }
+        if (method === 'DELETE' && parts[1] === 'items') {
+          cart.items = cart.items.filter((i) => i.id !== parts[2] && i.productId !== parts[2]);
+          dirty = true; return finish(200, cartView());
+        }
+        if (method === 'DELETE') { cart.items = []; dirty = true; return finish(200, cartView()); }
+      }
+      if (parts[0] === 'addresses') {
+        const mine = db.addresses.filter((a) => a.userId === user.id);
+        if (method === 'GET') return send(200, mine);
+        if (method === 'POST') {
+          const addr = { id: uid('addr'), userId: user.id, ...body, createdAt: now() };
+          db.addresses.push(addr); dirty = true; return finish(201, addr);
+        }
+        const addr = db.addresses.find((a) => a.id === parts[1] && a.userId === user.id);
+        if (!addr) return send(404, 'Address not found.');
+        if (method === 'PUT') { Object.assign(addr, body, { id: addr.id, userId: user.id }); dirty = true; return finish(200, addr); }
+        if (method === 'DELETE') { db.addresses = db.addresses.filter((a) => a.id !== addr.id); dirty = true; return finish(200, { deleted: true }); }
+      }
+      if (parts[0] === 'orders') {
+        if (method === 'GET' && !parts[1]) {
+          const rows = user.role === 'ADMIN' ? db.orders : db.orders.filter((o) => o.userId === user.id);
+          return send(200, rows.map((o) => ({ ...o, user: publicUser(db.users.find((u) => u.id === o.userId)) })));
+        }
+        if (method === 'POST' && !parts[1]) {
+          const items = (body.items?.length ? body.items : cart.items).map((i) => {
+            const p = db.products.find((x) => x.id === i.productId || x.slug === i.productId);
+            return p && { productId: p.id, productName: p.name, quantity: Number(i.quantity || 1), unitPricePaise: p.pricePaise };
+          }).filter(Boolean);
+          if (!items.length) return send(400, 'Order has no items.');
+          for (const i of items) {
+            const p = db.products.find((x) => x.id === i.productId);
+            if (p.stock < i.quantity) return send(409, `Insufficient stock for ${p.name}.`);
+          }
+          items.forEach((i) => { db.products.find((x) => x.id === i.productId).stock -= i.quantity; });
+          const order = {
+            id: uid('ord'), orderNumber: `FC-${Date.now().toString(36).toUpperCase()}`,
+            userId: user.id, items, totalPaise: items.reduce((s, i) => s + i.unitPricePaise * i.quantity, 0),
+            orderStatus: 'PENDING_PAYMENT', paymentStatus: 'PENDING', paymentMethod: body.paymentMethod || 'RAZORPAY',
+            shippingSnapshot: body.shippingAddress || body.address || {}, createdAt: now(),
+          };
+          db.orders.unshift(order); cart.items = []; dirty = true;
+          return finish(201, order);
+        }
+        const order = db.orders.find((o) => o.id === parts[1] || o.orderNumber === parts[1]);
+        if (!order) return send(404, 'Order not found.');
+        if (method === 'GET') return send(200, order);
+        if (method === 'PUT' && parts[2] === 'status') {
+          if (!requireAdmin()) return;
+          order.orderStatus = body.status || order.orderStatus; dirty = true;
+          return finish(200, order);
+        }
+        if (method === 'POST' && parts[2] === 'cancel') {
+          order.orderStatus = 'CANCELLED'; dirty = true; return finish(200, order);
+        }
+      }
+      if (parts[0] === 'payments') {
+        // Razorpay keys are not configured yet: order stays PENDING_PAYMENT.
+        if (parts[1] === 'create-order') {
+          return send(200, { configured: false, message: 'Online payment is not configured yet. Your order is saved as pending payment.' });
+        }
+        return send(400, 'Online payment is not configured yet.');
+      }
+    }
+
+    // ---------- doctor / channel partner ----------
+    if (parts[0] === 'doctor-verification' || parts[0] === 'channel-partners') {
+      if (!requireUser()) return;
+      if (parts[0] === 'doctor-verification') {
+        if (method === 'GET') return send(200, user.doctorVerification || { status: 'NOT_SUBMITTED' });
+        if (method === 'POST') {
+          user.doctorVerification = { id: uid('doc'), ...body, status: 'PENDING', submittedAt: now() };
+          dirty = true; return finish(201, user.doctorVerification);
+        }
+      }
+      if (parts[0] === 'channel-partners') {
+        if (method === 'POST' && parts[1] === 'apply') {
+          const app = { id: uid('partner'), userId: user.id, ...body, status: 'PENDING', createdAt: now() };
+          db.channelPartners.unshift(app); dirty = true; return finish(201, app);
+        }
+        if (method === 'GET' && parts[1] === 'me' && !parts[2]) {
+          return send(200, db.channelPartners.find((p) => p.userId === user.id) || null);
+        }
+        if (method === 'GET' && parts[2] === 'commissions') {
+          return send(200, db.commissions.filter((c) => c.userId === user.id));
+        }
+        if (method === 'POST' && parts[2] === 'agreement') {
+          const partner = db.channelPartners.find((p) => p.userId === user.id);
+          if (partner) { partner.agreementAcceptedAt = now(); dirty = true; }
+          return finish(200, partner || { accepted: true });
+        }
+      }
+    }
+
+    // ---------- admin ----------
+    if (parts[0] === 'admin') {
+      if (!requireAdmin()) return;
+      if (parts[1] === 'stats') {
+        return send(200, {
+          totalRevenue: db.orders.filter((o) => o.paymentStatus === 'PAID').reduce((s, o) => s + o.totalPaise, 0) / 100,
+          totalProducts: db.products.filter((p) => p.isActive !== false).length,
+          totalOrders: db.orders.length,
+          pendingOrders: db.orders.filter((o) => ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PROCESSING'].includes(o.orderStatus)).length,
+          totalCustomers: db.users.filter((u) => u.role === 'CUSTOMER').length,
+        });
+      }
+      if (parts[1] === 'customers' && method === 'GET') {
+        return send(200, db.users.filter((u) => u.role === 'CUSTOMER').map((u) => ({
+          ...publicUser(u),
+          totalSpentPaise: db.orders.filter((o) => o.userId === u.id && o.paymentStatus === 'PAID').reduce((s, o) => s + o.totalPaise, 0),
+        })));
+      }
+      if (parts[1] === 'customers' && parts[3] === 'status') {
+        const target = db.users.find((u) => u.id === parts[2]);
+        if (!target) return send(404, 'Customer not found.');
+        target.isActive = body.isActive !== false; dirty = true;
+        return finish(200, publicUser(target));
+      }
+      const adminLists = { quotes: 'quotes', enquiries: 'enquiries', 'academy-applications': 'academyApplications' };
+      if (adminLists[parts[1]]) {
+        const coll = db[adminLists[parts[1]]];
+        if (method === 'GET') return send(200, coll);
+        if (method === 'PUT' && parts[3] === 'status') {
+          const item = coll.find((x) => x.id === parts[2]);
+          if (!item) return send(404, 'Record not found.');
+          item.status = body.status || item.status; dirty = true;
+          return finish(200, item);
+        }
+      }
+      if (parts[1] === 'doctor-verifications' && method === 'GET') {
+        return send(200, db.users.filter((u) => u.doctorVerification).map((u) => ({
+          id: u.doctorVerification.id, userId: u.id, fullName: u.fullName, email: u.email, ...u.doctorVerification,
+        })));
+      }
+      if (parts[1] === 'doctor-verifications' && parts[3] === 'review') {
+        const target = db.users.find((u) => u.doctorVerification?.id === parts[2]);
+        if (!target) return send(404, 'Verification request not found.');
+        target.doctorVerification.status = body.status || body.decision || 'APPROVED';
+        dirty = true; return finish(200, target.doctorVerification);
+      }
+      if (parts[1] === 'channel-partners') {
+        if (parts[2] === 'applications' && method === 'GET') return send(200, db.channelPartners);
+        if (parts[2] === 'applications' && parts[4] === 'review') {
+          const app = db.channelPartners.find((p) => p.id === parts[3]);
+          if (!app) return send(404, 'Application not found.');
+          app.status = body.status || body.decision || 'APPROVED'; dirty = true;
+          return finish(200, app);
+        }
+        if (parts[2] === 'commissions' && method === 'GET') return send(200, db.commissions);
+        if (parts[2] === 'commissions' && parts[4] === 'status') {
+          const c = db.commissions.find((x) => x.id === parts[3]);
+          if (!c) return send(404, 'Commission not found.');
+          c.status = body.status || c.status; dirty = true; return finish(200, c);
+        }
+        if (parts[3] === 'territories') {
+          const app = db.channelPartners.find((p) => p.id === parts[2]);
+          if (!app) return send(404, 'Partner not found.');
+          app.pinCodes = body.pinCodes || []; dirty = true; return finish(200, app);
+        }
+      }
+    }
+
+    return send(404, `Route not found: ${method} /api/${parts.join('/')}`);
+  } catch (error) {
+    console.error('API error', error);
+    return send(500, 'Internal server error. Please try again in a few moments.');
+  }
+}

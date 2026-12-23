@@ -3,17 +3,14 @@ const configuredBaseUrl =
   import.meta.env.VITE_API_BASE_URL ||
   '';
 
-// Local development falls back to the Node server's default port. In a
-// production build a missing VITE_API_URL is a configuration error, so
-// fail loudly instead of silently calling the visitor's own localhost
-// or the static frontend origin.
+// Local development falls back to the Node server's default port.
+// Production defaults to the same-origin serverless backend (/api on
+// this deployment) so the single stable URL serves site + API;
+// VITE_API_URL can still point at a separate backend when set.
 const BASE_URL = (configuredBaseUrl || (import.meta.env.DEV ? 'http://localhost:8080' : ''))
   .replace(/\/$/, '');
 
 export const apiFetch = async (endpoint, options = {}) => {
-  if (!BASE_URL) {
-    throw new Error('API is not configured: set VITE_API_URL for this deployment.');
-  }
   const token = localStorage.getItem('fulcrum_jwt');
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
