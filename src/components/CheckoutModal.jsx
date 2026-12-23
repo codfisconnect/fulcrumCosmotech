@@ -73,6 +73,35 @@ export const CheckoutModal = () => {
   const [pinStatus, setPinStatus] = useState(''); // '', 'detecting', 'detected', 'fallback', 'notfound'
   const manualCityStateRef = useRef({ city: false, state: false });
   const detectedPinRef = useRef('');
+  // Signature of the cart the pending order was created from. If the
+  // cart changes afterwards, that pending payment step is invalid and
+  // checkout must start fresh from the current cart.
+  const pendingCartSignatureRef = useRef('');
+
+  const cartSignature = (items) => items
+    .map((item) => `${item.productId || item.id}:${item.variantId || ''}:${item.quantity}:${cartItemUnitPrice(item)}`)
+    .sort()
+    .join('|');
+
+  // The modal stays mounted while closed, so order/payment state must
+  // be cleared explicitly — otherwise reopening checkout resurrects a
+  // previous order ("Complete Your Payment" for an old amount) instead
+  // of showing the current cart.
+  const resetCheckoutState = ({ resetForm = false } = {}) => {
+    setPendingOrder(null);
+    setPlacedOrder(null);
+    setPaidOrder(null);
+    setCheckoutError('');
+    setCheckoutNotice('');
+    setIsPaying(false);
+    pendingCartSignatureRef.current = '';
+    if (resetForm) {
+      setFormData(initialForm);
+      setPinStatus('');
+      manualCityStateRef.current = { city: false, state: false };
+      detectedPinRef.current = '';
+    }
+  };
 
   // Order total is always derived live from the cart items themselves,
   // so it can never drift from what is actually in the cart.
@@ -81,9 +110,51 @@ export const CheckoutModal = () => {
     [cartItems]
   );
 
-  // Re-sync the cart from the server whenever checkout opens.
+  // Every open starts fresh: never resurrect a previous order/payment
+  // step, and re-sync the cart from the server so items/total are current.
   useEffect(() => {
-    if (isCheckoutOpen && user) refreshCart?.().catch(() => {});
+    if (!isCheckoutOpen) return;
+    resetCheckoutState();
+    if (user) refreshCart?.().catch(() => {});
+  }, [isCheckoutOpen]);
+
+  // If the cart contents change after an order was created but before
+  // payment completed, that pending order no longer matches the cart:
+  // invalidate the payment step so the next checkout creates a NEW
+  // order from the current cart. (An empty cart is expected right
+  // after order creation — the server consumed it — and keeps retry.)
+  useEffect(() => {
+    if (!pendingOrder || !cartItems.length) return;
+    if (pendingCartSignatureRef.current && cartSignature(cartItems) !== pendingCartSignatureRef.current) {
+      setPendingOrder(null);
+      pendingCartSignatureRef.current = '';
+      setCheckoutNotice('Your cart changed, so checkout has been refreshed with the current items.');
+    }
+  }, [pendingOrder, cartItems]);
+
+  // Prefill delivery address from the saved default address (fills
+  // empty fields only, so anything already typed is kept).
+  useEffect(() => {
+    if (!isCheckoutOpen || !user) return;
+    let cancelled = false;
+    apiFetch('/api/addresses')
+      .then((addresses) => {
+        if (cancelled || !Array.isArray(addresses) || !addresses.length) return;
+        const saved = addresses.find((a) => a.isDefault) || addresses[addresses.length - 1];
+        if (saved.postalCode) detectedPinRef.current = saved.postalCode;
+        setFormData((previous) => ({
+          ...previous,
+          fullName: previous.fullName || formatPersonName(saved.fullName || ''),
+          phone: previous.phone || saved.phone || '',
+          clinicName: previous.clinicName || saved.clinicName || '',
+          address: previous.address || saved.line1 || '',
+          city: previous.city || saved.city || '',
+          state: previous.state || saved.state || '',
+          postalCode: previous.postalCode || saved.postalCode || '',
+        }));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
   }, [isCheckoutOpen, user?.id]);
 
   // Know upfront whether online payment is live, so the button/copy
@@ -301,7 +372,11 @@ export const CheckoutModal = () => {
         await clearCart().catch(() => {});
         return;
       }
+      pendingCartSignatureRef.current = cartSignature(cartItems);
       setPendingOrder(order);
+      // The server consumed the cart into this order; sync the UI cart
+      // so it doesn't keep showing already-ordered items.
+      refreshCart?.().catch(() => {});
       await launchRazorpay(order);
     } catch (error) {
       setIsPaying(false);
@@ -314,7 +389,18 @@ export const CheckoutModal = () => {
   };
 
   const handleClose = () => {
-    if (!isPaying) closeCheckout();
+    if (isPaying) return;
+    // Closing clears the payment step. If an order step was reached,
+    // also reset the form (next open prefills from profile + saved
+    // address); if abandoned mid-form, keep what was typed.
+    const hadOrderStep = Boolean(pendingOrder || placedOrder || paidOrder);
+    resetCheckoutState({ resetForm: hadOrderStep });
+    closeCheckout();
+  };
+
+  const finishAndClose = () => {
+    resetCheckoutState({ resetForm: true });
+    closeCheckout();
   };
 
   if (!isCheckoutOpen) return null;
@@ -339,7 +425,7 @@ export const CheckoutModal = () => {
               <div style={{ fontWeight: 800, color: '#0B4DA2', fontSize: '1.1rem' }}>{placedOrder.orderNumber}</div>
               <div style={{ marginTop: 6, color: '#334155' }}>Amount: ₹ {(placedOrder.totalPaise / 100).toLocaleString('en-IN')}</div>
             </div>
-            <button onClick={() => { setPlacedOrder(null); setPendingOrder(null); closeCheckout(); }} className="btn btn-primary btn-pill" style={{ width: '100%' }}>Continue Shopping</button>
+            <button onClick={finishAndClose} className="btn btn-primary btn-pill" style={{ width: '100%' }}>Continue Shopping</button>
           </div>
         ) : paidOrder ? (
           <div style={{ textAlign: 'center', padding: '1.5rem 0.5rem' }}>
@@ -351,7 +437,7 @@ export const CheckoutModal = () => {
               <div style={{ fontWeight: 800, color: '#0B4DA2', fontSize: '1.1rem' }}>{paidOrder.orderNumber}</div>
               <div style={{ marginTop: 6, color: '#334155' }}>Amount: ₹ {(paidOrder.totalPaise / 100).toLocaleString('en-IN')}</div>
             </div>
-            <button onClick={() => { setPaidOrder(null); setPendingOrder(null); closeCheckout(); }} className="btn btn-primary btn-pill" style={{ width: '100%' }}>Continue Shopping</button>
+            <button onClick={finishAndClose} className="btn btn-primary btn-pill" style={{ width: '100%' }}>Continue Shopping</button>
           </div>
         ) : (
           <>
