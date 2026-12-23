@@ -22,6 +22,21 @@ export const whatsappQuoteUrl = (product) => {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 };
 
+// B2B quote request: submitted details go to the client's WhatsApp so
+// they can call and discuss pricing directly. UI copy never mentions it.
+export const b2bQuoteWhatsAppUrl = ({ name, phone, city, state, requirement }) => {
+  const message = [
+    'Hi Fulcrum Cosmotech, B2B Quote Request received.',
+    `Name: ${name}`,
+    `Phone: ${phone}`,
+    `City: ${city}`,
+    `State: ${state}`,
+    requirement ? `Requirement: ${requirement}` : null,
+    'Please contact me with pricing and details.',
+  ].filter(Boolean).join('\n');
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+};
+
 // Channel-partner application: submitted details go to the client's
 // WhatsApp so they can call and verify the applicant directly.
 export const channelPartnerWhatsAppUrl = ({ name, phone, city, state }) => {
