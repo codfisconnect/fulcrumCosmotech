@@ -134,6 +134,17 @@ export async function createRazorpayRefund(input: {
     const paymentId = order.razorpayPaymentId || order.paymentTransactions[0]?.razorpayPaymentId;
     if (!paymentId) throw new HttpError(409, 'No captured Razorpay payment is linked to this order.');
 
+    const paidCommission = await tx.partnerCommission.findUnique({
+      where: { orderId: order.id },
+      select: { id: true, status: true, amountPaise: true },
+    });
+    if (paidCommission?.status === 'PAID') {
+      throw new HttpError(
+        409,
+        'This order has a partner commission that has already been paid. Record recovery of that payout with the partner before processing a customer refund.'
+      );
+    }
+
     const pendingRefunds = await tx.refund.aggregate({
       where: { orderId: order.id, status: RefundStatus.PENDING },
       _sum: { amountPaise: true },
