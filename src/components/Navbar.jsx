@@ -39,10 +39,10 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
       borderBottom: '1px solid rgba(226, 232, 240, 0.8)'
     }}>
       {/* Top Utility Bar */}
-      <div style={{ backgroundColor: '#0A192F', color: '#FFFFFF', fontSize: '0.8125rem', padding: '0.4rem 0' }}>
+      <div className="utility-bar" style={{ backgroundColor: '#0A192F', color: '#FFFFFF', fontSize: '0.8125rem', padding: '0.4rem 0' }}>
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#94A3B8' }}>
+            <span className="utility-certified" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#94A3B8', whiteSpace: 'nowrap' }}>
               <ShieldCheck size={14} color="#F36F21" /> Certified B2B Aesthetic Ecosystem Partner
             </span>
           </div>
@@ -50,9 +50,9 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
             <a 
               href="tel:+91449444301936" 
-              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#E2E8F0', fontWeight: 600, transition: '0.2s' }}
+              className="utility-phone" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#E2E8F0', fontWeight: 600, transition: '0.2s', whiteSpace: 'nowrap' }}
             >
-              <Phone size={14} color="#F36F21" /> +91 44 94443 01936
+              <Phone size={14} color="#F36F21" /> <span className="utility-phone-number">+91 44 94443 01936</span>
             </a>
             
             <button 
@@ -60,7 +60,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
               style={{
                 backgroundColor: '#F36F21',
                 color: '#FFFFFF',
-                padding: '0.25rem 0.85rem',
+                padding: '0.25rem 0.85rem', whiteSpace: 'nowrap', minHeight: '36px',
                 borderRadius: '9999px',
                 fontSize: '0.75rem',
                 fontWeight: 700,
@@ -77,11 +77,12 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
       </div>
 
       {/* Main Navbar */}
-      <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '76px' }}>
+      <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '68px', paddingTop: '0.35rem', paddingBottom: '0.35rem', gap: '0.5rem' }}>
         {/* Brand Logo */}
-        <div 
-          onClick={() => handleNavClick('home')} 
-          style={{ cursor: 'pointer' }}
+        <div
+          className="navbar-logo"
+          onClick={() => handleNavClick('home')}
+          style={{ cursor: 'pointer', flexShrink: 0 }}
         >
           <FulcrumLogo height={56} variant="light" />
         </div>
@@ -116,8 +117,8 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
               backgroundColor: '#EBF3FF',
               border: 'none',
               borderRadius: '50%',
-              width: '42px',
-              height: '42px',
+              width: '44px',
+              height: '44px', flexShrink: 0,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -293,8 +294,8 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           ) : (
             <button
               onClick={openAuthModal}
-              className="btn btn-outline-blue btn-pill"
-              style={{ padding: '0.45rem 1.2rem', fontSize: '0.875rem' }}
+              className="btn btn-outline-blue btn-pill navbar-signin"
+              style={{ padding: '0.45rem 1.2rem', fontSize: '0.875rem', whiteSpace: 'nowrap' }}
             >
               Sign In / Sign Up
             </button>
@@ -304,7 +305,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           <button
             className="mobile-menu-btn"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            style={{ display: 'none', padding: '0.5rem' }}
+            style={{ display: 'none', padding: '0.5rem', width: '44px', height: '44px', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X size={24} color="#0B4DA2" /> : <Menu size={24} color="#0B4DA2" />}
@@ -344,7 +345,17 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
       <style>{`
         @media (max-width: 900px) {
           .desktop-nav { display: none !important; }
-          .mobile-menu-btn { display: block !important; }
+          .mobile-menu-btn { display: flex !important; }
+        }
+        @media (max-width: 640px) {
+          .utility-certified { display: none !important; }
+          .utility-bar .container { justify-content: flex-end !important; }
+          .navbar-logo svg, .navbar-logo img { height: 44px !important; width: auto !important; }
+          .navbar-signin { padding: 0.45rem 0.8rem !important; font-size: 0.82rem !important; min-height: 44px !important; }
+        }
+        @media (max-width: 400px) {
+          .utility-phone-number { display: none !important; }
+          .utility-phone { width: 36px; height: 36px; justify-content: center; }
         }
       `}</style>
     </header>

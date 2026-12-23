@@ -50,6 +50,8 @@ export function AppContent({ activePage, setActivePage }) {
         setActivePage('channel-partner');
       } else if (path === '/products') {
         setActivePage('products');
+      } else if (path === '/technology') {
+        setActivePage('technology');
       } else if (path === '/dashboard') {
         setActivePage('user-dashboard');
       } else if (path === '/admin/dashboard') {
@@ -90,6 +92,7 @@ export function AppContent({ activePage, setActivePage }) {
     let expectedPath = '/';
     if (activePage === 'home') expectedPath = '/';
     else if (activePage === 'products') expectedPath = '/products';
+    else if (activePage === 'technology') expectedPath = '/technology';
     else if (activePage === 'professional-skincare') expectedPath = '/professional-skincare';
     else if (activePage === 'channel-partner') expectedPath = '/channel-partner';
     else if (activePage === 'user-dashboard' || activePage === 'dashboard') expectedPath = '/dashboard';
@@ -311,6 +314,7 @@ export function AppContent({ activePage, setActivePage }) {
         type="button"
         onClick={() => { setActivePage('channel-partner'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
         aria-label="Become a Channel Partner"
+        className="channel-partner-pill"
         style={{ position: 'fixed', right: 18, bottom: 22, zIndex: 120, border: 'none', borderRadius: 999, padding: '0.85rem 1.15rem', background: '#F36F21', color: '#FFFFFF', fontWeight: 800, fontSize: '0.82rem', boxShadow: '0 8px 24px rgba(243,111,33,0.35)', cursor: 'pointer' }}
       >Become a Channel Partner</button>
 
@@ -352,8 +356,17 @@ export function AppContent({ activePage, setActivePage }) {
   );
 }
 
+const PAGE_BY_PATH = {
+  '/': 'home', '/home': 'home', '/products': 'products', '/technology': 'technology',
+  '/professional-skincare': 'professional-skincare', '/channel-partner': 'channel-partner',
+  '/dashboard': 'user-dashboard', '/admin/dashboard': 'admin-dashboard',
+  '/about': 'about', '/contact': 'contact', '/academy': 'academy', '/consulting': 'consulting',
+};
+
 export default function App() {
-  const [activePage, setActivePage] = useState('home');
+  const [activePage, setActivePage] = useState(
+    () => PAGE_BY_PATH[window.location.pathname] || 'home'
+  );
 
   return (
     <ErrorBoundary onReset={() => setActivePage('home')}>

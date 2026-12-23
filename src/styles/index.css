@@ -268,7 +268,7 @@ button {
 .form-input, .form-select, .form-textarea {
   width: 100%;
   padding: 0.75rem 1rem;
-  font-size: 0.95rem;
+  font-size: 16px;
   font-family: inherit;
   color: var(--text-primary);
   background-color: var(--bg-subtle);
@@ -311,3 +311,54 @@ button {
 .status-pill.shipped { background: #dbeafe; color: #1e40af; }
 .status-pill.delivered { background: #dcfce7; color: #16a34a; }
 .status-pill.pending { background: #e2e8f0; color: #475569; }
+
+/* =====================================================================
+   MOBILE-FIRST HARDENING (most users are mobile-only)
+   ===================================================================== */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; }
+img, video, iframe { max-width: 100%; }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+@media (max-width: 768px) {
+  .container { padding: 0 1rem; }
+  .heading-xl { font-size: 2rem; }
+  .heading-lg { font-size: 1.6rem; }
+  .heading-md { font-size: 1.25rem; }
+  .text-lead { font-size: 1rem; }
+  .section-header { margin-bottom: 2rem; }
+  /* 16px inputs stop iOS Safari auto-zoom on focus */
+  input, select, textarea { font-size: 16px !important; }
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; }
+  .btn { min-height: 48px; white-space: normal; text-align: center; }
+  /* Modals become bottom sheets that always fit + scroll */
+  .modal-overlay { padding: 0; align-items: flex-end; }
+  .modal-content {
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 20px 20px 0 0;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Tame oversized inline section padding on phones */
+  section[style] { padding-top: min(2.75rem, 12vw) !important; padding-bottom: min(2.75rem, 12vw) !important; }
+  /* Footer tap targets */
+  footer ul button, footer ul a { display: inline-flex; align-items: center; min-height: 40px; padding: 0.35rem 0; }
+  .footer-socials a { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
+  footer { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important; }
+}
+@media (max-width: 480px) {
+  .heading-xl { font-size: 1.8rem; }
+  .heading-lg { font-size: 1.45rem; }
+}
+
+.channel-partner-pill { min-height: 48px; }
+@media (max-width: 640px) {
+  .channel-partner-pill {
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+    padding: 0.7rem 0.95rem !important;
+    font-size: 0.78rem !important;
+    max-width: calc(100vw - 24px);
+  }
+}
