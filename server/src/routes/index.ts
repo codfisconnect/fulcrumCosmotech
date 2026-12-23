@@ -24,7 +24,11 @@ router.use('/cart', cartRoutes);
 router.use('/wishlist', wishlistRoutes);
 router.use('/orders', orderRoutes);
 router.use('/payments', paymentRoutes);
-router.use('/', accessRoutes);
+// leadRoutes first: its guest POSTs (enquiries/quotes/academy) use
+// optionalAuth and its admin routes carry their own guard, while
+// accessRoutes applies authenticate globally — mounting access first
+// would 401 every guest lead submission.
 router.use('/', leadRoutes);
+router.use('/', accessRoutes);
 
 export default router;

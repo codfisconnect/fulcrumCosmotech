@@ -1,4 +1,9 @@
+import dotenv from 'dotenv';
 import { PrismaClient, ProductAudience } from '@prisma/client';
+
+// tsx does not load server/.env the way the Prisma CLI does; without this
+// the documented `npm run seed` fails with DATABASE_URL not found.
+dotenv.config();
 
 const prisma = new PrismaClient();
 
