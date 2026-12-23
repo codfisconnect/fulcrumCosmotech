@@ -1,6 +1,5 @@
-# Builds the existing Node/Express API image and deploys it to Cloud Run.
-# Run this from the feat/doctor-channel-partner branch first.
-# Override _REGION / _REPOSITORY in Cloud Build if your Artifact Registry repo differs.
+# Preview-only deployment. Uses the separate Neon branch "fulcrum-cloudrun-preview".
+# Does not deploy to the production Cloud Run service or change the production frontend.
 
 steps:
   - name: gcr.io/cloud-builders/docker
@@ -19,7 +18,7 @@ steps:
       - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$SHORT_SHA
 
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    id: Deploy API to Cloud Run
+    id: Deploy preview API to Cloud Run
     entrypoint: gcloud
     args:
       - run
@@ -31,12 +30,12 @@ steps:
       - --allow-unauthenticated
       - --service-account=${_RUNTIME_SERVICE_ACCOUNT}
       - --set-env-vars=NODE_ENV=production,CORS_ALLOWED_ORIGINS=${_CORS_ALLOWED_ORIGINS}
-      - --set-secrets=DATABASE_URL=fulcrum-database-url:latest,DIRECT_URL=fulcrum-direct-database-url:latest,JWT_SECRET=fulcrum-jwt-secret:latest
+      - --set-secrets=DATABASE_URL=fulcrum-preview-database-url:latest,JWT_SECRET=fulcrum-preview-jwt-secret:latest
       - --min=0
-      - --max=2
+      - --max=1
       - --cpu=1
       - --memory=512Mi
-      - --concurrency=80
+      - --concurrency=40
       - --timeout=300
       - --quiet
 
@@ -46,7 +45,7 @@ images:
 substitutions:
   _REGION: asia-southeast1
   _REPOSITORY: fulcrum-api
-  _SERVICE: fulcrum-api
+  _SERVICE: fulcrum-api-preview
   _RUNTIME_SERVICE_ACCOUNT: fulcrum-api-runtime@fulcrum-cosmotech-prod.iam.gserviceaccount.com
   _CORS_ALLOWED_ORIGINS: https://fulcrum-cosmotech-git-feat-doctor-channe-bc16b0-fcosmotech-3342.vercel.app
 
