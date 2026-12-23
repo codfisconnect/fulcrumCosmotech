@@ -1109,7 +1109,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                   {accessLoading ? <p>Loading partner applications...</p> : partnerApplications.length === 0 ? <p>No partner applications found.</p> : partnerApplications.map((application) => (
                     <div key={application.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', marginTop: '1rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                        <div><strong>{application.businessName}</strong><div>{application.contactName} · {application.phone}</div><div>{application.email}</div><div>{application.address}, {application.city}, {application.state}</div></div>
+                        <div><strong>{application.name || application.businessName}</strong><div>{application.phone}</div>{application.email ? <div>{application.email}</div> : null}<div>{[application.address, application.city, application.state].filter(Boolean).join(', ')}</div></div>
                         <strong>{application.status}</strong>
                       </div>
                       {application.status !== 'APPROVED' && (

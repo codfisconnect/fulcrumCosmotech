@@ -383,6 +383,28 @@ export default async function handler(req, res) {
       }
     }
 
+    // ---------- channel partner application (guest) ----------
+    // Simple form: name, phone, city, state. Recorded for admin; the
+    // applicant is also sent to the client's WhatsApp from the frontend.
+    if (parts[0] === 'channel-partners' && parts[1] === 'apply' && method === 'POST') {
+      const name = String(body.name || body.contactName || '').trim();
+      const digits = String(body.phone || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+      const city = String(body.city || '').trim();
+      const state = String(body.state || '').trim();
+      if (name.length < 2) return send(400, 'Please enter your full name.');
+      if (!/^[6-9]\d{9}$/.test(digits)) return send(400, 'Please enter a valid 10-digit Indian mobile number.');
+      if (!city || !state) return send(400, 'Please select your city.');
+      const app = {
+        id: uid('partner'), userId: user?.id || null,
+        name, contactName: name, businessName: name,
+        phone: `+91 ${digits}`, city, state,
+        email: user?.email || '', address: '', source: 'WHATSAPP_FORM',
+        status: 'PENDING', createdAt: now(),
+      };
+      db.channelPartners.unshift(app); dirty = true;
+      return finish(201, app);
+    }
+
     // ---------- doctor / channel partner ----------
     if (parts[0] === 'doctor-verification' || parts[0] === 'channel-partners') {
       if (!requireUser()) return;

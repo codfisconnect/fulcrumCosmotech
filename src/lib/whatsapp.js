@@ -21,3 +21,17 @@ export const whatsappQuoteUrl = (product) => {
     : 'Hi Fulcrum Cosmotech, I have an enquiry about your professional skincare products. Please share quote/details.';
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 };
+
+// Channel-partner application: submitted details go to the client's
+// WhatsApp so they can call and verify the applicant directly.
+export const channelPartnerWhatsAppUrl = ({ name, phone, city, state }) => {
+  const message = [
+    'Hi Fulcrum Cosmotech, Channel Partner Request received.',
+    `Name: ${name}`,
+    `Phone: ${phone}`,
+    `City: ${city}`,
+    `State: ${state}`,
+    'Please contact me to verify and discuss.',
+  ].join('\n');
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+};

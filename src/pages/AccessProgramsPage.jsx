@@ -4,12 +4,15 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import { ProductsPage } from './ProductsPage';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
+import { INDIAN_CITIES } from '../data/indianCities';
+import { channelPartnerWhatsAppUrl } from '../lib/whatsapp';
 
 const PARTNER_AGREEMENT_VERSION = 'FC-CHANNEL-PARTNER-ACK-2026-12-1';
 
 const fieldStyle = {
-  width: '100%', padding: '0.85rem 1rem', border: '1px solid #CBD5E1',
-  borderRadius: 10, fontSize: '0.95rem', color: '#0F172A', background: '#FFFFFF',
+  width: '100%', minHeight: 48, padding: '0.85rem 1rem', border: '1px solid #CBD5E1',
+  borderRadius: 10, fontSize: 16, color: '#0F172A', background: '#FFFFFF',
+  boxSizing: 'border-box',
 };
 
 const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareDetail }) => {
@@ -28,7 +31,12 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
   const [form, setForm] = useState({
     licenseNumber: '', clinicName: '', businessName: '', contactName: '',
     phone: user?.phone || '', email: user?.email || '', address: '', city: '', state: '', message: '',
+    name: user?.fullName || '',
   });
+  const [cityQuery, setCityQuery] = useState('');
+  const [cityOpen, setCityOpen] = useState(false);
+  const cityMatches = INDIAN_CITIES.filter((c) =>
+    c.city.toLowerCase().includes(cityQuery.trim().toLowerCase())).slice(0, 30);
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
@@ -100,21 +108,37 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
     }
   };
 
+  const submitPartner = async (event) => {
+    event.preventDefault();
+    const name = form.name.trim();
+    const digits = form.phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (name.length < 2) { setError('Please enter your full name.'); return; }
+    if (!/^[6-9]\d{9}$/.test(digits)) { setError('Please enter a valid 10-digit Indian mobile number.'); return; }
+    if (!form.city || !form.state) { setError('Please select your city from the dropdown.'); return; }
+    const phone = `+91 ${digits}`;
+    setSubmitting(true); setError(''); setNotice('');
+    // Record in the backend/admin first (best effort) — WhatsApp must
+    // open even if the API call fails.
+    try {
+      await apiFetch('/api/channel-partners/apply', {
+        method: 'POST',
+        body: JSON.stringify({ name, phone, city: form.city, state: form.state }),
+      });
+    } catch (e) { /* WhatsApp is the primary channel */ }
+    setSubmitting(false);
+    setNotice('Opening WhatsApp with your details — just press send and our team will call you to verify.');
+    window.open(channelPartnerWhatsAppUrl({ name, phone, city: form.city, state: form.state }), '_blank', 'noopener');
+  };
+
   const submit = async (event) => {
+    if (isPartner) return submitPartner(event);
     event.preventDefault();
     if (!user) { openAuthModal?.(); return; }
     setSubmitting(true); setError(''); setNotice('');
     try {
-      const endpoint = isPartner ? '/api/channel-partners/apply' : '/api/doctor-verification';
-      const payload = isPartner
-        ? {
-            businessName: form.businessName, contactName: form.contactName, phone: form.phone,
-            email: form.email, address: form.address, city: form.city, state: form.state, message: form.message,
-          }
-        : { licenseNumber: form.licenseNumber, clinicName: form.clinicName };
-      const result = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) });
-      if (isPartner) setAccount((current) => ({ ...(current || {}), application: result }));
-      else setAccount(result);
+      const payload = { licenseNumber: form.licenseNumber, clinicName: form.clinicName };
+      const result = await apiFetch('/api/doctor-verification', { method: 'POST', body: JSON.stringify(payload) });
+      setAccount(result);
       setNotice('Your request has been submitted. Our team will review it and update your account status.');
     } catch (e) {
       setError(e.message || 'Unable to submit your request.');
@@ -141,7 +165,7 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
           </h1>
           <p style={{ color: '#64748B', lineHeight: 1.7, maxWidth: 650, margin: '0 auto' }}>
             {isPartner
-              ? 'Apply to represent Fulcrum Cosmotech in your territory. Applications are reviewed by our team before partner access and PIN-code allocation are enabled.'
+              ? 'Represent Fulcrum Cosmotech in your city. Just share your name, phone number and city — submitting opens WhatsApp with your details, and our team will call you to verify and discuss.'
               : 'Professional skincare products are available only to verified medical professionals. Submit your professional details for review.'}
           </p>
         </div>
@@ -217,16 +241,50 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
             <form onSubmit={submit} style={{ display: 'grid', gap: '1rem' }}>
               {isPartner ? (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '1rem' }}>
-                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Business name<input required maxLength={160} style={fieldStyle} value={form.businessName} onChange={update('businessName')} /></label>
-                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Contact person<input required maxLength={120} style={fieldStyle} value={form.contactName} onChange={update('contactName')} /></label>
-                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Phone<input required maxLength={30} style={fieldStyle} value={form.phone} onChange={update('phone')} /></label>
-                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Email<input required type="email" style={fieldStyle} value={form.email} onChange={update('email')} /></label>
-                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>City<input required style={fieldStyle} value={form.city} onChange={update('city')} /></label>
-                    <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>State<input required style={fieldStyle} value={form.state} onChange={update('state')} /></label>
+                  <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Full Name
+                    <input required maxLength={120} autoComplete="name" placeholder="Your full name" style={fieldStyle} value={form.name} onChange={update('name')} />
+                  </label>
+                  <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Phone Number
+                    <input required type="tel" inputMode="tel" autoComplete="tel" maxLength={16} placeholder="+91 98765 43210" style={fieldStyle} value={form.phone} onChange={update('phone')} />
+                  </label>
+                  <div style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700, position: 'relative' }}>
+                    <label htmlFor="partner-city">City</label>
+                    <input
+                      id="partner-city" required autoComplete="off" placeholder="Start typing your city…"
+                      style={fieldStyle} value={cityOpen ? cityQuery : (form.city || cityQuery)}
+                      onFocus={() => { setCityQuery(form.city || ''); setCityOpen(true); }}
+                      onChange={(e) => { setCityQuery(e.target.value); setCityOpen(true); setForm((c) => ({ ...c, city: '', state: '' })); }}
+                      onBlur={() => setTimeout(() => setCityOpen(false), 200)}
+                    />
+                    {cityOpen && (
+                      <ul role="listbox" aria-label="Cities" style={{
+                        position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 30, margin: '4px 0 0',
+                        padding: 4, listStyle: 'none', background: '#FFFFFF', border: '1px solid #CBD5E1',
+                        borderRadius: 12, boxShadow: '0 16px 40px rgba(15,23,42,0.16)',
+                        maxHeight: 264, overflowY: 'auto', WebkitOverflowScrolling: 'touch',
+                      }}>
+                        {cityMatches.length ? cityMatches.map((c) => (
+                          <li key={`${c.city}-${c.state}`}>
+                            <button type="button" role="option" aria-selected={form.city === c.city && form.state === c.state}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => { setForm((cur) => ({ ...cur, city: c.city, state: c.state })); setCityQuery(c.city); setCityOpen(false); }}
+                              style={{
+                                display: 'flex', justifyContent: 'space-between', gap: 12, width: '100%', minHeight: 48,
+                                alignItems: 'center', padding: '0.7rem 0.85rem', border: 0, borderRadius: 8,
+                                background: 'transparent', color: '#0F172A', fontSize: 16, textAlign: 'left', cursor: 'pointer',
+                              }}>
+                              <span style={{ fontWeight: 700 }}>{c.city}</span>
+                              <span style={{ color: '#64748B', fontSize: 14 }}>{c.state}</span>
+                            </button>
+                          </li>
+                        )) : <li style={{ padding: '0.8rem 0.85rem', color: '#64748B', fontWeight: 500 }}>No matching city — try another spelling.</li>}
+                      </ul>
+                    )}
                   </div>
-                  <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Business address<textarea required rows={3} style={fieldStyle} value={form.address} onChange={update('address')} /></label>
-                  <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>Additional information<textarea rows={3} style={fieldStyle} value={form.message} onChange={update('message')} /></label>
+                  <label style={{ display: 'grid', gap: 7, color: '#334155', fontWeight: 700 }}>State
+                    <input readOnly aria-readonly="true" placeholder="Auto-filled from your city"
+                      style={{ ...fieldStyle, background: '#F1F5F9', color: '#475569' }} value={form.state} />
+                  </label>
                 </>
               ) : (
                 <>
@@ -258,9 +316,9 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
               )}
               {error && <p role="alert" style={{ color: '#B91C1C', margin: 0 }}>{error}</p>}
               {notice && <p role="status" style={{ color: '#15803D', margin: 0 }}>{notice}</p>}
-              {!user && <p style={{ color: '#64748B', margin: 0 }}>Please sign in or create an account before submitting an application.</p>}
-              <button type="submit" disabled={submitting || loading || status === 'PENDING'} style={{ border: 0, borderRadius: 999, padding: '0.9rem 1.5rem', background: '#F36F21', color: '#FFFFFF', fontWeight: 800, cursor: submitting ? 'wait' : 'pointer', opacity: submitting || loading || status === 'PENDING' ? 0.65 : 1 }}>
-                {submitting ? 'Submitting...' : status === 'PENDING' ? 'Application under review' : isPartner ? 'Submit Partner Application' : 'Submit Verification Details'}
+              {!user && !isPartner && <p style={{ color: '#64748B', margin: 0 }}>Please sign in or create an account before submitting an application.</p>}
+              <button type="submit" disabled={submitting || (!isPartner && (loading || status === 'PENDING'))} style={{ border: 0, borderRadius: 999, minHeight: 52, padding: '0.9rem 1.5rem', background: isPartner ? '#25D366' : '#F36F21', color: '#FFFFFF', fontSize: 16, fontWeight: 800, cursor: submitting ? 'wait' : 'pointer', opacity: submitting ? 0.65 : 1 }}>
+                {submitting ? 'Submitting...' : isPartner ? 'Submit Application on WhatsApp' : status === 'PENDING' ? 'Application under review' : 'Submit Verification Details'}
               </button>
             </form>
           )}
