@@ -59,7 +59,7 @@ function freshDb() {
 
 async function loadDb() {
   try {
-    const result = await get(DB_PATH, { access: 'private' });
+    const result = await get(DB_PATH, { access: 'private', useCache: false });
     if (result && result.stream) {
       const text = await new Response(result.stream).text();
       const db = JSON.parse(text);
