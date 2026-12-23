@@ -41,24 +41,30 @@ npm install
 
 ### 2. Configure Environment Variables
 Copy `.env.example` to `.env` in the project root and fill it in. `VITE_API_URL`
-must point at the deployed backend in production; locally it defaults to
-`http://localhost:8080`. The Supabase values are only needed if Supabase is used.
+must point at the deployed `server/` API in production; locally it defaults
+to `http://localhost:8080`. Supabase values are legacy/optional.
 
-### 3. Deploy Supabase Database Schema
-Copy and execute the contents of [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor. This initializes tables for `profiles`, `technologies`, `products`, `academy_courses`, `clinic_consultings`, `quote_requests`, `academy_applications`, and `enquiries` with Row Level Security (RLS) enabled.
-
-### 4. Run the Backend (Spring Boot)
-The backend requires a JWT secret in every environment; there is no default.
+### 3. Run the Backend (Node/Express/Prisma — canonical)
+The canonical backend is `server/` (Node 22, Express, Prisma, PostgreSQL).
+The Spring Boot `backend/` tree and Supabase schema are legacy and are not
+required to run the app.
 ```bash
-cd backend
-export JWT_SECRET="$(openssl rand -base64 48)"
-SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
+cd server
+cp .env.example .env   # set DATABASE_URL, DIRECT_URL and a JWT_SECRET (min 32 chars)
+npm ci
+npx prisma migrate deploy
+npm run seed           # catalogue seed
+npm run build && npm start   # API on http://localhost:8080, health at /api/health
 ```
-The `dev` profile uses in-memory H2. For production use the `prod` profile with
-`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and
-`SPRING_DATASOURCE_PASSWORD` set (see `backend/.env.example`). To create the
-first admin account, also set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` for
-one start, then remove them.
+Create the first admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` set in
+`server/.env`, then `npm run seed:admin`; remove the password afterwards.
+Razorpay and Cloudinary keys in `server/.env.example` are optional in dev
+and required only for live payments/uploads.
+
+### 4. Legacy backends (optional)
+`backend/` (Spring Boot) requires a JWT secret in every environment; there
+is no default. See `backend/.env.example`. It is kept for reference and is
+not the production path.
 
 ### 5. Run Development Server
 ```bash

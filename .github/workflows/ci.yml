@@ -1,21 +1,24 @@
-name: CI
+name: Legacy Spring Backend CI
+
+# The canonical backend is the Node/Express/Prisma server in server/
+# (see backend-ci.yml) and the frontend has frontend-ci.yml. This workflow
+# only guards the legacy Spring Boot backend/ tree while it remains in the
+# repo, so its hardened config cannot silently regress.
 
 on:
-  push:
   pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/ci.yml"
+  push:
+    paths:
+      - "backend/**"
+      - ".github/workflows/ci.yml"
+
+permissions:
+  contents: read
 
 jobs:
-  frontend:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-
   backend:
     runs-on: ubuntu-latest
     defaults:
