@@ -51,10 +51,10 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
             <a 
-              href="tel:+91449444301936" 
+              href="tel:+919444301936" 
               className="utility-phone" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#E2E8F0', fontWeight: 600, transition: '0.2s', whiteSpace: 'nowrap' }}
             >
-              <Phone size={14} color="#F36F21" /> <span className="utility-phone-number">+91 44 94443 01936</span>
+              <Phone size={14} color="#F36F21" /> <span className="utility-phone-number">+91 94443 01936</span>
             </a>
             
             <button

@@ -1,6 +1,6 @@
 // Client WhatsApp number for professional-product orders (same number as
 // the Contact page). Change it here and every WhatsApp CTA updates.
-export const WHATSAPP_NUMBER = '91449444301936';
+export const WHATSAPP_NUMBER = '919444301936';
 
 export const isProfessionalProduct = (product) =>
   (product?.audience || 'PERSONAL') === 'PROFESSIONAL';

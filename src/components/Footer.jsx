@@ -84,7 +84,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                 <Phone size={18} color="#F36F21" style={{ flexShrink: 0 }} />
-                <a href="tel:+91449444301936" style={{ color: '#FFFFFF', fontWeight: 600 }}>+91 44 94443 01936</a>
+                <a href="tel:+919444301936" style={{ color: '#FFFFFF', fontWeight: 600 }}>+91 94443 01936</a>
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
                 <Mail size={18} color="#F36F21" style={{ flexShrink: 0, marginTop: '0.2rem' }} />

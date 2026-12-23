@@ -805,7 +805,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                       <h4>B2B Logistics Hotline</h4>
                       <p>Contact for order processing and delivery status.</p>
                       <strong>Email: <a href="mailto:info@fulcrumcosmotech.com" style={{ color: '#0B4DA2' }}>info@fulcrumcosmotech.com</a></strong>
-                      <strong>Phone: <a href="tel:+91449444301936" style={{ color: '#0B4DA2' }}>+91 44 94443 01936</a></strong>
+                      <strong>Phone: <a href="tel:+919444301936" style={{ color: '#0B4DA2' }}>+91 94443 01936</a></strong>
                     </div>
 
                     <div className="support-box">
