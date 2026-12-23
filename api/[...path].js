@@ -133,13 +133,23 @@ export default async function handler(req, res) {
     if (parts[0] === 'auth' && parts[1] === 'login' && method === 'POST') {
       const email = String(body.email || '').trim().toLowerCase();
       let account = db.users.find((u) => u.email === email);
-      // Bootstrap admin from env on first login (password only in Vercel env).
-      if (!account && email === ADMIN_EMAIL && ADMIN_PASSWORD && body.password === ADMIN_PASSWORD) {
-        account = {
-          id: uid('usr'), email, passwordHash: hashPassword(ADMIN_PASSWORD),
-          fullName: 'Fulcrum Admin', role: 'ADMIN', isActive: true, createdAt: now(),
-        };
-        db.users.push(account); dirty = true;
+      // Admin account is controlled by Vercel env: ADMIN_EMAIL +
+      // ADMIN_PASSWORD. Logging in with the env password creates the
+      // admin account; changing ADMIN_PASSWORD in Vercel settings
+      // resets the admin password (owner-only access).
+      if (email === ADMIN_EMAIL && ADMIN_PASSWORD && body.password === ADMIN_PASSWORD) {
+        if (!account) {
+          account = {
+            id: uid('usr'), email, passwordHash: hashPassword(ADMIN_PASSWORD),
+            fullName: 'Fulcrum Admin', role: 'ADMIN', isActive: true, createdAt: now(),
+          };
+          db.users.push(account);
+        } else {
+          account.role = 'ADMIN'; account.isActive = true;
+          account.passwordHash = hashPassword(ADMIN_PASSWORD);
+        }
+        dirty = true;
+        return finish(200, { token: signToken(account), user: publicUser(account), role: account.role });
       }
       if (!account || !verifyPassword(body.password || '', account.passwordHash)) {
         return send(401, 'Unauthorized: please check your email and password.');
