@@ -1,5 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { ShoppingCart, Zap, Sparkles, ArrowRight, ShieldCheck, Truck, FlaskConical } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ShoppingCart, Zap, Sparkles, ArrowLeft, ArrowRight, ShieldCheck, Truck, FlaskConical } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useData } from '../context/DataContext';
 import heroProducts from '../assets/hero/hero-products.jpg';
@@ -39,7 +39,48 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
     }
   };
 
+  /* Desktop single-row track (same pattern as ecosystem row): 4 cards
+     visible, next peeking; arrows step one card, "See More" scrolls to
+     the end (remaining products + Explore All card) and back. */
+  const [scrollState, setScrollState] = useState({ left: 0, max: 0 });
+
+  const updateScrollState = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    setScrollState({
+      left: track.scrollLeft,
+      max: Math.max(0, track.scrollWidth - track.clientWidth)
+    });
+  };
+
+  useEffect(() => {
+    updateScrollState();
+    window.addEventListener('resize', updateScrollState);
+    return () => window.removeEventListener('resize', updateScrollState);
+  }, [visibleProducts.length, activeCategory]);
+
+  const canScrollBack = scrollState.left > 4;
+  const canScrollForward = scrollState.left < scrollState.max - 4;
+
+  const scrollTrackByCard = (direction) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const card = track.querySelector('.skincare-product-card');
+    const step = card ? card.offsetWidth + 20 : track.clientWidth / 2;
+    track.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  const toggleSeeMore = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollTo({
+      left: canScrollForward ? track.scrollWidth : 0,
+      behavior: 'smooth'
+    });
+  };
+
   const handleScroll = () => {
+    updateScrollState();
     const track = trackRef.current;
     if (!track || !track.firstElementChild) return;
     const cardWidth = track.firstElementChild.getBoundingClientRect().width + 14;
@@ -83,7 +124,41 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
           </div>
         )}
 
-        {/* Product Cards */}
+        {/* Desktop row controls (hidden below 1024px; mobile uses swipe + dots) */}
+        <div className="skincare-controls">
+          <button
+            type="button"
+            className="skincare-nav-btn"
+            onClick={() => scrollTrackByCard(-1)}
+            disabled={!canScrollBack}
+            aria-label="Scroll skincare products back"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <button
+            type="button"
+            className="skincare-nav-btn"
+            onClick={() => scrollTrackByCard(1)}
+            disabled={!canScrollForward}
+            aria-label="Scroll skincare products forward"
+          >
+            <ArrowRight size={18} />
+          </button>
+          <button
+            type="button"
+            className="skincare-see-more"
+            onClick={toggleSeeMore}
+            aria-expanded={!canScrollForward}
+          >
+            <span>{canScrollForward ? 'See More' : 'Back to Start'}</span>
+            <ArrowRight
+              size={16}
+              className={canScrollForward ? '' : 'skincare-see-more-back'}
+            />
+          </button>
+        </div>
+
+        {/* Product Cards — single row on desktop, swipe carousel on mobile */}
         <div className="skincare-products-grid" ref={trackRef} onScroll={handleScroll}>
           {visibleProducts.map((prod) => {
             const inCartQty = getItemQuantityInCart(prod.id);
@@ -165,9 +240,9 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
             );
           })}
 
-          {/* Explore All Products Card (final carousel card on mobile) */}
+          {/* Explore All Products Card (final card in the row/carousel) */}
           <div
-            className="skincare-product-card explore-all-products-card-mobile"
+            className="skincare-product-card explore-all-products-card-mobile explore-all-products-card"
             onClick={() => setActivePage && setActivePage('products')}
             style={{ cursor: 'pointer', '--explore-bg': `url(${heroProducts})` }}
           >
