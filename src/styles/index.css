@@ -428,3 +428,18 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 @media (max-width: 768px) {
   body .tech-cards-grid .glass-card button { min-height: 44px !important; }
 }
+
+/* Detail-page and carousel fixes from static audit */
+@media (max-width: 768px) {
+  .tabs-bar { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+  .tab-btn { flex: 0 0 auto; min-height: 44px; padding: 0.7rem 1rem !important; font-size: 0.9rem !important; white-space: nowrap; }
+  .skincare-main-image-box, .product-main-image-box { height: 300px !important; padding: 1rem !important; }
+  .qty-picker button { min-width: 44px; min-height: 44px; }
+  .cta-banner-card { padding: 2rem 1.25rem !important; }
+  .cta-banner-card h2 { font-size: 1.6rem !important; }
+  table { overflow-wrap: anywhere; }
+  .indicator-dot { position: relative; }
+  .indicator-dot::after { content: ''; position: absolute; inset: -18px -10px; }
+  body .product-card .product-action-btn { min-height: 44px !important; font-size: 0.85rem !important; }
+}
