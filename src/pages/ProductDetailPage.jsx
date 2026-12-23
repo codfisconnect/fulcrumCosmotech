@@ -33,7 +33,12 @@ export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuo
         const idOrSlug = initialDevice.id || initialDevice.slug;
         const data = await apiFetch(`/api/technologies/${idOrSlug}`);
         if (data) {
-          setDevice(data);
+          setDevice((prev) => ({
+            ...prev,
+            ...data,
+            category: data.category?.name || data.category?.slug || prev?.category,
+            imageUrl: prev?.imageUrl || data.images?.[0]?.url || data.imageUrl,
+          }));
         }
       } catch (err) {
         console.error("Failed to fetch technology device details from backend API:", err);

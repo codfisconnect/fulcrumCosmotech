@@ -37,7 +37,18 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
       try {
         const data = await apiFetch(`/api/products/${initialProduct.id}`);
         if (data) {
-          setProduct(data);
+          // Merge over the normalised product: raw API rows carry a category
+          // object and pricePaise, which the UI does not render directly.
+          setProduct((prev) => ({
+            ...prev,
+            ...data,
+            category: data.category?.name || data.category?.slug || prev?.category || 'SKINCARE',
+            price: prev?.price ?? (Number(data.pricePaise || 0) / 100),
+            formattedPrice: prev?.formattedPrice,
+            imageUrl: prev?.imageUrl || data.images?.[0]?.url,
+            galleryImages: prev?.galleryImages,
+            inStock: Number(data.stock ?? prev?.stock ?? 0) > 0,
+          }));
         }
       } catch (err) {
         console.error("Failed to fetch product details from backend API:", err);

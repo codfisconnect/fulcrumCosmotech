@@ -383,3 +383,29 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 @media (max-width: 768px) {
   .modal-content { padding: 1.25rem !important; }
 }
+
+/* Product catalogue: readable + tappable on phones (was 9-12px text, 26-28px targets) */
+@media (max-width: 768px) {
+  .products-header .products-eyebrow { font-size: 0.72rem !important; }
+  .products-header h1 { font-size: 1.65rem !important; }
+  .products-header p { font-size: 0.92rem !important; }
+  .product-search input { height: 50px !important; }
+  .search-clear { width: 44px !important; height: 44px !important; }
+  .category-btn { min-height: 42px; padding: 0.55rem 1rem !important; font-size: 0.82rem !important; }
+  .prod-card-title { font-size: 0.98rem !important; line-height: 1.35 !important; }
+  .product-category, .product-size { font-size: 0.8rem !important; }
+  .product-price { font-size: 1.15rem !important; }
+  .prod-card-description { font-size: 0.85rem !important; }
+  .product-actions { flex-direction: column !important; gap: 0.5rem !important; }
+  .product-action-btn { width: 100%; min-height: 44px; font-size: 0.85rem !important; }
+  .skincare-card-actions { flex-direction: column !important; gap: 0.5rem !important; }
+  .skincare-card-actions button, .btn-add-cart, .btn-buy-now { width: 100%; min-height: 44px; font-size: 0.85rem !important; }
+  /* Hero / review dots: invisible 44px hit area around the visual dot */
+  .hero-dot, .mobile-hero-dot { position: relative; }
+  .hero-dot::after, .mobile-hero-dot::after { content: ''; position: absolute; inset: -18px -10px; }
+}
+@media (max-width: 640px) {
+  .breadcrumb-category, .breadcrumb-divider, .breadcrumb-current { display: none !important; }
+  .back-link-btn { min-height: 44px; display: inline-flex; align-items: center; }
+  footer a[href^="tel:"], footer a[href^="mailto:"] { display: inline-flex; align-items: center; min-height: 40px; overflow-wrap: anywhere; }
+}

@@ -60,7 +60,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
               style={{
                 backgroundColor: '#F36F21',
                 color: '#FFFFFF',
-                padding: '0.25rem 0.85rem', whiteSpace: 'nowrap', minHeight: '36px',
+                padding: '0.25rem 0.85rem', whiteSpace: 'nowrap', minHeight: '44px',
                 borderRadius: '9999px',
                 fontSize: '0.75rem',
                 fontWeight: 700,
