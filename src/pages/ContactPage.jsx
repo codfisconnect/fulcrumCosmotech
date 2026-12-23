@@ -91,7 +91,7 @@ export const ContactPage = () => {
                 <div>
                   <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Phone / Hotline</div>
                   <a href="tel:+919444301936" style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0B4DA2', display: 'block' }}>+91 94443 01936</a>
-                  <a href="tel:+91449381112242" style={{ fontSize: '0.85rem', color: '#64748B', display: 'block', marginTop: '0.1rem' }}>Support: +91 44 93811 12242</a>
+                  <a href="tel:+919381112242" style={{ fontSize: '0.85rem', color: '#64748B', display: 'block', marginTop: '0.1rem' }}>Support: +91 93811 12242</a>
                 </div>
               </div>
 
