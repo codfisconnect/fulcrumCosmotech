@@ -10,6 +10,7 @@ import {
 import { WhatsAppQuoteButton } from "../components/WhatsAppQuoteButton";
 import { QuantityStepper, WishlistButton } from "../components/ProductActions";
 import { isProfessionalProduct } from "../lib/whatsapp";
+import { XproDrsWordmark } from "../components/XproDrsWordmark";
 
 export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
   const { products } = useData();
@@ -18,13 +19,23 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
   const { addToCart, buyNow, cartItems } = useCart();
 
-  const categories = [
-    "All",
-    "FACIAL SERUM",
-    "BRIGHTENING SERUM",
-    "RENEWAL CREAM",
-    "PROFESSIONAL PEEL",
-  ];
+  const isProfessionalPage = audience === 'PROFESSIONAL';
+  // XPRO-DRS series chips carry their packaging accent colours.
+  const categoryOptions = isProfessionalPage
+    ? [
+        { name: "All", accent: "#111111" },
+        { name: "GA", accent: "#D90429" },
+        { name: "TCA", accent: "#009444" },
+        { name: "SALY & MANDI", accent: "#C4005A" },
+        { name: "COMBO", accent: "#1B6FA8" },
+        { name: "TCA COMPLEX", accent: "#F26522" },
+      ]
+    : [
+        { name: "All" },
+        { name: "FACIAL SERUM" },
+        { name: "BRIGHTENING SERUM" },
+        { name: "RENEWAL CREAM" },
+      ];
 
   /* =========================================================
      FILTER PRODUCTS
@@ -95,20 +106,22 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
             HEADER
         ===================================================== */}
 
-        <section className="products-header">
-
-          <span className="products-eyebrow">
-            {audience === 'PROFESSIONAL' ? 'DOCTOR-SPECIFIC • PROFESSIONAL USE' : 'PREMIUM SKINCARE'}
-          </span>
-
-          <h1>
-            {audience === 'PROFESSIONAL' ? 'Professional Skincare Products' : 'Premium Skincare Products'}
-          </h1>
-
-          <p>
-            {audience === 'PROFESSIONAL' ? 'Professional use only' : 'Explore skincare products selected for everyday routines, skin comfort, and care.'}
-          </p>
-
+        <section className={`products-header ${isProfessionalPage ? 'xpro-header' : ''}`}>
+          {isProfessionalPage ? (
+            <>
+              <XproDrsWordmark size={42} />
+              <h1 className="xpro-title">Professional Chemical Formulations</h1>
+              <p className="xpro-subtitle">
+                Curated to dermatologist specifications · Professional use only
+              </p>
+            </>
+          ) : (
+            <>
+              <span className="products-eyebrow">PREMIUM SKINCARE</span>
+              <h1>Premium Skincare Products</h1>
+              <p>Explore skincare products selected for everyday routines, skin comfort, and care.</p>
+            </>
+          )}
         </section>
 
 
@@ -131,7 +144,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
               onChange={(e) =>
                 setSearchQuery(e.target.value)
               }
-              placeholder="Search products, serums, creams..."
+              placeholder={isProfessionalPage ? "Search GA, TCA, Combo..." : "Search products, serums, creams..."}
             />
 
             {searchQuery && (
@@ -155,19 +168,32 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
         <div className="product-category-filter">
 
-          {categories.map((category) => (
+          {categoryOptions.map(({ name: category, accent }) => (
             <button
               key={category}
               type="button"
               className={
                 selectedCategory === category
-                  ? "category-btn active"
+                  ? `category-btn active ${isProfessionalPage ? 'xpro-chip-active' : ''}`
                   : "category-btn"
               }
+              style={isProfessionalPage && selectedCategory === category
+                ? { background: accent, borderColor: accent }
+                : undefined}
               onClick={() =>
                 setSelectedCategory(category)
               }
             >
+              {isProfessionalPage && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    display: 'inline-block', width: 9, height: 9, borderRadius: 999,
+                    marginRight: 7, verticalAlign: 'middle',
+                    background: selectedCategory === category ? '#ffffff' : accent,
+                  }}
+                />
+              )}
               {category}
             </button>
           ))}
@@ -215,6 +241,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                 <article
                   key={product.id}
                   className="product-card"
+                  style={product.accentColor ? { borderTop: `4px solid ${product.accentColor}` } : undefined}
                   onClick={() =>
                     handleProductClick(product)
                   }
@@ -249,22 +276,25 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
                     {/* CATEGORY */}
 
-                    <div className="product-category">
-                      {product.category}
+                    <div
+                      className="product-category"
+                      style={product.accentColor ? { color: product.accentColor } : undefined}
+                    >
+                      {product.brand === 'XPRO-DRS' ? `XPRO-DRS · ${product.category}` : product.category}
                     </div>
 
 
                     {/* PRODUCT NAME */}
 
                     <h3 className="prod-card-title">
-                      {product.name}
+                      {product.code || product.name}
                     </h3>
 
 
                     {/* SIZE */}
 
                     <div className="product-size">
-                      Size: {product.size || '50 ml'}
+                      {product.form ? `${product.form} · ` : 'Size: '}{product.size || '50 ml'}
                     </div>
 
 
@@ -1330,6 +1360,17 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
         }
 
+        .xpro-header { margin-bottom: 1.75rem; }
+        .products-header h1.xpro-title {
+          margin: 1rem 0 0.35rem;
+          color: #111111;
+        }
+        .xpro-subtitle {
+          margin: 0;
+          color: #555555;
+          font-weight: 600;
+        }
+        .xpro-chip-active { color: #ffffff !important; }
       `}</style>
     </>
   );

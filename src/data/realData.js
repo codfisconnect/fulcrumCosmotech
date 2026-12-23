@@ -1,4 +1,5 @@
 // Real Aesthetic Medical Industry Dataset for Fulcrum Cosmotech Platform
+import { XPRO_DRS_PRODUCTS } from './xproDrsProducts';
 
 export const REAL_TECHNOLOGIES = [
   {
@@ -331,33 +332,6 @@ export const REAL_PRODUCTS = [
     usageInstructions: 'Apply 2-3 drops onto clean, dry skin after cleansing. Gently pat until fully absorbed. Suitable for daily use, preferably in the evening. Follow with moisturizer and broad-spectrum sunscreen (SPF 50+) during the day.'
   },
   {
-    id: 'serum-hexacomplex',
-    slug: 'fulcrum-xfoliate-hexacomplex-peel',
-    name: 'Fulcrum Xfoliate HEXA-COMPLEX Peel',
-    category: 'PROFESSIONAL PEEL',
-    audience: 'PROFESSIONAL',
-    price: 3199,
-    formattedPrice: '₹ 3,199',
-    imageUrl: '/images/products/hexacomplex-hero.jpg',
-    description: 'Professional-grade HEXA-COMPLEX resurfacing peel formulated with AHA, BHA, and PHA. Designed for weekly clinical resurfacing to clear congestion, refine pores, and boost cellular turnover.',
-    size: '50 ml',
-    inStock: true,
-    galleryImages: [
-      { id: 1, label: 'Product Focus', url: '/images/products/hexacomplex-hero.jpg' },
-      { id: 2, label: 'Clinical Packaging', url: '/images/products/hexacomplex-hero.jpg' },
-      { id: 3, label: 'Active Ingredients', url: '/images/products/hexacomplex-hero.jpg' }
-    ],
-    activeIngredients: ['AHA Complex (Glycolic + Lactic) 25%', 'BHA (Salicylic Acid) 2%', 'PHA (Gluconolactone) 5%', 'Centella Asiatica & Aloe Vera Extract'],
-    keyBenefits: [
-      'Provides deep chemical exfoliation to resurface skin texture',
-      'Fades hyperpigmentation, acne marks, and age spots',
-      'Clears congestion and refines appearance of enlarged pores',
-      'Enhances cellular turnover for a youthful, healthy glow'
-    ],
-    suitableFor: ['Dull & Rough Skin', 'Acne Scars & Marks', 'Weekly Resurfacing Treatment', 'Experienced Acid Users'],
-    usageInstructions: 'Apply a thin layer on clean, dry face, avoiding the eye area. Leave on for no more than 10 minutes, then rinse thoroughly with lukewarm water. Use once a week in the evening. Neutralize with cool water if tingling is intense. Always use sunscreen the following day.'
-  },
-  {
     id: 'serum-salimandi',
     slug: 'fulcrum-xfoliate-salimandi-serum',
     name: 'Fulcrum Xfoliate SALI-MANDI Serum',
@@ -410,7 +384,8 @@ export const REAL_PRODUCTS = [
     ],
     suitableFor: ['Hyperpigmented Skin', 'Stubborn Acne Marks & Scars', 'Dull & Uneven Complexion', 'All Skin Types'],
     usageInstructions: 'Apply 2-3 drops onto clean, dry face in the evening, concentrating on areas with dark spots or pigmentation. Gently pat until absorbed. Always wear sunscreen (SPF 50+) during the day.'
-  }
+  },
+  ...XPRO_DRS_PRODUCTS
 ];
 
 export const REAL_ACADEMY_COURSES = [

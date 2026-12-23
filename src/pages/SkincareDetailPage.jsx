@@ -25,6 +25,7 @@ import './SkincareDetailPage.css';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
 import { WishlistButton } from '../components/ProductActions';
 import { isProfessionalProduct } from '../lib/whatsapp';
+import { XproDrsWordmark } from '../components/XproDrsWordmark';
 
 export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, setActivePage }) => {
   const { addToCart, buyNow, cartItems } = useCart();
@@ -124,7 +125,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
         <div className="container">
           <div className="breadcrumb-nav">
             <button onClick={onBackToProducts} className="back-link-btn">
-              <ArrowLeft size={16} /> Back to Skincare Products
+              <ArrowLeft size={16} /> {isProfessionalProduct(product) ? 'Back to Professional Products' : 'Back to Skincare Products'}
             </button>
             <span className="breadcrumb-divider">/</span>
             <span className="breadcrumb-category">{product.category}</span>
@@ -141,16 +142,28 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
             
             {/* LEFT COLUMN: Amazon-Style Buying Panel */}
             <div className="skincare-info-column">
+              {product.brand === 'XPRO-DRS' && (
+                <div style={{ marginBottom: '0.9rem' }}>
+                  <XproDrsWordmark size={30} />
+                </div>
+              )}
               <div className="skincare-meta-header">
-                <span className="skincare-category-badge">{product.category}</span>
+                <span
+                  className="skincare-category-badge"
+                  style={product.accentColor ? { background: product.accentColor, color: '#ffffff', borderColor: product.accentColor, padding: '0.35rem 0.75rem', borderRadius: 999 } : undefined}
+                >
+                  {product.brand === 'XPRO-DRS' ? `XPRO-DRS · ${product.category}` : product.category}
+                </span>
                 <span className="skincare-stock-badge">
-                  <ShieldCheck size={14} color="#16A34A" /> In Stock • Ready for Express Dispatch
+                  <ShieldCheck size={14} color={isProfessionalProduct(product) ? '#D90429' : '#16A34A'} />
+                  {isProfessionalProduct(product) ? ' Professional use only' : ' In Stock • Ready for Express Dispatch'}
                 </span>
               </div>
 
               <h1 className="skincare-product-title">{product.name}</h1>
 
-              {/* Reviews & Star Rating */}
+              {/* Reviews & Star Rating (personal range only) */}
+              {!isProfessionalProduct(product) && (
               <div className="skincare-reviews-row">
                 <div className="stars-box">
                   {[...Array(5)].map((_, i) => (
@@ -160,6 +173,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                 <span className="rating-score">4.9 / 5.0</span>
                 <span className="rating-count">(128 Clinical Reviews)</span>
               </div>
+              )}
 
               {/* Price & Tax Box */}
               <div className="skincare-price-card">
@@ -179,7 +193,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
 
               {/* Key Formulations / Highlights */}
               <div className="skincare-highlights-box">
-                <h4>Key Clinical Benefits:</h4>
+                <h4>{product.brand === 'XPRO-DRS' ? 'Details:' : 'Key Clinical Benefits:'}</h4>
                 <ul>
                   {(product.keyBenefits || [
                     'Dermatologist Tested & Verified Active Formulation',
@@ -197,9 +211,11 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
 
               {/* Suitable Skin Types */}
               <div className="skincare-suitable-row">
-                <span className="suitable-label">Suitable For:</span>
+                <span className="suitable-label">{isProfessionalProduct(product) ? 'Use:' : 'Suitable For:'}</span>
                 <div className="suitable-pills">
-                  {(product.suitableFor || ['All Skin Types', 'Post-Procedure Skin', 'Sensitive Skin']).map((type, i) => (
+                  {(isProfessionalProduct(product)
+                    ? ['Professional use only', `${product.form || 'Gel / Liquid'} · ${product.size || '50 ml'}`]
+                    : (product.suitableFor || ['All Skin Types', 'Post-Procedure Skin', 'Sensitive Skin'])).map((type, i) => (
                     <span key={i} className="suitable-pill">{type}</span>
                   ))}
                 </div>

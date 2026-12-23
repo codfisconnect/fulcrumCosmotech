@@ -265,6 +265,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
   // Search & Filter State
   const [productSearch, setProductSearch] = useState('');
+  const [productAudience, setProductAudience] = useState('ALL');
   const [orderSearch, setOrderSearch] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
 
@@ -623,6 +624,25 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                     />
                   </div>
 
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                    {[['ALL', `All (${products.length})`], ['PERSONAL', 'Personal'], ['PROFESSIONAL', 'Professional (XPRO-DRS)']].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setProductAudience(value)}
+                        style={{
+                          minHeight: 40, padding: '0.45rem 1rem', borderRadius: 999, cursor: 'pointer',
+                          fontWeight: 700, fontSize: '0.85rem',
+                          border: productAudience === value ? '1px solid #111111' : '1px solid #CBD5E1',
+                          background: productAudience === value ? '#111111' : '#ffffff',
+                          color: productAudience === value ? '#ffffff' : '#334155',
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="table-responsive">
                     <table className="admin-table">
                       <thead>
@@ -639,7 +659,8 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                       </thead>
                       <tbody>
                         {products
-                          .filter(p => p.name.toLowerCase().includes(productSearch.toLowerCase()))
+                          .filter(p => productAudience === 'ALL' || (p.audience || 'PERSONAL') === productAudience)
+                          .filter(p => (p.name + ' ' + (p.category || '')).toLowerCase().includes(productSearch.toLowerCase()))
                           .map((prod) => (
                             <tr key={prod.id}>
                               <td>
@@ -1205,6 +1226,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                   <option value="FACIAL SERUM">FACIAL SERUM</option>
                   <option value="BRIGHTENING SERUM">BRIGHTENING SERUM</option>
                   <option value="RENEWAL CREAM">RENEWAL CREAM</option>
+                  <option value="GA">XPRO-DRS · GA</option>
+                  <option value="TCA">XPRO-DRS · TCA</option>
+                  <option value="SALY & MANDI">XPRO-DRS · SALY &amp; MANDI</option>
+                  <option value="COMBO">XPRO-DRS · COMBO</option>
+                  <option value="TCA COMPLEX">XPRO-DRS · TCA COMPLEX</option>
                 </select>
               </div>
 
@@ -1267,6 +1293,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                   <option value="FACIAL SERUM">FACIAL SERUM</option>
                   <option value="BRIGHTENING SERUM">BRIGHTENING SERUM</option>
                   <option value="RENEWAL CREAM">RENEWAL CREAM</option>
+                  <option value="GA">XPRO-DRS · GA</option>
+                  <option value="TCA">XPRO-DRS · TCA</option>
+                  <option value="SALY & MANDI">XPRO-DRS · SALY &amp; MANDI</option>
+                  <option value="COMBO">XPRO-DRS · COMBO</option>
+                  <option value="TCA COMPLEX">XPRO-DRS · TCA COMPLEX</option>
                 </select>
               </div>
 

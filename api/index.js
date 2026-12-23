@@ -57,16 +57,53 @@ function freshDb() {
   };
 }
 
+// Catalogue merge (XPRO-DRS professional range, Dec 2026): add any seed
+// categories/products missing from the live Blob DB by id/slug only.
+// Existing products (incl. admin price/stock edits), users, orders and
+// leads are never overwritten. The old HEXA-COMPLEX placeholder peel is
+// deactivated (not deleted) since it is not part of the real range.
+const CATALOGUE_VERSION = 2;
+function mergeSeedCatalogue(db) {
+  let changed = false;
+  if (!Array.isArray(db.categories)) { db.categories = []; changed = true; }
+  for (const cat of seed.categories) {
+    if (!db.categories.some((c) => c.id === cat.id || c.slug === cat.slug)) {
+      db.categories.push(cat); changed = true;
+    }
+  }
+  for (const prod of seed.products) {
+    if (!db.products.some((p) => p.id === prod.id || p.slug === prod.slug)) {
+      db.products.push(prod); changed = true;
+    }
+  }
+  if ((db.catalogueVersion || 1) < CATALOGUE_VERSION) {
+    const placeholder = db.products.find((p) => p.id === 'serum-hexacomplex');
+    if (placeholder && placeholder.isActive !== false) {
+      placeholder.isActive = false; changed = true;
+    }
+    const oldCat = db.categories.find((c) => c.id === 'cat-professional-peel');
+    if (oldCat && oldCat.isActive !== false) { oldCat.isActive = false; changed = true; }
+  }
+  if (db.catalogueVersion !== CATALOGUE_VERSION) {
+    db.catalogueVersion = CATALOGUE_VERSION; changed = true;
+  }
+  return changed;
+}
+
 async function loadDb() {
   try {
     const result = await get(DB_PATH, { access: 'private', useCache: false });
     if (result && result.stream) {
       const text = await new Response(result.stream).text();
       const db = JSON.parse(text);
-      if (db && Array.isArray(db.products)) return db;
+      if (db && Array.isArray(db.products)) {
+        if (mergeSeedCatalogue(db)) await saveDb(db);
+        return db;
+      }
     }
   } catch (e) { /* not seeded yet */ }
   const db = freshDb();
+  db.catalogueVersion = CATALOGUE_VERSION;
   await saveDb(db);
   return db;
 }
@@ -230,7 +267,7 @@ export default async function handler(req, res) {
       const p = db.products.find((x) => x.id === parts[1] || x.slug === parts[1]);
       if (!p) return send(404, 'Product not found.');
       if (method === 'PUT' && !parts[2]) {
-        for (const k of ['name', 'slug', 'description', 'categoryId', 'size', 'audience', 'isFeatured', 'isActive', 'activeIngredients', 'skinTypes', 'usageInstructions']) {
+        for (const k of ['name', 'slug', 'description', 'categoryId', 'size', 'audience', 'isFeatured', 'isActive', 'activeIngredients', 'skinTypes', 'usageInstructions', 'brand', 'code', 'series', 'accentColor', 'form', 'keyBenefits']) {
           if (body[k] !== undefined) p[k] = body[k];
         }
         if (body.pricePaise !== undefined) p.pricePaise = Math.max(0, Math.round(Number(body.pricePaise)));
