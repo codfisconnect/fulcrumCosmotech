@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, CheckCircle, ShieldCheck, Truck, ArrowRight, Lock, AlertCircle } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCart, cartItemUnitPrice } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { apiFetch } from '../lib/api';
@@ -33,16 +33,55 @@ const initialForm = {
   postalCode: '',
 };
 
+const titleCase = (value) => String(value || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+
+// Offline fallback: PIN prefix -> state (used only if the India Post
+// lookup fails; city stays editable either way).
+const PIN_STATE_FALLBACK = [
+  [/^11/, 'Delhi'], [/^12|^13/, 'Haryana'], [/^14|^15|^16/, 'Punjab'],
+  [/^17/, 'Himachal Pradesh'], [/^18|^19/, 'Jammu and Kashmir'],
+  [/^20|^21|^22|^23|^24|^25|^26|^27|^28/, 'Uttar Pradesh'],
+  [/^30|^31|^32|^33|^34/, 'Rajasthan'], [/^36|^37|^38|^39/, 'Gujarat'],
+  [/^40|^41|^42|^43|^44/, 'Maharashtra'], [/^45|^46|^47|^48/, 'Madhya Pradesh'],
+  [/^49/, 'Chhattisgarh'], [/^50|^51|^52|^53/, 'Telangana'],
+  [/^56|^57|^58|^59/, 'Karnataka'], [/^60|^61|^62|^63|^64/, 'Tamil Nadu'],
+  [/^67|^68|^69/, 'Kerala'], [/^70|^71|^72|^73|^74/, 'West Bengal'],
+  [/^75|^76|^77/, 'Odisha'], [/^78/, 'Assam'], [/^80|^81|^82|^83|^84|^85/, 'Bihar'],
+  [/^40[0-9]/, 'Maharashtra'],
+];
+const stateFromPinPrefix = (pin) => {
+  // Andhra Pradesh shares the 51-53 range with Telangana; API result wins,
+  // this is only a best-effort offline guess.
+  if (/^51|^52|^53/.test(pin)) return 'Andhra Pradesh';
+  const hit = PIN_STATE_FALLBACK.find(([re]) => re.test(pin));
+  return hit ? hit[1] : '';
+};
+
 export const CheckoutModal = () => {
   const { user } = useAuth();
   const { refreshOrders } = useData();
-  const { isCheckoutOpen, closeCheckout, cartItems, cartSubtotal, clearCart } = useCart();
+  const { isCheckoutOpen, closeCheckout, cartItems, clearCart, refreshCart } = useCart();
   const [formData, setFormData] = useState(initialForm);
   const [isPaying, setIsPaying] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [checkoutNotice, setCheckoutNotice] = useState('');
   const [pendingOrder, setPendingOrder] = useState(null);
   const [paidOrder, setPaidOrder] = useState(null);
+  const [pinStatus, setPinStatus] = useState(''); // '', 'detecting', 'detected', 'fallback', 'notfound'
+  const manualCityStateRef = useRef({ city: false, state: false });
+  const detectedPinRef = useRef('');
+
+  // Order total is always derived live from the cart items themselves,
+  // so it can never drift from what is actually in the cart.
+  const orderTotal = useMemo(
+    () => cartItems.reduce((sum, item) => sum + cartItemUnitPrice(item) * (Number(item.quantity) || 0), 0),
+    [cartItems]
+  );
+
+  // Re-sync the cart from the server whenever checkout opens.
+  useEffect(() => {
+    if (isCheckoutOpen && user) refreshCart?.().catch(() => {});
+  }, [isCheckoutOpen, user?.id]);
 
   useEffect(() => {
     if (!user || !isCheckoutOpen) return;
@@ -56,8 +95,55 @@ export const CheckoutModal = () => {
   }, [user, isCheckoutOpen]);
 
   const updateField = (key) => (event) => {
+    if (key === 'city' || key === 'state') manualCityStateRef.current[key] = true;
     setFormData((previous) => ({ ...previous, [key]: event.target.value }));
   };
+
+  const updatePin = (event) => {
+    const pin = event.target.value.replace(/\D/g, '').slice(0, 6);
+    setFormData((previous) => ({ ...previous, postalCode: pin }));
+  };
+
+  // PIN -> City/State auto-detect (India Post API, prefix fallback).
+  // A new PIN re-detects and overwrites; manual edits after detection
+  // are kept until the PIN changes.
+  useEffect(() => {
+    const pin = formData.postalCode.trim();
+    if (!/^\d{6}$/.test(pin)) { setPinStatus(''); return; }
+    if (detectedPinRef.current === pin) return;
+    let cancelled = false;
+    setPinStatus('detecting');
+    const timer = setTimeout(async () => {
+      let city = '';
+      let state = '';
+      let viaApi = false;
+      try {
+        const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
+        const data = await response.json();
+        const office = data?.[0]?.PostOffice?.[0];
+        if (data?.[0]?.Status === 'Success' && office) {
+          city = titleCase(office.District || office.Block || office.Name);
+          state = titleCase(office.State);
+          viaApi = true;
+        }
+      } catch { /* fall through to prefix mapping */ }
+      if (cancelled) return;
+      if (!state) state = stateFromPinPrefix(pin);
+      detectedPinRef.current = pin;
+      manualCityStateRef.current = { city: false, state: false };
+      if (city || state) {
+        setFormData((previous) => ({
+          ...previous,
+          ...(city ? { city } : {}),
+          ...(state ? { state } : {}),
+        }));
+        setPinStatus(viaApi ? 'detected' : 'fallback');
+      } else {
+        setPinStatus('notfound');
+      }
+    }, 400);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [formData.postalCode]);
 
   const launchRazorpay = async (order) => {
     setIsPaying(true);
@@ -283,22 +369,40 @@ export const CheckoutModal = () => {
                     <textarea required minLength={3} rows={2} value={formData.address} onChange={updateField('address')} />
                   </label>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: '0.9rem' }}>
+                    <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 700 }}>PIN code
+                      <input required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} placeholder="e.g. 600014" value={formData.postalCode} onChange={updatePin} />
+                      {pinStatus === 'detecting' && <small style={{ color: '#64748B', fontWeight: 500 }}>Detecting city &amp; state…</small>}
+                      {pinStatus === 'detected' && <small style={{ color: '#166534', fontWeight: 500 }}>City &amp; state detected — you can edit them.</small>}
+                      {pinStatus === 'fallback' && <small style={{ color: '#92400E', fontWeight: 500 }}>State detected from PIN — please check city &amp; state.</small>}
+                      {pinStatus === 'notfound' && <small style={{ color: '#92400E', fontWeight: 500 }}>Could not detect — please enter city &amp; state.</small>}
+                    </label>
                     <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 700 }}>City
-                      <input required value={formData.city} onChange={updateField('city')} />
+                      <input required autoComplete="address-level2" value={formData.city} onChange={updateField('city')} />
                     </label>
                     <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 700 }}>State
-                      <input required value={formData.state} onChange={updateField('state')} />
-                    </label>
-                    <label style={{ display: 'grid', gap: 6, color: '#334155', fontWeight: 700 }}>PIN code
-                      <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={formData.postalCode} onChange={updateField('postalCode')} />
+                      <input required autoComplete="address-level1" value={formData.state} onChange={updateField('state')} />
                     </label>
                   </div>
-                  <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-                    <div>
-                      <strong style={{ color: '#0B4DA2' }}>Order total</strong>
-                      <div style={{ color: '#64748B', fontSize: 12 }}>Final total is calculated by the server.</div>
+                  <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem' }}>
+                    {cartItems.length > 0 ? (
+                      <div style={{ display: 'grid', gap: 6, marginBottom: 10 }}>
+                        {cartItems.map((item) => (
+                          <div key={item.cartItemId || item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#334155' }}>
+                            <span>{item.name} × {item.quantity}</span>
+                            <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>₹ {(cartItemUnitPrice(item) * (Number(item.quantity) || 0)).toLocaleString('en-IN')}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{ color: '#991B1B', fontSize: 13, marginBottom: 10 }}>Your cart is empty. Add a product before checkout.</div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', borderTop: '1px solid #E2E8F0', paddingTop: 10 }}>
+                      <div>
+                        <strong style={{ color: '#0B4DA2' }}>Order total</strong>
+                        <div style={{ color: '#64748B', fontSize: 12 }}>Final total is calculated by the server.</div>
+                      </div>
+                      <strong style={{ color: '#F36F21', fontSize: '1.25rem' }}>₹ {orderTotal.toLocaleString('en-IN')}</strong>
                     </div>
-                    <strong style={{ color: '#F36F21', fontSize: '1.25rem' }}>₹ {cartSubtotal.toLocaleString('en-IN')}</strong>
                   </div>
                   <button type="submit" disabled={isPaying || !cartItems.length} className="btn btn-orange btn-pill" style={{ width: '100%', padding: '0.9rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
                     {isPaying ? 'Creating your order...' : 'Continue to Secure Payment'} <ArrowRight size={18} />

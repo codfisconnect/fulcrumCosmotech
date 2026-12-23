@@ -15,6 +15,15 @@ const readGuestCart = () => {
   }
 };
 
+// Unit price in rupees, tolerant of every shape items arrive in
+// (guest items carry `price`, server items `unitPricePaise`/`pricePaise`).
+export const cartItemUnitPrice = (item) => {
+  const price = Number(item?.price);
+  if (Number.isFinite(price) && price > 0) return price;
+  const paise = Number(item?.unitPricePaise ?? item?.pricePaise ?? item?.product?.pricePaise);
+  return Number.isFinite(paise) && paise > 0 ? paise / 100 : 0;
+};
+
 const mapServerCart = (cart) => (cart?.items || []).map((item) => {
   const product = item.product || {};
   const variant = item.variant || null;
@@ -45,6 +54,10 @@ export const CartProvider = ({ children }) => {
   const [cartError, setCartError] = useState('');
   const [cartLoading, setCartLoading] = useState(false);
   const syncPromiseRef = useRef(null);
+  // Bumped on every local cart mutation so a slow cart load that started
+  // before the mutation cannot overwrite the newer cart with stale data
+  // (that race left checkout showing an empty cart / ₹0 total).
+  const cartGenerationRef = useRef(0);
   const checkoutAfterSyncRef = useRef(false);
 
   useEffect(() => {
@@ -52,7 +65,16 @@ export const CartProvider = ({ children }) => {
   }, [guestItems]);
 
   const loadServerCart = useCallback(async () => {
+    const generation = cartGenerationRef.current;
     const data = await apiFetch('/api/cart');
+    if (generation !== cartGenerationRef.current) {
+      // Cart changed while loading; this snapshot may predate the change.
+      // Reload once so the visible cart always matches the server.
+      const fresh = await apiFetch('/api/cart');
+      const mappedFresh = mapServerCart(fresh);
+      setCartItems(mappedFresh);
+      return mappedFresh;
+    }
     const mapped = mapServerCart(data);
     setCartItems(mapped);
     return mapped;
@@ -105,13 +127,10 @@ export const CartProvider = ({ children }) => {
             setIsCheckoutOpen(true);
           }
         } else {
-          const data = await apiFetch('/api/cart');
-          if (active) {
-            setCartItems(mapServerCart(data));
-            if (checkoutAfterSyncRef.current) {
-              checkoutAfterSyncRef.current = false;
-              setIsCheckoutOpen(true);
-            }
+          await loadServerCart();
+          if (active && checkoutAfterSyncRef.current) {
+            checkoutAfterSyncRef.current = false;
+            setIsCheckoutOpen(true);
           }
         }
       } catch (error) {
@@ -125,6 +144,7 @@ export const CartProvider = ({ children }) => {
   }, [user?.id]);
 
   const addToCart = async (product, qty = 1) => {
+    cartGenerationRef.current += 1;
     setCartError('');
     if (isProfessionalProduct(product)) {
       setCartError('Professional products are available to order directly from our team.');
@@ -163,8 +183,8 @@ export const CartProvider = ({ children }) => {
         variantId,
         name: product.name,
         category: product.category,
-        price: Number(product.price || 0),
-        formattedPrice: product.formattedPrice || '₹ ' + Number(product.price || 0).toLocaleString('en-IN'),
+        price: cartItemUnitPrice(product),
+        formattedPrice: product.formattedPrice || '₹ ' + cartItemUnitPrice(product).toLocaleString('en-IN'),
         imageUrl: product.imageUrl || product.image,
         size: product.size || '',
         audience: product.audience || 'PERSONAL',
@@ -175,6 +195,7 @@ export const CartProvider = ({ children }) => {
   };
 
   const removeFromCart = async (productId) => {
+    cartGenerationRef.current += 1;
     setCartError('');
     if (user) {
       const item = cartItems.find((entry) => entry.id === productId || entry.cartItemId === productId);
@@ -191,6 +212,7 @@ export const CartProvider = ({ children }) => {
   };
 
   const updateQuantity = async (productId, delta) => {
+    cartGenerationRef.current += 1;
     setCartError('');
     const current = (user ? cartItems : guestItems).find((item) => item.id === productId || item.cartItemId === productId);
     if (!current) return;
@@ -214,6 +236,7 @@ export const CartProvider = ({ children }) => {
   };
 
   const clearCart = async () => {
+    cartGenerationRef.current += 1;
     setCartError('');
     if (user) {
       try {
@@ -239,7 +262,9 @@ export const CartProvider = ({ children }) => {
       setAuthModalOpen(true);
     } else {
       setIsCartOpen(false);
-      setIsCheckoutOpen(true);
+      // Re-sync from the server before showing checkout so the order
+      // total always reflects the real cart (never a stale ₹0).
+      loadServerCart().catch(() => {}).finally(() => setIsCheckoutOpen(true));
     }
   };
 
@@ -252,7 +277,7 @@ export const CartProvider = ({ children }) => {
   // is active so add/quantity/remove reflect immediately for guests too.
   const visibleCartItems = user ? cartItems : guestItems;
   const cartCount = useMemo(() => visibleCartItems.reduce((sum, item) => sum + item.quantity, 0), [visibleCartItems]);
-  const cartSubtotal = useMemo(() => visibleCartItems.reduce((sum, item) => sum + item.price * item.quantity, 0), [visibleCartItems]);
+  const cartSubtotal = useMemo(() => visibleCartItems.reduce((sum, item) => sum + cartItemUnitPrice(item) * (Number(item.quantity) || 0), 0), [visibleCartItems]);
 
   const openCart = () => setIsCartOpen(true);
   const closeCart = () => setIsCartOpen(false);
