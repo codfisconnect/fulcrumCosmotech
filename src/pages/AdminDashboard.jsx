@@ -270,7 +270,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const [productBrand, setProductBrand] = useState('ALL');
   const [editingBrand, setEditingBrand] = useState(null);
   const [showAddBrand, setShowAddBrand] = useState(false);
-  const [newBrandData, setNewBrandData] = useState({ name: '', tagline: '', audience: 'PROFESSIONAL', primaryColor: '#111111', accentColor: '#D90429', logoText: '', wordmarkSubtext: '', sortOrder: 100 });
+  const [newBrandData, setNewBrandData] = useState({ name: '', tagline: '', audience: 'PROFESSIONAL', primaryColor: '#111111', accentColor: '#D90429', logoText: '', logoUrl: '', wordmarkSubtext: '', sortOrder: 100 });
   const [orderSearch, setOrderSearch] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
 
@@ -327,7 +327,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     try {
       await addBrand({ ...newBrandData, logoText: newBrandData.logoText || newBrandData.name });
       setShowAddBrand(false);
-      setNewBrandData({ name: '', tagline: '', audience: 'PROFESSIONAL', primaryColor: '#111111', accentColor: '#D90429', logoText: '', wordmarkSubtext: '', sortOrder: 100 });
+      setNewBrandData({ name: '', tagline: '', audience: 'PROFESSIONAL', primaryColor: '#111111', accentColor: '#D90429', logoText: '', logoUrl: '', wordmarkSubtext: '', sortOrder: 100 });
       showNotification('Brand created. Now add products under it from Skincare Products.');
     } catch (error) { showNotification(error.message || 'Unable to create this brand.'); }
   };
@@ -341,6 +341,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
         primaryColor: editingBrand.theme?.primary || '#111111',
         accentColor: editingBrand.theme?.accent || '#D90429',
         logoText: editingBrand.logoText || editingBrand.name,
+        logoUrl: editingBrand.logoUrl || '',
         wordmarkSubtext: editingBrand.wordmark?.subtext || '',
         sortOrder: Number(editingBrand.sortOrder ?? 100),
         isActive: editingBrand.isActive !== false,
@@ -700,7 +701,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                               </button>
                               {brand.isActive === false ? (
                                 <button
-                                  onClick={() => updateBrand(brand.id, { name: brand.name, audience: brand.audience, tagline: brand.tagline || '', primaryColor: brand.theme?.primary, accentColor: brand.theme?.accent, logoText: brand.logoText, wordmarkSubtext: brand.wordmark?.subtext || '', sortOrder: brand.sortOrder, isActive: true }).then(() => showNotification('Brand reactivated.')).catch((error) => showNotification(error.message || 'Brand update failed.'))}
+                                  onClick={() => updateBrand(brand.id, { name: brand.name, audience: brand.audience, tagline: brand.tagline || '', primaryColor: brand.theme?.primary, accentColor: brand.theme?.accent, logoText: brand.logoText, logoUrl: brand.logoUrl || '', wordmarkSubtext: brand.wordmark?.subtext || '', sortOrder: brand.sortOrder, isActive: true }).then(() => showNotification('Brand reactivated.')).catch((error) => showNotification(error.message || 'Brand update failed.'))}
                                   className="admin-action-icon-btn" title="Reactivate brand"
                                 >
                                   <Check size={14} />
@@ -1535,6 +1536,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               primaryColor: editingBrand.theme?.primary || '#111111',
               accentColor: editingBrand.theme?.accent || '#D90429',
               logoText: editingBrand.logoText || '',
+              logoUrl: editingBrand.logoUrl || '',
               wordmarkSubtext: editingBrand.wordmark?.subtext || '',
               sortOrder: editingBrand.sortOrder ?? 100,
             }
@@ -1547,6 +1549,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               tagline: patch.tagline ?? editingBrand.tagline,
               audience: patch.audience ?? editingBrand.audience,
               logoText: patch.logoText ?? editingBrand.logoText,
+              logoUrl: patch.logoUrl ?? editingBrand.logoUrl,
               sortOrder: patch.sortOrder ?? editingBrand.sortOrder,
               theme: {
                 primary: patch.primaryColor ?? editingBrand.theme?.primary ?? '#111111',
@@ -1604,6 +1607,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 <div className="form-group">
                   <label>Logo Text</label>
                   <input type="text" value={data.logoText} onChange={(e) => setData({ logoText: e.target.value })} placeholder="Defaults to brand name" />
+                </div>
+                <div className="form-group full-width">
+                  <label>Logo URL (optional)</label>
+                  <input type="url" value={data.logoUrl || ''} onChange={(e) => setData({ logoUrl: e.target.value })} placeholder="https://…/brand-logo.png — leave empty to use logo text" />
+                  {data.logoUrl && (
+                    <img src={data.logoUrl} alt="Brand logo preview" style={{ marginTop: 8, height: 44, maxWidth: '100%', objectFit: 'contain', display: 'block' }} />
+                  )}
                 </div>
                 <div className="form-group">
                   <label>Wordmark Subtext</label>

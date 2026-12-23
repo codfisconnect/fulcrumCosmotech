@@ -30,8 +30,10 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
   const selectedBrandObj = selectedBrand === "ALL"
     ? null
     : pageBrands.find((b) => b.id === selectedBrand) || null;
-  // Header brand: the selected brand, or the only brand on the page.
-  const headerBrand = selectedBrandObj || (pageBrands.length === 1 ? pageBrands[0] : null);
+  // Header brand follows the selected brand chip. "All Brands" shows a
+  // neutral Professional Brands header with every brand's logo/wordmark,
+  // so adding a brand in admin automatically appears here.
+  const headerBrand = selectedBrandObj;
   const showBrandChips = isProfessionalPage ? pageBrands.length >= 1 : pageBrands.length > 1;
 
   const pageBrandIds = new Set(pageBrands.map((b) => b.id));
@@ -158,9 +160,24 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
               </>
             ) : (
               <>
-                <span className="products-eyebrow" style={{ color: '#D90429' }}>PROFESSIONAL RANGE</span>
-                <h1 className="xpro-title">Professional Products</h1>
+                <span className="products-eyebrow" style={{ color: '#111111' }}>PROFESSIONAL RANGE</span>
+                <h1 className="xpro-title">Professional Brands</h1>
                 <p className="xpro-subtitle">Professional use only</p>
+                {pageBrands.length > 0 && (
+                  <div className="brand-logo-row" aria-label="Professional brands">
+                    {pageBrands.map((brand) => (
+                      <button
+                        key={brand.id}
+                        type="button"
+                        className="brand-logo-item"
+                        onClick={() => selectBrand(brand.id)}
+                        aria-label={`View ${brand.name} products`}
+                      >
+                        <BrandWordmark brand={brand} size={22} />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </>
             )
           ) : (
@@ -1464,6 +1481,14 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
         }
         .xpro-chip-active { color: #ffffff !important; }
 
+        .brand-logo-row {
+          display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+          gap: 0.75rem 1.75rem; margin-top: 1.1rem; padding: 0 1rem;
+        }
+        .brand-logo-item {
+          background: none; border: none; cursor: pointer; padding: 0.35rem 0.25rem;
+          min-height: 44px; display: inline-flex; align-items: center;
+        }
         .product-brand-filter {
           display: flex;
           gap: 0.5rem;
@@ -1487,7 +1512,15 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           white-space: nowrap;
         }
         @media (max-width: 768px) {
-          .product-brand-filter {
+          .brand-logo-row {
+          display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+          gap: 0.75rem 1.75rem; margin-top: 1.1rem; padding: 0 1rem;
+        }
+        .brand-logo-item {
+          background: none; border: none; cursor: pointer; padding: 0.35rem 0.25rem;
+          min-height: 44px; display: inline-flex; align-items: center;
+        }
+        .product-brand-filter {
             flex-wrap: nowrap;
             overflow-x: auto;
             justify-content: flex-start;

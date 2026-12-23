@@ -4,6 +4,15 @@
 // The Express/Prisma server in server/ remains the long-term backend;
 // this gives the live site a real persistent API today: products load
 // from here and admin price/stock edits persist and reflect storefront.
+//
+// Phone OTP login env (set in Vercel, never in code): either MSG91
+// (MSG91_AUTH_KEY + MSG91_TEMPLATE_ID, optional MSG91_SENDER_ID) or
+// Twilio (TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM_NUMBER
+// or TWILIO_MESSAGING_SERVICE_SID). Without one of these, OTP request
+// returns 503 OTP_NOT_CONFIGURED (no fake send, OTP never returned).
+// OTP_TEST_MODE=1 is a local-test-only hook: no SMS is sent and the
+// OTP is returned as testOtp so automated tests can complete the flow.
+// Never enable OTP_TEST_MODE in production.
 import { put, get } from '@vercel/blob';
 import crypto from 'node:crypto';
 import seed from './_seed.json' with { type: 'json' };
@@ -48,12 +57,67 @@ function verifyToken(token) {
   } catch { return null; }
 }
 
+// Indian mobile normalisation: accepts 9876543210 / +91 / 91 / 0 prefix.
+function normalizePhone(value) {
+  let digits = String(value || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
+}
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+const OTP_MAX_PER_HOUR = 5;
+const otpHash = (phone, otp) =>
+  crypto.createHmac('sha256', JWT_SECRET).update(`otp:${phone}:${otp}`).digest('hex');
+function otpProviderConfigured() {
+  return Boolean(
+    (process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID) ||
+    (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN &&
+      (process.env.TWILIO_FROM_NUMBER || process.env.TWILIO_MESSAGING_SERVICE_SID))
+  );
+}
+async function sendOtpSms(phone, otp) {
+  if (process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID) {
+    const params = new URLSearchParams({
+      template_id: process.env.MSG91_TEMPLATE_ID,
+      mobile: phone.replace('+', ''),
+      otp,
+    });
+    if (process.env.MSG91_SENDER_ID) params.set('sender', process.env.MSG91_SENDER_ID);
+    const r = await fetch(`https://control.msg91.com/api/v5/otp?${params}`, {
+      method: 'POST',
+      headers: { authkey: process.env.MSG91_AUTH_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ otp }),
+    });
+    if (!r.ok) throw new Error(`MSG91 OTP send failed (${r.status})`);
+    return;
+  }
+  // Twilio
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const form = new URLSearchParams({
+    To: phone,
+    Body: `Your Fulcrum verification code is ${otp}. It is valid for 5 minutes.`,
+  });
+  if (process.env.TWILIO_MESSAGING_SERVICE_SID) form.set('MessagingServiceSid', process.env.TWILIO_MESSAGING_SERVICE_SID);
+  else form.set('From', process.env.TWILIO_FROM_NUMBER);
+  const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64')}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: form,
+  });
+  if (!r.ok) throw new Error(`Twilio OTP send failed (${r.status})`);
+}
+
 function freshDb() {
   return {
     version: 1, seededAt: now(),
     brands: seed.brands || [], categories: seed.categories, products: seed.products, technologies: seed.technologies,
     users: [], orders: [], quotes: [], enquiries: [], academyApplications: [],
-    addresses: [], carts: {}, doctorVerifications: [], channelPartners: [], commissions: [],
+    addresses: [], carts: {}, otpChallenges: [], doctorVerifications: [], channelPartners: [], commissions: [],
   };
 }
 
@@ -205,10 +269,15 @@ export default async function handler(req, res) {
       const email = String(body.email || '').trim().toLowerCase();
       if (!email || !body.password || String(body.password).length < 6) return send(400, 'Email and a password of at least 6 characters are required.');
       if (db.users.some((u) => u.email === email)) return send(409, 'An account with this email already exists.');
+      const regPhone = body.phone ? normalizePhone(body.phone) : null;
+      if (body.phone && !regPhone) return send(400, 'Please enter a valid 10-digit Indian mobile number.');
+      if (regPhone && db.users.some((u) => normalizePhone(u.phone) === regPhone)) {
+        return send(409, 'An account with this phone number already exists. Please sign in with phone OTP.');
+      }
       const newUser = {
         id: uid('usr'), email, passwordHash: hashPassword(body.password),
-        fullName: body.fullName || email.split('@')[0], phone: body.phone || null,
-        clinicName: body.clinicName || null, role: 'CUSTOMER', isActive: true, createdAt: now(),
+        fullName: String(body.fullName || '').trim() || email.split('@')[0], phone: regPhone,
+        clinicName: null, role: 'CUSTOMER', isActive: true, createdAt: now(),
       };
       db.users.push(newUser); dirty = true;
       return finish(201, { token: signToken(newUser), user: publicUser(newUser), role: newUser.role });
@@ -240,17 +309,113 @@ export default async function handler(req, res) {
       if (account.isActive === false) return send(403, 'This account has been suspended.');
       return finish(200, { token: signToken(account), user: publicUser(account), role: account.role });
     }
+    // ---------- phone OTP auth ----------
+    if (parts[0] === 'auth' && parts[1] === 'otp' && parts[2] === 'request' && method === 'POST') {
+      const phone = normalizePhone(body.phone);
+      if (!phone) return send(400, 'Please enter a valid 10-digit Indian mobile number.');
+      const testMode = process.env.OTP_TEST_MODE === '1';
+      if (!testMode && !otpProviderConfigured()) {
+        return res.status(503).json({ success: false, code: 'OTP_NOT_CONFIGURED',
+          message: 'OTP service is not configured yet. Please sign in with email and password.' });
+      }
+      if (!Array.isArray(db.otpChallenges)) db.otpChallenges = [];
+      const t = Date.now();
+      db.otpChallenges = db.otpChallenges.filter((c) => c.expiresAt > t - 60 * 60 * 1000);
+      const mine = db.otpChallenges.filter((c) => c.phone === phone);
+      const latest = mine[mine.length - 1];
+      if (latest && t - latest.sentAt < OTP_RESEND_COOLDOWN_MS) {
+        return res.status(429).json({ success: false, code: 'OTP_COOLDOWN',
+          message: 'Please wait a few seconds before requesting another OTP.',
+          retryAfterSeconds: Math.ceil((OTP_RESEND_COOLDOWN_MS - (t - latest.sentAt)) / 1000) });
+      }
+      if (mine.filter((c) => t - c.sentAt < 60 * 60 * 1000).length >= OTP_MAX_PER_HOUR) {
+        return res.status(429).json({ success: false, code: 'OTP_RATE_LIMITED',
+          message: 'Too many OTP requests for this number. Please try again later.' });
+      }
+      const otp = String(crypto.randomInt(100000, 1000000));
+      if (!testMode) {
+        try { await sendOtpSms(phone, otp); }
+        catch (e) {
+          console.error('OTP send error', e.message);
+          return res.status(502).json({ success: false, code: 'OTP_SEND_FAILED',
+            message: 'Could not send the OTP right now. Please try again or use email sign in.' });
+        }
+      }
+      db.otpChallenges = db.otpChallenges.filter((c) => c.phone !== phone);
+      db.otpChallenges.push({
+        phone, hash: otpHash(phone, otp), attempts: 0,
+        sentAt: t, expiresAt: t + OTP_TTL_MS,
+      });
+      dirty = true;
+      return finish(200, {
+        sent: true, phone, expiresInSeconds: OTP_TTL_MS / 1000,
+        ...(testMode ? { testOtp: otp } : {}),
+      });
+    }
+    if (parts[0] === 'auth' && parts[1] === 'otp' && parts[2] === 'verify' && method === 'POST') {
+      const phone = normalizePhone(body.phone);
+      const otp = String(body.otp || '').trim();
+      if (!phone) return send(400, 'Please enter a valid 10-digit Indian mobile number.');
+      if (!/^\d{6}$/.test(otp)) return send(400, 'Please enter the 6-digit OTP.');
+      if (!Array.isArray(db.otpChallenges)) db.otpChallenges = [];
+      const challenge = db.otpChallenges.find((c) => c.phone === phone);
+      if (!challenge || challenge.expiresAt < Date.now()) {
+        db.otpChallenges = db.otpChallenges.filter((c) => c.phone !== phone);
+        await saveDb(db);
+        return res.status(400).json({ success: false, code: 'OTP_EXPIRED',
+          message: 'This OTP has expired. Please request a new one.' });
+      }
+      if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
+        db.otpChallenges = db.otpChallenges.filter((c) => c.phone !== phone);
+        await saveDb(db);
+        return res.status(429).json({ success: false, code: 'OTP_ATTEMPTS_EXCEEDED',
+          message: 'Too many incorrect attempts. Please request a new OTP.' });
+      }
+      const ok = crypto.timingSafeEqual(
+        Buffer.from(otpHash(phone, otp)), Buffer.from(challenge.hash));
+      if (!ok) {
+        challenge.attempts += 1;
+        await saveDb(db);
+        return res.status(401).json({ success: false, code: 'OTP_INVALID',
+          message: 'Incorrect OTP. Please check and try again.' });
+      }
+      let account = db.users.find((u) => normalizePhone(u.phone) === phone);
+      const fullName = String(body.fullName || '').trim();
+      if (!account && fullName.length < 2) {
+        // OTP is correct but not consumed yet: UI asks for the name,
+        // then resubmits the same OTP to create the account.
+        return res.status(422).json({ success: false, code: 'NAME_REQUIRED',
+          message: 'Please enter your name to create your account.' });
+      }
+      db.otpChallenges = db.otpChallenges.filter((c) => c.phone !== phone);
+      let created = false;
+      if (!account) {
+        account = {
+          id: uid('usr'), email: null, passwordHash: null, fullName, phone,
+          clinicName: null, role: 'CUSTOMER', isActive: true, createdAt: now(),
+        };
+        db.users.push(account); created = true;
+      } else {
+        if (account.isActive === false) return send(403, 'This account has been suspended.');
+        if (!account.phone) account.phone = phone;
+        else account.phone = phone; // store normalised form
+      }
+      dirty = true;
+      return finish(created ? 201 : 200,
+        { token: signToken(account), user: publicUser(account), role: account.role, created });
+    }
     if (parts[0] === 'auth' && parts[1] === 'profile') {
       if (!requireUser()) return;
       if (method === 'PUT') {
-        for (const k of ['fullName', 'phone', 'clinicName']) if (body[k] !== undefined) user[k] = body[k];
+        for (const k of ['fullName', 'clinicName']) if (body[k] !== undefined) user[k] = body[k];
+        if (body.phone !== undefined) user.phone = body.phone ? (normalizePhone(body.phone) || user.phone) : null;
         dirty = true; return finish(200, publicUser(user));
       }
       return send(200, publicUser(user));
     }
     if (parts[0] === 'auth' && parts[1] === 'change-password' && method === 'PUT') {
       if (!requireUser()) return;
-      if (!verifyPassword(body.currentPassword || '', user.passwordHash)) return send(401, 'Current password is incorrect.');
+      if (user.passwordHash && !verifyPassword(body.currentPassword || '', user.passwordHash)) return send(401, 'Current password is incorrect.');
       if (!body.newPassword || String(body.newPassword).length < 6) return send(400, 'New password must be at least 6 characters.');
       user.passwordHash = hashPassword(body.newPassword); dirty = true;
       return finish(200, { message: 'Password updated.' });
@@ -289,6 +454,10 @@ export default async function handler(req, res) {
             accent: hex(input.accentColor ?? themeIn.accent, themeBase.accent || '#D90429'),
           },
           logoText: String(input.logoText ?? base.logoText ?? name),
+          logoUrl: (() => {
+            const raw = String(input.logoUrl ?? base.logoUrl ?? '').trim();
+            return /^https:\/\//i.test(raw) || raw.startsWith('/') ? raw : '';
+          })(),
           wordmark: {
             style: String(input.wordmark?.style ?? base.wordmark?.style ?? 'text'),
             subtext: String(input.wordmarkSubtext ?? input.wordmark?.subtext ?? base.wordmark?.subtext ?? ''),

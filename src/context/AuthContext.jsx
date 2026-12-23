@@ -42,12 +42,17 @@ export const AuthProvider = ({ children }) => {
   // ------------------------------------------
   // REAL SIGN UP
   // ------------------------------------------
+  const applySession = (response) => {
+    localStorage.setItem('fulcrum_jwt', response.token);
+    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName, phone: response.user.phone || '', clinic_name: response.user.clinicName || '' } });
+    return { user: response.user, role: response.user?.role || response.role, created: response.created };
+  };
+
   const signUp = async ({
     email,
     password,
     fullName,
     phone,
-    clinicName,
   }) => {
     const cleanEmail = (email || "").trim().toLowerCase();
 
@@ -62,18 +67,25 @@ export const AuthProvider = ({ children }) => {
         password,
         fullName,
         phone,
-        clinicName,
-        role: "Doctor"
       })
     });
 
-    localStorage.setItem('fulcrum_jwt', response.token);
-    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName, phone: response.user.phone || '', clinic_name: response.user.clinicName || '' } });
+    return applySession(response);
+  };
 
-    return {
-      user: response.user,
-      role: response.user?.role || response.role,
-    };
+  // Phone OTP: request a code, then verify (creates the account with
+  // the supplied name if the phone is new, otherwise signs in).
+  const requestOtp = async (phone) => apiFetch('/api/auth/otp/request', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  });
+
+  const verifyOtp = async ({ phone, otp, fullName }) => {
+    const response = await apiFetch('/api/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ phone, otp, fullName }),
+    });
+    return applySession(response);
   };
 
   // ------------------------------------------
@@ -99,13 +111,7 @@ export const AuthProvider = ({ children }) => {
       })
     });
 
-    localStorage.setItem('fulcrum_jwt', response.token);
-    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName } });
-
-    return {
-      user: response.user,
-      role: response.role,
-    };
+    return applySession(response);
   };
 
   const refreshProfile = async () => {
@@ -168,6 +174,8 @@ export const AuthProvider = ({ children }) => {
 
         signUp,
         signIn,
+        requestOtp,
+        verifyOtp,
         refreshProfile,
         signOut,
         switchRole,

@@ -5,6 +5,15 @@ import { XproDrsWordmark } from './XproDrsWordmark';
 // future brand gets a clean text wordmark in its theme colours.
 export const BrandWordmark = ({ brand, size = 40 }) => {
   if (!brand) return null;
+  if (brand.logoUrl) {
+    return (
+      <img
+        src={brand.logoUrl}
+        alt={brand.name}
+        style={{ height: size * 1.35, maxWidth: 'min(320px, 82vw)', objectFit: 'contain', display: 'block', margin: '0 auto' }}
+      />
+    );
+  }
   if (brand.wordmark?.style === 'xpro-drs' || brand.slug === 'xpro-drs') {
     return <XproDrsWordmark size={size} />;
   }

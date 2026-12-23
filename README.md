@@ -102,3 +102,20 @@ fulcrumNew/
 ## 📄 Open-Source License
 
 This project is licensed under the terms of the [MIT License](LICENSE).
+
+---
+
+## Phone OTP login (live serverless backend)
+
+Account creation/sign-in supports phone + OTP or email + password.
+Real OTP SMS needs one provider configured in Vercel environment
+variables (never commit values):
+
+- MSG91: `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` (optional `MSG91_SENDER_ID`), or
+- Twilio: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and
+  `TWILIO_FROM_NUMBER` or `TWILIO_MESSAGING_SERVICE_SID`.
+
+Without a provider, OTP request returns `503 OTP_NOT_CONFIGURED` and
+the UI directs users to email sign-in (no fake send). `OTP_TEST_MODE=1`
+is a local-test-only hook that returns the OTP in the response; never
+enable it in production.

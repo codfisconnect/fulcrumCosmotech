@@ -30,9 +30,11 @@ export const apiFetch = async (endpoint, options = {}) => {
 
     if (!response.ok) {
       let errorMsg = `API request failed (Status: ${response.status})`;
+      let errorCode = null;
       try {
         const errData = await response.json();
         errorMsg = errData.message || errData.error || errorMsg;
+        errorCode = errData.code || null;
       } catch (e) {
         if (response.status === 401) {
           errorMsg = 'Unauthorized: Please check your email and password or sign in again.';
@@ -44,7 +46,10 @@ export const apiFetch = async (endpoint, options = {}) => {
           errorMsg = 'Internal server error. Please try again in a few moments.';
         }
       }
-      throw new Error(errorMsg);
+      const apiError = new Error(errorMsg);
+      apiError.code = errorCode;
+      apiError.status = response.status;
+      throw apiError;
     }
 
     if (response.status === 204) {
