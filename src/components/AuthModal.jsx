@@ -1,18 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { X, Lock, ShieldCheck, CheckCircle, AlertCircle, UserCheck, Phone, Mail } from 'lucide-react';
+import { X, Lock, ShieldCheck, CheckCircle, AlertCircle, UserCheck, Mail, KeyRound } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 
 // Simple account access for normal users:
-//  - Sign up: name + (phone with OTP) OR (email with password)
-//  - Sign in: phone with OTP OR email with password
+//  - Primary: email OTP. Sign up = name + email -> OTP; sign in =
+//    email -> OTP (unknown email asks for a name and creates account).
+//  - Secondary: email + password sign up / sign in.
 // Admin login is unchanged.
 export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
-  const { signIn, signUp, requestOtp, verifyOtp } = useAuth();
+  const { signIn, signUp, requestEmailOtp, verifyEmailOtp } = useAuth();
 
   const [loginMode, setLoginMode] = useState('user'); // 'user' | 'admin'
   const [formMode, setFormMode] = useState('login'); // 'login' | 'signup' | 'forgot'
-  const [method, setMethod] = useState('phone'); // 'phone' | 'email'
+  const [method, setMethod] = useState('otp'); // 'otp' (email OTP) | 'password'
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -20,7 +21,6 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
   const [otpNotConfigured, setOtpNotConfigured] = useState(false);
 
   const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [needName, setNeedName] = useState(false);
@@ -58,17 +58,17 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
     }
     setLoading(true);
     try {
-      await requestOtp(phone);
+      await requestEmailOtp(email);
       setOtpSent(true);
       setOtp('');
       setResendIn(30);
-      setSuccessMsg('OTP sent to your phone. It is valid for 5 minutes.');
+      setSuccessMsg('OTP sent to your email. It is valid for 5 minutes.');
     } catch (err) {
-      if (err?.code === 'OTP_NOT_CONFIGURED') {
+      if (err?.code === 'EMAIL_OTP_NOT_CONFIGURED') {
         setOtpNotConfigured(true);
-        setErrorMsg('OTP login is being set up. Please use email and password for now.');
+        setErrorMsg('Email OTP is being set up — please use password for now.');
       } else {
-        setErrorMsg(err?.message || 'Could not send the OTP. Please check your phone number.');
+        setErrorMsg(err?.message || 'Could not send the OTP. Please check your email address.');
       }
     } finally { setLoading(false); }
   };
@@ -82,12 +82,12 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
     }
     setLoading(true);
     try {
-      const res = await verifyOtp({ phone, otp, fullName: fullName.trim() || undefined });
+      const res = await verifyEmailOtp({ email, otp, fullName: fullName.trim() || undefined });
       finish(res, res.created || formMode === 'signup');
     } catch (err) {
       if (err?.code === 'NAME_REQUIRED') {
         setNeedName(true);
-        setErrorMsg('This number is new. Please enter your name to create your account.');
+        setErrorMsg('This email is new. Please enter your name to create your account.');
       } else {
         setErrorMsg(err?.message || 'Incorrect OTP. Please try again.');
       }
@@ -255,24 +255,24 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
           <>
             <div style={{ display: 'flex', backgroundColor: '#F1F5F9', borderRadius: '12px', padding: '4px', marginBottom: '1.2rem' }}
               role="tablist" aria-label="Sign in method">
-              <button type="button" role="tab" aria-selected={method === 'phone'} style={tabStyle(method === 'phone')}
-                onClick={() => { setMethod('phone'); resetMessages(); }}>
-                <Phone size={16} /> Phone OTP
+              <button type="button" role="tab" aria-selected={method === 'otp'} style={tabStyle(method === 'otp')}
+                onClick={() => { setMethod('otp'); resetMessages(); }}>
+                <Mail size={16} /> Email OTP
               </button>
-              <button type="button" role="tab" aria-selected={method === 'email'} style={tabStyle(method === 'email')}
-                onClick={() => { setMethod('email'); resetMessages(); }}>
-                <Mail size={16} /> Email
+              <button type="button" role="tab" aria-selected={method === 'password'} style={tabStyle(method === 'password')}
+                onClick={() => { setMethod('password'); resetMessages(); }}>
+                <KeyRound size={16} /> Password
               </button>
             </div>
 
-            {method === 'phone' && !otpSent && (
-              <form onSubmit={handleSendOtp}>
+            {method === 'otp' && !otpSent && (
+              <form onSubmit={handleSendOtp} autoComplete="on">
                 {formMode === 'signup' && nameField}
                 <div style={{ marginBottom: '1.1rem' }}>
-                  <label style={labelStyle} htmlFor="auth-phone">Phone Number *</label>
-                  <input id="auth-phone" type="tel" autoComplete="tel" inputMode="tel" required
-                    placeholder="98765 43210" value={phone}
-                    onChange={(e) => { setPhone(e.target.value); setErrorMsg(''); }} style={inputStyle} />
+                  <label style={labelStyle} htmlFor="auth-otp-email">Email Address *</label>
+                  <input id="auth-otp-email" type="email" autoComplete="email" required
+                    placeholder="you@example.com" value={email}
+                    onChange={(e) => { setEmail(e.target.value); setErrorMsg(''); setOtpNotConfigured(false); }} style={inputStyle} />
                 </div>
                 <button type="submit" disabled={loading} className="btn btn-primary"
                   style={{ width: '100%', padding: '0.9rem', fontSize: '1rem', minHeight: '52px' }}>
@@ -280,20 +280,20 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
                 </button>
                 {otpNotConfigured && (
                   <p style={{ textAlign: 'center', fontSize: '0.85rem', color: '#64748B', marginTop: '0.8rem' }}>
-                    OTP login is being set up — please use the Email option above for now.
+                    Email OTP is being set up — please use the Password option above for now.
                   </p>
                 )}
               </form>
             )}
 
-            {method === 'phone' && otpSent && (
+            {method === 'otp' && otpSent && (
               <form onSubmit={handleVerifyOtp}>
                 <p style={{ fontSize: '0.9rem', color: '#475569', margin: '0 0 1rem' }}>
-                  Enter the 6-digit OTP sent to <strong>{phone}</strong>.{' '}
+                  Enter the 6-digit OTP sent to <strong>{email}</strong>.{' '}
                   <button type="button"
                     onClick={() => { setOtpSent(false); setOtp(''); setNeedName(false); resetMessages(); }}
                     style={{ background: 'none', border: 'none', color: '#0B4DA2', fontWeight: 700, cursor: 'pointer', padding: 0 }}>
-                    Change number
+                    Change email
                   </button>
                 </p>
                 {(formMode === 'signup' || needName) && nameField}
@@ -321,7 +321,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
               </form>
             )}
 
-            {method === 'email' && (
+            {method === 'password' && (
               <form onSubmit={handleEmailSubmit} autoComplete="on">
                 {formMode === 'signup' && nameField}
                 <div style={{ marginBottom: '0.9rem' }}>

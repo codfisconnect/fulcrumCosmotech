@@ -5,16 +5,24 @@
 // this gives the live site a real persistent API today: products load
 // from here and admin price/stock edits persist and reflect storefront.
 //
-// Phone OTP login env (set in Vercel, never in code): either MSG91
-// (MSG91_AUTH_KEY + MSG91_TEMPLATE_ID, optional MSG91_SENDER_ID) or
-// Twilio (TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM_NUMBER
-// or TWILIO_MESSAGING_SERVICE_SID). Without one of these, OTP request
-// returns 503 OTP_NOT_CONFIGURED (no fake send, OTP never returned).
-// OTP_TEST_MODE=1 is a local-test-only hook: no SMS is sent and the
-// OTP is returned as testOtp so automated tests can complete the flow.
-// Never enable OTP_TEST_MODE in production.
+// Email OTP login env (set in Vercel, never in code): Brevo preferred
+// (BREVO_API_KEY + EMAIL_FROM, optional EMAIL_FROM_NAME), or SMTP
+// (SMTP_HOST + SMTP_PORT + SMTP_USER + SMTP_PASS + EMAIL_FROM,
+// optional EMAIL_FROM_NAME; port 465 = implicit TLS, 587 = STARTTLS).
+// EMAIL_FROM may be "Fulcrum <no-reply@example.com>" or a plain address
+// (the domain/address must be a verified sender with the provider).
+// Without a provider, email OTP request returns
+// 503 EMAIL_OTP_NOT_CONFIGURED (no fake send, OTP never returned) and
+// the UI directs users to the password option.
+// OTP_TEST_MODE=1 is a local-test-only hook: no email/SMS is sent and
+// the OTP is returned as testOtp so automated tests can complete the
+// flow. Never enable OTP_TEST_MODE in production.
+// Phone OTP endpoints below are dormant (UI no longer offers them);
+// their MSG91/Twilio env is documented where they are defined.
 import { put, get } from '@vercel/blob';
 import crypto from 'node:crypto';
+import net from 'node:net';
+import tls from 'node:tls';
 import seed from './_seed.json' with { type: 'json' };
 
 const DB_PATH = 'fulcrum-db-v1.json';
@@ -112,12 +120,187 @@ async function sendOtpSms(phone, otp) {
   if (!r.ok) throw new Error(`Twilio OTP send failed (${r.status})`);
 }
 
+
+// ---------- email OTP auth (primary sign-in method) ----------
+function normalizeEmail(value) {
+  const email = String(value || '').trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 254 ? email : null;
+}
+const emailOtpHash = (email, otp) =>
+  crypto.createHmac('sha256', JWT_SECRET).update(`email-otp:${email}:${otp}`).digest('hex');
+function parseEmailFrom() {
+  const raw = String(process.env.EMAIL_FROM || '').trim();
+  const m = raw.match(/^(.*?)\s*<([^<>]+)>$/);
+  const email = normalizeEmail(m ? m[2] : raw);
+  if (!email) return null;
+  const name = String(process.env.EMAIL_FROM_NAME || (m ? m[1].replace(/^"|"$/g, '').trim() : '') || 'Fulcrum Cosmotech');
+  return { email, name };
+}
+function emailProviderConfigured() {
+  if (!parseEmailFrom()) return false;
+  return Boolean(
+    process.env.BREVO_API_KEY ||
+    (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+  );
+}
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function otpEmailContent(otp) {
+  const subject = `${otp} is your Fulcrum verification code`;
+  const text = [
+    'Fulcrum Cosmotech', '',
+    `Your verification code is: ${otp}`, '',
+    'Enter this code to sign in or create your account.',
+    'It is valid for 5 minutes and can be used once.', '',
+    'If you did not request this code, you can ignore this email.',
+  ].join('\n');
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 28px;border-top:6px solid #0B4DA2">
+    <div style="font-size:22px;font-weight:800;color:#0B4DA2">fulcrum</div>
+    <div style="font-size:12px;letter-spacing:2px;color:#64748b;margin-bottom:24px">COSMOTECH</div>
+    <h1 style="font-size:20px;margin:0 0 12px">Your verification code</h1>
+    <p style="font-size:15px;line-height:1.5;color:#334155;margin:0 0 20px">Enter this code to sign in or create your Fulcrum account. It is valid for <strong>5 minutes</strong> and can be used once.</p>
+    <div style="font-size:36px;font-weight:800;letter-spacing:10px;text-align:center;background:#EBF3FF;color:#0B4DA2;border-radius:12px;padding:18px 8px 18px 18px">${escapeHtml(otp)}</div>
+    <p style="font-size:13px;line-height:1.5;color:#64748b;margin:20px 0 0">If you did not request this code, you can safely ignore this email. Never share this code with anyone.</p>
+  </div></body></html>`;
+  return { subject, text, html };
+}
+async function sendOtpEmailBrevo(to, otp) {
+  const from = parseEmailFrom();
+  const { subject, text, html } = otpEmailContent(otp);
+  const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { email: from.email, name: from.name },
+      to: [{ email: to }],
+      subject, textContent: text, htmlContent: html,
+    }),
+  });
+  if (!r.ok) throw new Error(`Brevo email send failed (${r.status})`);
+}
+// Minimal SMTP client (no extra dependency): implicit TLS on 465,
+// STARTTLS upgrade on other ports when the server advertises it,
+// AUTH LOGIN. Enough for transactional OTP mail via standard relays.
+function sendOtpEmailSmtp(to, otp) {
+  const from = parseEmailFrom();
+  const host = process.env.SMTP_HOST;
+  const port = Number(process.env.SMTP_PORT || 587);
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  const { subject, text, html } = otpEmailContent(otp);
+  const boundary = `fulcrum-${crypto.randomBytes(12).toString('hex')}`;
+  const encodeHeader = (v) => `=?UTF-8?B?${Buffer.from(String(v)).toString('base64')}?=`;
+  const message = [
+    `From: ${encodeHeader(from.name)} <${from.email}>`,
+    `To: <${to}>`,
+    `Subject: ${encodeHeader(subject)}`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${crypto.randomUUID()}@${from.email.split('@')[1]}>`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    Buffer.from(text).toString('base64').replace(/(.{76})/g, '$1\r\n'),
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    Buffer.from(html).toString('base64').replace(/(.{76})/g, '$1\r\n'),
+    `--${boundary}--`,
+    '',
+  ].join('\r\n').replace(/^\./gm, '..');
+
+  return new Promise((resolve, reject) => {
+    let socket = null;
+    let buffer = '';
+    let settled = false;
+    const waiters = [];
+    const fail = (e) => {
+      if (settled) return; settled = true;
+      try { socket?.destroy(); } catch { /* noop */ }
+      reject(e instanceof Error ? e : new Error(String(e)));
+    };
+    const timer = setTimeout(() => fail(new Error('SMTP send timed out')), 15000);
+    const onData = (chunk) => {
+      buffer += chunk.toString('utf8');
+      let idx;
+      while ((idx = buffer.indexOf('\r\n')) >= 0) {
+        const line = buffer.slice(0, idx); buffer = buffer.slice(idx + 2);
+        // Final line of a (possibly multi-line) reply: "250 text".
+        if (/^\d{3} /.test(line) && waiters.length) waiters.shift()(line);
+        else if (/^\d{3}-/.test(line) && waiters.length) waiters[0].lines?.push(line);
+      }
+    };
+    const attach = (sock) => { socket = sock; sock.on('data', onData); sock.on('error', fail); };
+    const reply = () => new Promise((res) => { const fn = (line) => res(line); fn.lines = []; waiters.push(fn); });
+    const cmd = async (line, expect) => {
+      const pending = reply();
+      socket.write(`${line}\r\n`);
+      const res = await pending;
+      const code = Number(res.slice(0, 3));
+      if (expect && !expect.includes(code)) throw new Error(`SMTP command failed (${code})`);
+      return res;
+    };
+    (async () => {
+      // Connect (implicit TLS for 465, plain + STARTTLS otherwise).
+      await new Promise((res, rej) => {
+        const sock = port === 465
+          ? tls.connect({ host, port, servername: host }, res)
+          : net.connect({ host, port }, res);
+        attach(sock);
+        sock.once('error', rej);
+      });
+      const greeting = await reply();
+      if (!greeting.startsWith('220')) throw new Error('SMTP greeting failed');
+      await cmd(`EHLO ${from.email.split('@')[1]}`, [250]);
+      if (port !== 465) {
+        // Upgrade when offered (required by most relays on 587).
+        let starttlsOk = false;
+        try { await cmd('STARTTLS', [220]); starttlsOk = true; }
+        catch (e) { if (port === 587) throw e; } // 587 must be encrypted
+        if (starttlsOk) {
+          const plain = socket;
+          plain.removeAllListeners('data'); plain.removeAllListeners('error');
+          await new Promise((res, rej) => {
+            const secure = tls.connect({ socket: plain, servername: host }, res);
+            attach(secure);
+            secure.once('error', rej);
+          });
+          buffer = '';
+          await cmd(`EHLO ${from.email.split('@')[1]}`, [250]);
+        }
+      }
+      await cmd('AUTH LOGIN', [334]);
+      await cmd(Buffer.from(user).toString('base64'), [334]);
+      await cmd(Buffer.from(pass).toString('base64'), [235]);
+      await cmd(`MAIL FROM:<${from.email}>`, [250]);
+      await cmd(`RCPT TO:<${to}>`, [250, 251]);
+      await cmd('DATA', [354]);
+      const pending = reply();
+      socket.write(`${message}\r\n.\r\n`);
+      const done = await pending;
+      if (!done.startsWith('250')) throw new Error('SMTP message rejected');
+      try { await cmd('QUIT', [221]); } catch { /* message already accepted */ }
+      clearTimeout(timer);
+      if (!settled) { settled = true; socket.end(); resolve(); }
+    })().catch((e) => { clearTimeout(timer); fail(e); });
+  });
+}
+async function sendOtpEmail(to, otp) {
+  if (process.env.BREVO_API_KEY) return sendOtpEmailBrevo(to, otp);
+  return sendOtpEmailSmtp(to, otp);
+}
+
 function freshDb() {
   return {
     version: 1, seededAt: now(),
     brands: seed.brands || [], categories: seed.categories, products: seed.products, technologies: seed.technologies,
     users: [], orders: [], quotes: [], enquiries: [], academyApplications: [],
-    addresses: [], carts: {}, otpChallenges: [], doctorVerifications: [], channelPartners: [], commissions: [],
+    addresses: [], carts: {}, otpChallenges: [], emailOtpChallenges: [], doctorVerifications: [], channelPartners: [], commissions: [],
   };
 }
 
@@ -272,7 +455,7 @@ export default async function handler(req, res) {
       const regPhone = body.phone ? normalizePhone(body.phone) : null;
       if (body.phone && !regPhone) return send(400, 'Please enter a valid 10-digit Indian mobile number.');
       if (regPhone && db.users.some((u) => normalizePhone(u.phone) === regPhone)) {
-        return send(409, 'An account with this phone number already exists. Please sign in with phone OTP.');
+        return send(409, 'An account with this phone number already exists. Please sign in with email OTP.');
       }
       const newUser = {
         id: uid('usr'), email, passwordHash: hashPassword(body.password),
@@ -309,7 +492,111 @@ export default async function handler(req, res) {
       if (account.isActive === false) return send(403, 'This account has been suspended.');
       return finish(200, { token: signToken(account), user: publicUser(account), role: account.role });
     }
-    // ---------- phone OTP auth ----------
+    // ---------- email OTP auth (primary) ----------
+    if (parts[0] === 'auth' && parts[1] === 'email-otp' && parts[2] === 'request' && method === 'POST') {
+      const email = normalizeEmail(body.email);
+      if (!email) return send(400, 'Please enter a valid email address.');
+      const testMode = process.env.OTP_TEST_MODE === '1';
+      if (!testMode && !emailProviderConfigured()) {
+        return res.status(503).json({ success: false, code: 'EMAIL_OTP_NOT_CONFIGURED',
+          message: 'Email OTP is being set up. Please use the password option for now.' });
+      }
+      if (!Array.isArray(db.emailOtpChallenges)) db.emailOtpChallenges = [];
+      const t = Date.now();
+      // Prune records with no request in the last hour; requestTimes is
+      // kept on the record so the hourly cap survives OTP consumption.
+      db.emailOtpChallenges = db.emailOtpChallenges.filter(
+        (c) => (c.requestTimes || []).some((ts) => t - ts < 60 * 60 * 1000));
+      const existing = db.emailOtpChallenges.find((c) => c.email === email);
+      const requestTimes = (existing?.requestTimes || []).filter((ts) => t - ts < 60 * 60 * 1000);
+      const latest = requestTimes[requestTimes.length - 1];
+      if (latest && t - latest < OTP_RESEND_COOLDOWN_MS) {
+        return res.status(429).json({ success: false, code: 'OTP_COOLDOWN',
+          message: 'Please wait a few seconds before requesting another OTP.',
+          retryAfterSeconds: Math.ceil((OTP_RESEND_COOLDOWN_MS - (t - latest)) / 1000) });
+      }
+      if (requestTimes.length >= OTP_MAX_PER_HOUR) {
+        return res.status(429).json({ success: false, code: 'OTP_RATE_LIMITED',
+          message: 'Too many OTP requests for this email. Please try again later.' });
+      }
+      const otp = String(crypto.randomInt(100000, 1000000));
+      if (!testMode) {
+        try { await sendOtpEmail(email, otp); }
+        catch (e) {
+          console.error('Email OTP send error', e.message);
+          return res.status(502).json({ success: false, code: 'EMAIL_OTP_SEND_FAILED',
+            message: 'Could not send the OTP right now. Please try again or use the password option.' });
+        }
+      }
+      const challenge = {
+        email, hash: emailOtpHash(email, otp), attempts: 0,
+        sentAt: t, expiresAt: t + OTP_TTL_MS,
+        requestTimes: [...requestTimes, t],
+      };
+      db.emailOtpChallenges = db.emailOtpChallenges.filter((c) => c.email !== email);
+      db.emailOtpChallenges.push(challenge);
+      dirty = true;
+      // Generic response: never reveals whether an account exists.
+      return finish(200, {
+        sent: true,
+        message: 'If this email can receive mail, a verification code has been sent.',
+        expiresInSeconds: OTP_TTL_MS / 1000,
+        ...(testMode ? { testOtp: otp } : {}),
+      });
+    }
+    if (parts[0] === 'auth' && parts[1] === 'email-otp' && parts[2] === 'verify' && method === 'POST') {
+      const email = normalizeEmail(body.email);
+      const otp = String(body.otp || '').trim();
+      if (!email) return send(400, 'Please enter a valid email address.');
+      if (!/^\d{6}$/.test(otp)) return send(400, 'Please enter the 6-digit OTP.');
+      if (!Array.isArray(db.emailOtpChallenges)) db.emailOtpChallenges = [];
+      const challenge = db.emailOtpChallenges.find((c) => c.email === email);
+      if (!challenge || !challenge.hash || challenge.expiresAt < Date.now()) {
+        if (challenge) { challenge.hash = null; challenge.expiresAt = 0; await saveDb(db); }
+        return res.status(400).json({ success: false, code: 'OTP_EXPIRED',
+          message: 'This OTP has expired. Please request a new one.' });
+      }
+      if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
+        challenge.hash = null; challenge.expiresAt = 0;
+        await saveDb(db);
+        return res.status(429).json({ success: false, code: 'OTP_ATTEMPTS_EXCEEDED',
+          message: 'Too many incorrect attempts. Please request a new OTP.' });
+      }
+      const ok = crypto.timingSafeEqual(
+        Buffer.from(emailOtpHash(email, otp)), Buffer.from(challenge.hash));
+      if (!ok) {
+        challenge.attempts += 1;
+        await saveDb(db);
+        return res.status(401).json({ success: false, code: 'OTP_INVALID',
+          message: 'Incorrect OTP. Please check and try again.' });
+      }
+      let account = db.users.find((u) => u.email === email);
+      const fullName = String(body.fullName || '').trim();
+      if (!account && fullName.length < 2) {
+        // OTP is correct but not consumed yet: UI asks for the name,
+        // then resubmits the same OTP to create the account.
+        return res.status(422).json({ success: false, code: 'NAME_REQUIRED',
+          message: 'Please enter your name to create your account.' });
+      }
+      challenge.hash = null; challenge.expiresAt = 0; // consume (single use)
+      let created = false;
+      if (!account) {
+        account = {
+          id: uid('usr'), email, passwordHash: null, fullName, phone: null,
+          clinicName: null, role: 'CUSTOMER', isActive: true, createdAt: now(),
+        };
+        db.users.push(account); created = true;
+      } else if (account.isActive === false) {
+        await saveDb(db);
+        return send(403, 'This account has been suspended.');
+      }
+      // Existing password users keep their password and account as-is;
+      // OTP sign-in is simply another way into the same account.
+      dirty = true;
+      return finish(created ? 201 : 200,
+        { token: signToken(account), user: publicUser(account), role: account.role, created });
+    }
+    // ---------- phone OTP auth (dormant: not offered in UI) ----------
     if (parts[0] === 'auth' && parts[1] === 'otp' && parts[2] === 'request' && method === 'POST') {
       const phone = normalizePhone(body.phone);
       if (!phone) return send(400, 'Please enter a valid 10-digit Indian mobile number.');

@@ -73,17 +73,18 @@ export const AuthProvider = ({ children }) => {
     return applySession(response);
   };
 
-  // Phone OTP: request a code, then verify (creates the account with
-  // the supplied name if the phone is new, otherwise signs in).
-  const requestOtp = async (phone) => apiFetch('/api/auth/otp/request', {
+  // Email OTP (primary): request a code, then verify (creates the
+  // account with the supplied name if the email is new, otherwise
+  // signs in to the existing account matched by email).
+  const requestEmailOtp = async (email) => apiFetch('/api/auth/email-otp/request', {
     method: 'POST',
-    body: JSON.stringify({ phone }),
+    body: JSON.stringify({ email: (email || '').trim().toLowerCase() }),
   });
 
-  const verifyOtp = async ({ phone, otp, fullName }) => {
-    const response = await apiFetch('/api/auth/otp/verify', {
+  const verifyEmailOtp = async ({ email, otp, fullName }) => {
+    const response = await apiFetch('/api/auth/email-otp/verify', {
       method: 'POST',
-      body: JSON.stringify({ phone, otp, fullName }),
+      body: JSON.stringify({ email: (email || '').trim().toLowerCase(), otp, fullName }),
     });
     return applySession(response);
   };
@@ -174,8 +175,8 @@ export const AuthProvider = ({ children }) => {
 
         signUp,
         signIn,
-        requestOtp,
-        verifyOtp,
+        requestEmailOtp,
+        verifyEmailOtp,
         refreshProfile,
         signOut,
         switchRole,
