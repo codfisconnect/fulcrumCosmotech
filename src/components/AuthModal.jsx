@@ -155,29 +155,15 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
         onClick={(e) => e.stopPropagation()}
         style={{
           padding: '2rem 2.25rem',
-          width: '90%',
+          width: '100%',
           maxWidth: '480px',
           borderRadius: '20px',
-          maxHeight: '92vh',
+          maxHeight: '92dvh',
           overflowY: 'auto'
         }}
       >
         {/* Close Modal Button */}
-        <button
-          onClick={onClose}
-          style={{
-            position: 'absolute',
-            right: '1.25rem',
-            top: '1.25rem',
-            color: '#64748B',
-            border: 'none',
-            background: 'none',
-            cursor: 'pointer',
-            padding: '0.4rem',
-            borderRadius: '50%'
-          }}
-          aria-label="Close authentication modal"
-        >
+        <button onClick={onClose} className="modal-close-btn" aria-label="Close authentication modal">
           <X size={22} />
         </button>
 
@@ -198,7 +184,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
                 setErrorMsg('');
               }}
               style={{
-                padding: '0.6rem 0.75rem',
+                padding: '0.6rem 0.75rem', minHeight: '44px',
                 borderRadius: '9px',
                 border: 'none',
                 fontWeight: 700,
@@ -226,7 +212,7 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
                 setErrorMsg('');
               }}
               style={{
-                padding: '0.6rem 0.75rem',
+                padding: '0.6rem 0.75rem', minHeight: '44px',
                 borderRadius: '9999px',
                 border: 'none',
                 fontWeight: 700,

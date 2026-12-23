@@ -612,3 +612,22 @@
   }
 }
 
+
+/* Mobile hardening */
+.sidebar-backdrop { display: none; }
+@media (max-width: 992px) {
+  .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(10,25,47,0.55); z-index: 998; }
+  .admin-dashboard-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin-sidebar { top: 0; height: 100dvh; z-index: 999; }
+  .admin-header-inner { flex-wrap: wrap; gap: 0.5rem; }
+  .admin-logo-box h3 { font-size: 0.85rem !important; line-height: 1.25; }
+  .admin-menu-toggle { width: 44px; height: 44px; align-items: center; justify-content: center; }
+}
+@media (max-width: 640px) {
+  .admin-notification-toast { left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); max-width: calc(100vw - 2rem); }
+  .admin-table th, .admin-table td { padding: 0.6rem 0.65rem; }
+  .admin-action-icon-btn, .stock-toggler-btn { min-width: 40px; min-height: 40px; }
+  .status-select-input, .admin-dashboard-wrapper select { min-height: 44px; }
+  .admin-dashboard-wrapper h2 { font-size: 1.4rem !important; }
+  .admin-section-card, .admin-card { overflow-wrap: anywhere; }
+}

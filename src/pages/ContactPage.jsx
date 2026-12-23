@@ -166,7 +166,7 @@ export const ContactPage = () => {
                     <input type="text" name="fullName" required placeholder="Dr. Rajesh Varma" value={formData.fullName} onChange={handleChange} className="form-input" />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="form-row-2">
                     <div className="form-group">
                       <label className="form-label">Email Address *</label>
                       <input type="email" name="email" required placeholder="doctor@clinic.com" value={formData.email} onChange={handleChange} className="form-input" />

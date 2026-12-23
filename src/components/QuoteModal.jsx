@@ -80,10 +80,7 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem' }}>
-        <button
-          onClick={onClose}
-          style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', color: '#64748B' }}
-        >
+        <button onClick={onClose} className="modal-close-btn" aria-label="Close">
           <X size={22} />
         </button>
 
@@ -149,7 +146,7 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="form-row-2">
                 <div className="form-group">
                   <label className="form-label">Full Name *</label>
                   <input
@@ -177,7 +174,7 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="form-row-2">
                 <div className="form-group">
                   <label className="form-label">Email Address *</label>
                   <input

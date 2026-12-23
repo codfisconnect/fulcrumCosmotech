@@ -362,3 +362,24 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
     max-width: calc(100vw - 24px);
   }
 }
+
+/* Two-column form rows collapse on phones */
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 576px) { .form-row-2 { grid-template-columns: 1fr; gap: 0; } }
+/* Bare inputs (e.g. checkout) get the same treatment as .form-input */
+.modal-content input:not([type="checkbox"]):not([type="radio"]),
+.modal-content textarea, .modal-content select {
+  width: 100%; padding: 0.75rem 1rem; font-size: 16px; font-family: inherit;
+  color: var(--text-primary); background-color: var(--bg-subtle);
+  border: 1.5px solid var(--border-light); border-radius: var(--radius-sm);
+  min-height: 48px;
+}
+.modal-close-btn {
+  position: sticky; top: 0; float: right; z-index: 5;
+  width: 44px; height: 44px; margin: -0.5rem -0.5rem 0 0.5rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; color: #64748B; background: rgba(255,255,255,0.92);
+}
+@media (max-width: 768px) {
+  .modal-content { padding: 1.25rem !important; }
+}

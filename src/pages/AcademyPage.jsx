@@ -142,7 +142,7 @@ export const AcademyPage = () => {
                       <input type="text" name="fullName" required placeholder="Dr. Ananya Sharma" value={formData.fullName} onChange={handleChange} className="form-input" />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                    <div className="form-row-2">
                       <div className="form-group">
                         <label className="form-label">Phone *</label>
                         <input type="tel" name="phone" required placeholder="+91 98765 43210" value={formData.phone} onChange={handleChange} className="form-input" />

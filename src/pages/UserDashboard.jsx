@@ -116,6 +116,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
         <div className="user-dashboard-layout">
           
           {/* LEFT SIDEBAR NAVIGATION */}
+          {mobileMenuOpen && <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />}
           <aside className={`user-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
             <div className="user-profile-summary-box">
               <div className="user-avatar-circle">

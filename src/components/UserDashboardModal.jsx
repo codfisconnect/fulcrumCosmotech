@@ -32,7 +32,7 @@ export const UserDashboardModal = ({ isOpen, onClose }) => {
       <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '650px' }}>
         <button
           onClick={onClose}
-          style={{ position: 'absolute', right: '1.25rem', top: '1.25rem', color: '#64748B' }}
+          className="modal-close-btn" aria-label="Close"
         >
           <X size={22} />
         </button>

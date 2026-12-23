@@ -622,7 +622,7 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
                       />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }} className="form-row-2">
+                    <div className="form-row-2">
                       <div className="form-group">
                         <label className="form-label">Phone Number *</label>
                         <input 

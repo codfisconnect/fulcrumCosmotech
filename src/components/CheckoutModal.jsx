@@ -204,13 +204,10 @@ export const CheckoutModal = () => {
   return (
     <div className="modal-overlay" onClick={handleClose}>
       <div className="modal-content" onClick={(event) => event.stopPropagation()} style={{
-        maxWidth: 620, width: '94%', padding: '2.1rem', borderRadius: 20,
-        maxHeight: '90vh', overflowY: 'auto', position: 'relative',
+        maxWidth: 620, width: '100%', padding: '2.1rem', borderRadius: 20,
+        maxHeight: '92dvh', overflowY: 'auto', position: 'relative',
       }}>
-        <button onClick={handleClose} disabled={isPaying} aria-label="Close checkout" style={{
-          position: 'absolute', top: '1rem', right: '1rem', border: 0,
-          background: 'none', color: '#64748B', cursor: 'pointer',
-        }}><X size={22} /></button>
+        <button onClick={handleClose} disabled={isPaying} aria-label="Close checkout" className="modal-close-btn"><X size={22} /></button>
 
         {paidOrder ? (
           <div style={{ textAlign: 'center', padding: '1.5rem 0.5rem' }}>

@@ -407,6 +407,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
         <div className="admin-dashboard-layout">
           
           {/* LEFT SIDEBAR NAVIGATION */}
+          {mobileMenuOpen && <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />}
           <aside className={`admin-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
             <div className="admin-profile-box">
               <div className="admin-avatar-circle">
@@ -519,11 +520,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 {/* Analytical Card Grid */}
                 <div className="admin-kpi-grid">
                   {statsLoading ? (
-                    <div style={{ gridColumn: 'span 4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', color: '#0B4DA2', gap: '0.75rem', fontWeight: 700 }}>
+                    <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', color: '#0B4DA2', gap: '0.75rem', fontWeight: 700 }}>
                       <RefreshCw size={20} style={{ animation: 'spin 1.2s linear infinite' }} /> Loading backend statistics...
                     </div>
                   ) : statsError ? (
-                    <div style={{ gridColumn: 'span 4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', backgroundColor: '#FEF2F2', borderRadius: '16px', border: '1px solid #FCA5A5', color: '#DC2626', gap: '0.75rem', fontWeight: 700 }}>
+                    <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', backgroundColor: '#FEF2F2', borderRadius: '16px', border: '1px solid #FCA5A5', color: '#DC2626', gap: '0.75rem', fontWeight: 700 }}>
                       <AlertTriangle size={20} /> {statsError}
                       <button onClick={async () => {
                         try {
@@ -977,7 +978,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                               <label>Description Paragraph</label>
                               <textarea rows={2} value={editSlideData.description} onChange={(e) => setEditSlideData({ ...editSlideData, description: e.target.value })} />
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                            <div className="form-row-2">
                               <div className="form-group">
                                 <label>Primary Button Text</label>
                                 <input type="text" value={editSlideData.primaryBtn} onChange={(e) => setEditSlideData({ ...editSlideData, primaryBtn: e.target.value })} />
@@ -1186,7 +1187,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       {/* MODAL 1: ADD PRODUCT MODAL */}
       {showAddModal && (
         <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '92dvh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Add Skincare Product</h3>
               <button onClick={() => setShowAddModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
@@ -1248,7 +1249,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       {/* MODAL 2: EDIT PRODUCT DETAILS */}
       {editingProduct && (
         <div className="modal-overlay" onClick={() => setEditingProduct(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '92dvh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Edit Skincare Product</h3>
               <button onClick={() => setEditingProduct(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
@@ -1310,7 +1311,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       {/* MODAL 3: SKINCARE IMAGE TYPE MANAGEMENT */}
       {imgManageProdId && (
         <div className="modal-overlay" onClick={() => setImgManageProdId(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '92dvh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Manage Skincare Gallery Images</h3>
               <button onClick={() => setImgManageProdId(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
