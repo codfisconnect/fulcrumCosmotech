@@ -474,3 +474,21 @@
 .explore-all-products-card-mobile {
   display: none;
 }
+/* Mobile design rework: smaller centred carousel cards with peek both
+   sides (was 80% cards hugging the left edge with dead space right). */
+@media (max-width: 768px) {
+  .skincare-ecommerce-section { padding: 2rem 0 !important; }
+  .skincare-products-grid {
+    gap: 14px !important;
+    padding: 0.25rem 14% 1rem 14% !important;
+  }
+  .skincare-product-card, .explore-all-products-card-mobile {
+    flex: 0 0 72% !important;
+  }
+  .skincare-img-frame { height: 168px !important; min-height: 168px !important; padding: 1rem !important; }
+  .skincare-card-content { padding: 0.95rem 1rem 1rem !important; }
+  .skincare-card-actions button { height: 44px !important; font-size: 12px !important; }
+  .explore-all-products-card-mobile { padding: 1.5rem 1.25rem !important; }
+  .explore-all-products-card-mobile h3 { font-size: 1.12rem !important; margin-bottom: 1.1rem !important; }
+  .explore-all-products-card-mobile .explore-all-icon-circle { width: 42px !important; height: 42px !important; }
+}

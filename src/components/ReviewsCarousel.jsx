@@ -163,15 +163,15 @@ export const ReviewsCarousel = ({ testimonials }) => {
             display: flex;
             transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
             width: 100%;
-            gap: 16px;
-            padding: 0.5rem 0;
+            gap: 14px;
+            padding: 0.25rem 0 0.5rem 11%;
           }
 
           .review-card.mobile-slide {
-            flex: 0 0 80%; /* Prominent size with 20% width left for peaking next card */
+            flex: 0 0 78%; /* Centred card with peek of neighbours */
             box-sizing: border-box;
             margin: 0;
-            padding: 1.5rem;
+            padding: 1.15rem 1.2rem;
             border-radius: 16px;
             box-shadow: 0 4px 16px rgba(10, 25, 47, 0.04);
           }
@@ -181,7 +181,7 @@ export const ReviewsCarousel = ({ testimonials }) => {
             justify-content: center;
             align-items: center;
             gap: 6px;
-            margin-top: 1.25rem;
+            margin-top: 0.85rem;
           }
 
           .indicator-dot {
