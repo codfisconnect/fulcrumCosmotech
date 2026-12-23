@@ -51,20 +51,30 @@ function verifyToken(token) {
 function freshDb() {
   return {
     version: 1, seededAt: now(),
-    categories: seed.categories, products: seed.products, technologies: seed.technologies,
+    brands: seed.brands || [], categories: seed.categories, products: seed.products, technologies: seed.technologies,
     users: [], orders: [], quotes: [], enquiries: [], academyApplications: [],
     addresses: [], carts: {}, doctorVerifications: [], channelPartners: [], commissions: [],
   };
 }
 
-// Catalogue merge (XPRO-DRS professional range, Dec 2026): add any seed
-// categories/products missing from the live Blob DB by id/slug only.
-// Existing products (incl. admin price/stock edits), users, orders and
-// leads are never overwritten. The old HEXA-COMPLEX placeholder peel is
-// deactivated (not deleted) since it is not part of the real range.
-const CATALOGUE_VERSION = 2;
+// Catalogue merge: add any seed brands/categories/products missing from
+// the live Blob DB by id/slug only. Existing records (incl. admin
+// price/stock edits), users, orders and leads are never overwritten.
+// v2 deactivated the old HEXA-COMPLEX placeholder peel. v3 adds the
+// multi-brand layer (Brand -> Series/Category -> Products): seed brands
+// are merged in, and existing categories/products get brandId backfilled
+// from the seed mapping (or audience/category heuristics) only where
+// brandId is missing — admin-assigned brands are never changed.
+const CATALOGUE_VERSION = 3;
+const slugify = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function mergeSeedCatalogue(db) {
   let changed = false;
+  if (!Array.isArray(db.brands)) { db.brands = []; changed = true; }
+  for (const brand of seed.brands || []) {
+    if (!db.brands.some((b) => b.id === brand.id || b.slug === brand.slug)) {
+      db.brands.push(brand); changed = true;
+    }
+  }
   if (!Array.isArray(db.categories)) { db.categories = []; changed = true; }
   for (const cat of seed.categories) {
     if (!db.categories.some((c) => c.id === cat.id || c.slug === cat.slug)) {
@@ -76,7 +86,33 @@ function mergeSeedCatalogue(db) {
       db.products.push(prod); changed = true;
     }
   }
-  if ((db.catalogueVersion || 1) < CATALOGUE_VERSION) {
+  // Backfill brandId on pre-existing categories/products (missing only).
+  const seedCatBrand = new Map(seed.categories.map((c) => [c.id, c.brandId]));
+  const seedCatBrandBySlug = new Map(seed.categories.map((c) => [c.slug, c.brandId]));
+  for (const cat of db.categories) {
+    if (!cat.brandId) {
+      const brandId = seedCatBrand.get(cat.id) || seedCatBrandBySlug.get(cat.slug)
+        || (String(cat.id).startsWith('cat-xpro-') ? 'brand-xpro-drs' : null);
+      if (brandId && db.brands.some((b) => b.id === brandId)) { cat.brandId = brandId; changed = true; }
+    }
+  }
+  const seedProdBrand = new Map(seed.products.map((p) => [p.id, p.brandId]));
+  const seedProdBrandBySlug = new Map(seed.products.map((p) => [p.slug, p.brandId]));
+  for (const prod of db.products) {
+    if (!prod.brandId) {
+      const cat = db.categories.find((c) => c.id === prod.categoryId);
+      let brandId = seedProdBrand.get(prod.id) || seedProdBrandBySlug.get(prod.slug)
+        || cat?.brandId
+        || (prod.brand === 'XPRO-DRS' ? 'brand-xpro-drs' : null)
+        || ((prod.audience || 'PERSONAL') === 'PERSONAL' ? 'brand-fulcrum' : null);
+      if (brandId && db.brands.some((b) => b.id === brandId)) { prod.brandId = brandId; changed = true; }
+    }
+    if (prod.brandId && !prod.brand) {
+      const brand = db.brands.find((b) => b.id === prod.brandId);
+      if (brand) { prod.brand = brand.name; changed = true; }
+    }
+  }
+  if ((db.catalogueVersion || 1) < 2) {
     const placeholder = db.products.find((p) => p.id === 'serum-hexacomplex');
     if (placeholder && placeholder.isActive !== false) {
       placeholder.isActive = false; changed = true;
@@ -119,9 +155,18 @@ const publicUser = (u) => u && ({
   clinicName: u.clinicName || null, role: u.role, isActive: u.isActive !== false,
   doctorVerification: u.doctorVerification || null, createdAt: u.createdAt,
 });
-const withCategory = (db, p) => ({
-  ...p, category: db.categories.find((c) => c.id === p.categoryId) || null,
-});
+const findBrand = (db, ref) => (db.brands || []).find((b) => b.id === ref || b.slug === ref) || null;
+const withCategory = (db, p) => {
+  const brandInfo = findBrand(db, p.brandId);
+  return {
+    ...p,
+    category: db.categories.find((c) => c.id === p.categoryId) || null,
+    brandId: p.brandId || brandInfo?.id || null,
+    brandName: brandInfo?.name || p.brand || null,
+    brand: brandInfo?.name || p.brand || null,
+    brandInfo,
+  };
+};
 // Professional products are visible and purchasable by everyone (Salman,
 // 23 Dec 2026): doctor-specific items carry a not-recommended notice in
 // the UI, but there is no verification/licence gate on viewing or buying.
@@ -211,16 +256,89 @@ export default async function handler(req, res) {
       return finish(200, { message: 'Password updated.' });
     }
 
+
+    // ---------- brands (Brand -> Series/Category -> Products) ----------
+    if (parts[0] === 'brands') {
+      const sortedBrands = () => [...(db.brands || [])].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+      if (method === 'GET' && !parts[1]) {
+        const audience = url.searchParams.get('audience');
+        const includeInactive = url.searchParams.get('includeInactive') === '1';
+        let rows = sortedBrands();
+        if (!includeInactive) rows = rows.filter((b) => b.isActive !== false);
+        if (audience) rows = rows.filter((b) => b.audience === audience || b.audience === 'BOTH');
+        return send(200, rows);
+      }
+      if (method === 'GET') {
+        const brand = findBrand(db, parts[1]);
+        return brand ? send(200, brand) : send(404, 'Brand not found.');
+      }
+      if (!requireAdmin()) return;
+      const cleanBrand = (input, base = {}) => {
+        const name = String(input.name ?? base.name ?? '').trim();
+        const audience = ['PROFESSIONAL', 'PERSONAL', 'BOTH'].includes(input.audience) ? input.audience : (base.audience || 'BOTH');
+        const hex = (v, fallback) => (/^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : fallback);
+        const themeIn = input.theme || {};
+        const themeBase = base.theme || {};
+        return {
+          name,
+          slug: slugify(input.slug || base.slug || name),
+          tagline: String(input.tagline ?? base.tagline ?? ''),
+          audience,
+          theme: {
+            primary: hex(input.primaryColor ?? themeIn.primary, themeBase.primary || '#111111'),
+            accent: hex(input.accentColor ?? themeIn.accent, themeBase.accent || '#D90429'),
+          },
+          logoText: String(input.logoText ?? base.logoText ?? name),
+          wordmark: {
+            style: String(input.wordmark?.style ?? base.wordmark?.style ?? 'text'),
+            subtext: String(input.wordmarkSubtext ?? input.wordmark?.subtext ?? base.wordmark?.subtext ?? ''),
+          },
+          sortOrder: Number(input.sortOrder ?? base.sortOrder ?? 100) || 0,
+          isActive: input.isActive !== undefined ? input.isActive !== false : base.isActive !== false,
+        };
+      };
+      if (method === 'POST' && !parts[1]) {
+        const data = cleanBrand(body);
+        if (data.name.length < 2) return send(400, 'Brand name is required.');
+        if (!data.slug) return send(400, 'Brand slug is required.');
+        if ((db.brands || []).some((b) => b.slug === data.slug)) return send(409, 'A brand with this slug already exists.');
+        const brand = { id: uid('brand'), ...data, createdAt: now(), updatedAt: now() };
+        db.brands.push(brand); dirty = true; return finish(201, brand);
+      }
+      const brand = findBrand(db, parts[1]);
+      if (!brand) return send(404, 'Brand not found.');
+      if (method === 'PUT') {
+        const data = cleanBrand(body, brand);
+        if (data.name.length < 2) return send(400, 'Brand name is required.');
+        if ((db.brands || []).some((b) => b.id !== brand.id && b.slug === data.slug)) return send(409, 'A brand with this slug already exists.');
+        Object.assign(brand, data, { id: brand.id, updatedAt: now() });
+        // Keep the legacy brand-name string on products in sync.
+        db.products.forEach((prod) => { if (prod.brandId === brand.id) prod.brand = brand.name; });
+        dirty = true; return finish(200, brand);
+      }
+      if (method === 'DELETE') { brand.isActive = false; brand.updatedAt = now(); dirty = true; return finish(200, brand); }
+    }
+
     // ---------- categories ----------
     if (parts[0] === 'categories') {
-      if (method === 'GET' && !parts[1]) return send(200, db.categories.filter((c) => c.isActive !== false));
+      if (method === 'GET' && !parts[1]) {
+        let rows = db.categories.filter((c) => c.isActive !== false);
+        const brandRef = url.searchParams.get('brand');
+        if (brandRef) {
+          const brand = findBrand(db, brandRef);
+          rows = brand ? rows.filter((c) => c.brandId === brand.id) : [];
+        }
+        return send(200, rows);
+      }
       if (method === 'GET') {
         const cat = db.categories.find((c) => c.slug === parts[1] || c.id === parts[1]);
         return cat ? send(200, cat) : send(404, 'Category not found.');
       }
       if (!requireAdmin()) return;
       if (method === 'POST') {
-        const cat = { id: uid('cat'), slug: body.slug, name: body.name, description: body.description || '', sortOrder: body.sortOrder || 0, isActive: body.isActive !== false };
+        const catBrand = body.brandId ? findBrand(db, body.brandId) : null;
+        if (body.brandId && !catBrand) return send(400, 'Brand not found.');
+        const cat = { id: uid('cat'), slug: body.slug || slugify(body.name), name: body.name, brandId: catBrand?.id || null, description: body.description || '', sortOrder: body.sortOrder || 0, isActive: body.isActive !== false };
         db.categories.push(cat); dirty = true; return finish(201, cat);
       }
       const cat = db.categories.find((c) => c.id === parts[1]);
@@ -235,6 +353,18 @@ export default async function handler(req, res) {
         const page = Math.max(1, Number(url.searchParams.get('page') || 1));
         const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 50)));
         let rows = db.products.filter((p) => p.isActive !== false);
+        const brandRef = url.searchParams.get('brand');
+        if (brandRef) {
+          const brand = findBrand(db, brandRef);
+          rows = brand ? rows.filter((p) => p.brandId === brand.id) : [];
+        }
+        const audienceRef = url.searchParams.get('audience');
+        if (audienceRef) rows = rows.filter((p) => (p.audience || 'PERSONAL') === audienceRef);
+        const categoryRef = url.searchParams.get('category');
+        if (categoryRef) {
+          const cat = db.categories.find((c) => c.id === categoryRef || c.slug === categoryRef);
+          rows = cat ? rows.filter((p) => p.categoryId === cat.id) : [];
+        }
         const total = rows.length;
         rows = rows.slice((page - 1) * limit, page * limit).map((p) => withCategory(db, p));
         return send(200, { items: rows, pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } });
@@ -251,11 +381,18 @@ export default async function handler(req, res) {
       }
       if (!requireAdmin()) return;
       if (method === 'POST' && !parts[1]) {
+        const prodBrand = body.brandId ? findBrand(db, body.brandId) : null;
+        if (body.brandId && !prodBrand) return send(400, 'Brand not found.');
         const p = {
           id: uid('prod'), slug: body.slug || uid('product'), name: body.name,
           description: body.description || '', categoryId: body.categoryId,
+          brandId: prodBrand?.id || null, brand: prodBrand?.name || body.brand || null,
+          code: body.code || null, series: body.series || null,
+          accentColor: body.accentColor || prodBrand?.theme?.accent || null,
+          form: body.form || null, keyBenefits: body.keyBenefits || [],
           pricePaise: Number(body.pricePaise || 0), stock: Number(body.stock || 0),
-          size: body.size || null, audience: body.audience || 'PERSONAL',
+          size: body.size || null,
+          audience: body.audience || (prodBrand && prodBrand.audience !== 'BOTH' ? prodBrand.audience : 'PERSONAL'),
           isFeatured: Boolean(body.isFeatured), isActive: body.isActive !== false,
           activeIngredients: body.activeIngredients || [], skinTypes: body.skinTypes || [],
           usageInstructions: body.usageInstructions || '',
@@ -269,6 +406,12 @@ export default async function handler(req, res) {
       if (method === 'PUT' && !parts[2]) {
         for (const k of ['name', 'slug', 'description', 'categoryId', 'size', 'audience', 'isFeatured', 'isActive', 'activeIngredients', 'skinTypes', 'usageInstructions', 'brand', 'code', 'series', 'accentColor', 'form', 'keyBenefits']) {
           if (body[k] !== undefined) p[k] = body[k];
+        }
+        if (body.brandId !== undefined) {
+          const nextBrand = body.brandId ? findBrand(db, body.brandId) : null;
+          if (body.brandId && !nextBrand) return send(400, 'Brand not found.');
+          p.brandId = nextBrand?.id || null;
+          p.brand = nextBrand?.name || null;
         }
         if (body.pricePaise !== undefined) p.pricePaise = Math.max(0, Math.round(Number(body.pricePaise)));
         if (body.price !== undefined) p.pricePaise = Math.max(0, Math.round(Number(body.price) * 100));
@@ -507,6 +650,7 @@ export default async function handler(req, res) {
         return send(200, {
           totalRevenue: db.orders.filter((o) => o.paymentStatus === 'PAID').reduce((s, o) => s + o.totalPaise, 0) / 100,
           totalProducts: db.products.filter((p) => p.isActive !== false).length,
+          totalBrands: (db.brands || []).filter((b) => b.isActive !== false).length,
           totalOrders: db.orders.length,
           pendingOrders: db.orders.filter((o) => ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PROCESSING'].includes(o.orderStatus)).length,
           totalCustomers: db.users.filter((u) => u.role === 'CUSTOMER').length,

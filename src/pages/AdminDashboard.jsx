@@ -12,9 +12,10 @@ import './AdminDashboard.css';
 
 export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { user, signOut } = useAuth();
-  const { 
-    products, technologies, heroSlides, orders, quotes, customers,
-    addProduct, updateProduct, deleteProduct, uploadProductImages, updateHeroSlide, 
+  const {
+    products, brands, categories, technologies, heroSlides, orders, quotes, customers,
+    addProduct, updateProduct, deleteProduct, uploadProductImages, updateHeroSlide,
+    addBrand, updateBrand, deactivateBrand,
     updateQuoteStatus, updateOrderStatus, updateCustomerStatus, refreshOrders
   } = useData();
 
@@ -266,6 +267,10 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   // Search & Filter State
   const [productSearch, setProductSearch] = useState('');
   const [productAudience, setProductAudience] = useState('ALL');
+  const [productBrand, setProductBrand] = useState('ALL');
+  const [editingBrand, setEditingBrand] = useState(null);
+  const [showAddBrand, setShowAddBrand] = useState(false);
+  const [newBrandData, setNewBrandData] = useState({ name: '', tagline: '', audience: 'PROFESSIONAL', primaryColor: '#111111', accentColor: '#D90429', logoText: '', wordmarkSubtext: '', sortOrder: 100 });
   const [orderSearch, setOrderSearch] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
 
@@ -276,7 +281,9 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   // New product form state
   const [newProdData, setNewProdData] = useState({
     name: '',
+    brandId: 'brand-fulcrum',
     category: 'FACIAL SERUM',
+    newCategory: '',
     price: 1500,
     size: '50 ml',
     description: '',
@@ -306,19 +313,59 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     setTimeout(() => setSuccessMsg(''), 3000);
   };
 
+  const brandNameOf = (prod) => prod.brandName || prod.brand
+    || (brands || []).find((b) => b.id === prod.brandId)?.name || '—';
+  const brandsForAudience = (audience) => (brands || [])
+    .filter((b) => b.isActive !== false && (b.audience === audience || b.audience === 'BOTH'))
+    .slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+  const categoriesForBrand = (brandId) => (categories || [])
+    .filter((c) => c.isActive !== false && (!brandId || c.brandId === brandId))
+    .slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
+  const handleAddBrand = async (e) => {
+    e.preventDefault();
+    try {
+      await addBrand({ ...newBrandData, logoText: newBrandData.logoText || newBrandData.name });
+      setShowAddBrand(false);
+      setNewBrandData({ name: '', tagline: '', audience: 'PROFESSIONAL', primaryColor: '#111111', accentColor: '#D90429', logoText: '', wordmarkSubtext: '', sortOrder: 100 });
+      showNotification('Brand created. Now add products under it from Skincare Products.');
+    } catch (error) { showNotification(error.message || 'Unable to create this brand.'); }
+  };
+  const handleSaveBrandEdit = async (e) => {
+    e.preventDefault();
+    try {
+      await updateBrand(editingBrand.id, {
+        name: editingBrand.name,
+        tagline: editingBrand.tagline || '',
+        audience: editingBrand.audience || 'BOTH',
+        primaryColor: editingBrand.theme?.primary || '#111111',
+        accentColor: editingBrand.theme?.accent || '#D90429',
+        logoText: editingBrand.logoText || editingBrand.name,
+        wordmarkSubtext: editingBrand.wordmark?.subtext || '',
+        sortOrder: Number(editingBrand.sortOrder ?? 100),
+        isActive: editingBrand.isActive !== false,
+      });
+      setEditingBrand(null);
+      showNotification('Brand updated.');
+    } catch (error) { showNotification(error.message || 'Unable to save brand changes.'); }
+  };
+
   // Add Product Submit
   const handleAddProduct = async (e) => {
     e.preventDefault();
     try {
       await addProduct({
         ...newProdData,
+        category: newProdData.newCategory?.trim() || newProdData.category,
         slug: newProdData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
         stock: Number(newProdData.stock || 0),
       });
       setShowAddModal(false);
       setNewProdData({
         name: '',
+        brandId: 'brand-fulcrum',
         category: 'FACIAL SERUM',
+        newCategory: '',
         price: 1500,
         size: '50 ml',
         description: '',
@@ -338,7 +385,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const handleSaveProductEdit = async (e) => {
     e.preventDefault();
     try {
-      await updateProduct(editingProduct);
+      await updateProduct({ ...editingProduct, category: editingProduct.newCategory?.trim() || editingProduct.category });
       setEditingProduct(null);
       showNotification('Product details updated successfully.');
     } catch (error) {
@@ -433,6 +480,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 onClick={() => { setActiveTab('products'); setMobileMenuOpen(false); }}
               >
                 <Package size={18} /> Skincare Products ({products.length})
+              </button>
+
+              <button
+                className={`admin-nav-btn ${activeTab === 'brands' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('brands'); setMobileMenuOpen(false); }}
+              >
+                <Sparkles size={18} /> Brands ({(brands || []).filter((b) => b.isActive !== false).length})
               </button>
 
               <button
@@ -598,6 +652,77 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
             )}
 
+            {/* TAB: BRANDS (Brand -> Series/Category -> Products) */}
+            {activeTab === 'brands' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <div className="card-header-row" style={{ flexWrap: 'wrap', gap: '1rem' }}>
+                    <div>
+                      <h3>Brands</h3>
+                      <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>
+                        Catalogue structure: Brand → Series/Category → Products. Add a brand here, then add products under it.
+                      </p>
+                    </div>
+                    <button onClick={() => setShowAddBrand(true)} className="btn btn-orange btn-pill" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <PlusCircle size={16} /> Add Brand
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'grid', gap: '0.85rem', marginTop: '1.25rem' }}>
+                    {(brands || []).slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)).map((brand) => {
+                      const count = products.filter((prod) => prod.brandId === brand.id).length;
+                      const series = categoriesForBrand(brand.id).map((c) => c.name).join(' · ');
+                      return (
+                        <div key={brand.id} style={{
+                          border: '1px solid #E2E8F0', borderTop: `4px solid ${brand.theme?.accent || '#111111'}`,
+                          borderRadius: 12, padding: '1rem', background: brand.isActive === false ? '#F8FAFC' : '#ffffff',
+                          opacity: brand.isActive === false ? 0.65 : 1,
+                        }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                <strong style={{ fontSize: '1.05rem', color: brand.theme?.primary || '#111111' }}>{brand.name}</strong>
+                                <span className="cat-badge">{brand.audience === 'PROFESSIONAL' ? 'Professional' : brand.audience === 'PERSONAL' ? 'Personal' : 'Both'}</span>
+                                {brand.isActive === false && <span className="cat-badge">Inactive</span>}
+                                <span aria-hidden="true" style={{ display: 'inline-flex', gap: 4 }}>
+                                  <span style={{ width: 16, height: 16, borderRadius: 4, background: brand.theme?.primary || '#111111', border: '1px solid #E2E8F0' }} />
+                                  <span style={{ width: 16, height: 16, borderRadius: 4, background: brand.theme?.accent || '#D90429', border: '1px solid #E2E8F0' }} />
+                                </span>
+                              </div>
+                              {brand.tagline && <div style={{ color: '#475569', fontSize: '0.875rem', marginTop: 4 }}>{brand.tagline}</div>}
+                              <div style={{ color: '#64748B', fontSize: '0.8rem', marginTop: 4 }}>
+                                {count} product{count === 1 ? '' : 's'}{series ? ` · Series: ${series}` : ' · No series yet'}
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                              <button onClick={() => setEditingBrand(JSON.parse(JSON.stringify(brand)))} className="admin-action-icon-btn edit" title="Edit brand">
+                                <Edit2 size={14} />
+                              </button>
+                              {brand.isActive === false ? (
+                                <button
+                                  onClick={() => updateBrand(brand.id, { name: brand.name, audience: brand.audience, tagline: brand.tagline || '', primaryColor: brand.theme?.primary, accentColor: brand.theme?.accent, logoText: brand.logoText, wordmarkSubtext: brand.wordmark?.subtext || '', sortOrder: brand.sortOrder, isActive: true }).then(() => showNotification('Brand reactivated.')).catch((error) => showNotification(error.message || 'Brand update failed.'))}
+                                  className="admin-action-icon-btn" title="Reactivate brand"
+                                >
+                                  <Check size={14} />
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => { if (window.confirm('Deactivate this brand? Its products stay in the catalogue.')) deactivateBrand(brand.id).then(() => showNotification('Brand deactivated.')).catch((error) => showNotification(error.message || 'Brand update failed.')); }}
+                                  className="admin-action-icon-btn delete" title="Deactivate brand"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* TAB 2: SKINCARE PRODUCTS MANAGEMENT */}
             {activeTab === 'products' && (
               <div className="tab-pane">
@@ -625,7 +750,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                   </div>
 
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-                    {[['ALL', `All (${products.length})`], ['PERSONAL', 'Personal'], ['PROFESSIONAL', 'Professional (XPRO-DRS)']].map(([value, label]) => (
+                    {[['ALL', `All (${products.length})`], ['PERSONAL', 'Personal'], ['PROFESSIONAL', 'Professional']].map(([value, label]) => (
                       <button
                         key={value}
                         type="button"
@@ -643,12 +768,27 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                     ))}
                   </div>
 
+                  <div style={{ marginBottom: '1rem', maxWidth: 340 }}>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Brand</label>
+                    <select
+                      value={productBrand}
+                      onChange={(e) => setProductBrand(e.target.value)}
+                      style={{ width: '100%', minHeight: 44, padding: '0.6rem 0.8rem', border: '1px solid #CBD5E1', borderRadius: '10px', fontSize: '0.9rem', background: '#ffffff' }}
+                    >
+                      <option value="ALL">All Brands</option>
+                      {(brands || []).map((brand) => (
+                        <option key={brand.id} value={brand.id}>{brand.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
                   <div className="table-responsive">
                     <table className="admin-table">
                       <thead>
                         <tr>
                           <th>Thumbnail</th>
                           <th>Product Name</th>
+                          <th>Brand</th>
                           <th>Category</th>
                           <th>Price (INR)</th>
                           <th>Audience</th>
@@ -660,13 +800,15 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                       <tbody>
                         {products
                           .filter(p => productAudience === 'ALL' || (p.audience || 'PERSONAL') === productAudience)
-                          .filter(p => (p.name + ' ' + (p.category || '')).toLowerCase().includes(productSearch.toLowerCase()))
+                          .filter(p => productBrand === 'ALL' || p.brandId === productBrand)
+                          .filter(p => (p.name + ' ' + (p.category || '') + ' ' + brandNameOf(p)).toLowerCase().includes(productSearch.toLowerCase()))
                           .map((prod) => (
                             <tr key={prod.id}>
                               <td>
                                 <img src={prod.imageUrl} alt={prod.name} style={{ width: '42px', height: '42px', objectFit: 'contain', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px' }} />
                               </td>
                               <td className="font-bold text-blue">{prod.name}</td>
+                              <td><span className="cat-badge">{brandNameOf(prod)}</span></td>
                               <td><span className="cat-badge">{prod.category}</span></td>
                               <td className="font-bold">₹ {prod.price ? prod.price.toLocaleString('en-IN') : '1,500'}</td>
                               <td><span className="cat-badge">{prod.audience === 'PROFESSIONAL' ? 'Professional' : 'Personal'}</span></td>
@@ -1221,17 +1363,38 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>Category *</label>
-                <select value={newProdData.category} onChange={(e) => setNewProdData({ ...newProdData, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
-                  <option value="FACIAL SERUM">FACIAL SERUM</option>
-                  <option value="BRIGHTENING SERUM">BRIGHTENING SERUM</option>
-                  <option value="RENEWAL CREAM">RENEWAL CREAM</option>
-                  <option value="GA">XPRO-DRS · GA</option>
-                  <option value="TCA">XPRO-DRS · TCA</option>
-                  <option value="SALY & MANDI">XPRO-DRS · SALY &amp; MANDI</option>
-                  <option value="COMBO">XPRO-DRS · COMBO</option>
-                  <option value="TCA COMPLEX">XPRO-DRS · TCA COMPLEX</option>
+                <label>Brand *</label>
+                <select
+                  value={newProdData.brandId || ''}
+                  onChange={(e) => {
+                    const brandId = e.target.value;
+                    const brand = (brands || []).find((b) => b.id === brandId);
+                    const firstCategory = categoriesForBrand(brandId)[0]?.name || newProdData.category;
+                    setNewProdData({ ...newProdData, brandId, category: firstCategory, audience: brand && brand.audience !== 'BOTH' ? brand.audience : newProdData.audience });
+                  }}
+                  style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}
+                >
+                  {brandsForAudience(newProdData.audience || 'PERSONAL').map((brand) => (
+                    <option key={brand.id} value={brand.id}>{brand.name}</option>
+                  ))}
                 </select>
+              </div>
+
+              <div className="form-group">
+                <label>Series / Category *</label>
+                <select value={newProdData.category} onChange={(e) => setNewProdData({ ...newProdData, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  {categoriesForBrand(newProdData.brandId).map((cat) => (
+                    <option key={cat.id} value={cat.name}>{cat.name}</option>
+                  ))}
+                  {categoriesForBrand(newProdData.brandId).length === 0 && (
+                    <option value={newProdData.category}>{newProdData.category || 'No series yet'}</option>
+                  )}
+                </select>
+              </div>
+
+              <div className="form-group full-width">
+                <label>New series / category (optional — creates it under this brand)</label>
+                <input type="text" value={newProdData.newCategory || ''} onChange={(e) => setNewProdData({ ...newProdData, newCategory: e.target.value })} placeholder="e.g. PEEL SERIES" />
               </div>
 
               <div className="form-group">
@@ -1251,7 +1414,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
               <div className="form-group">
                 <label>Product audience *</label>
-                <select value={newProdData.audience} onChange={(e) => setNewProdData({ ...newProdData, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                <select value={newProdData.audience} onChange={(e) => { const audience = e.target.value; const brand = brandsForAudience(audience)[0]; setNewProdData({ ...newProdData, audience, brandId: brand?.id || newProdData.brandId, category: categoriesForBrand(brand?.id)[0]?.name || newProdData.category }); }} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
                   <option value="PERSONAL">Premium personal skincare</option>
                   <option value="PROFESSIONAL">Professional skincare (doctor-specific)</option>
                 </select>
@@ -1288,17 +1451,38 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>Category *</label>
-                <select value={editingProduct.category} onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
-                  <option value="FACIAL SERUM">FACIAL SERUM</option>
-                  <option value="BRIGHTENING SERUM">BRIGHTENING SERUM</option>
-                  <option value="RENEWAL CREAM">RENEWAL CREAM</option>
-                  <option value="GA">XPRO-DRS · GA</option>
-                  <option value="TCA">XPRO-DRS · TCA</option>
-                  <option value="SALY & MANDI">XPRO-DRS · SALY &amp; MANDI</option>
-                  <option value="COMBO">XPRO-DRS · COMBO</option>
-                  <option value="TCA COMPLEX">XPRO-DRS · TCA COMPLEX</option>
+                <label>Brand *</label>
+                <select
+                  value={editingProduct.brandId || ''}
+                  onChange={(e) => {
+                    const brandId = e.target.value;
+                    const brand = (brands || []).find((b) => b.id === brandId);
+                    const firstCategory = categoriesForBrand(brandId)[0]?.name || editingProduct.category;
+                    setEditingProduct({ ...editingProduct, brandId, category: firstCategory, audience: brand && brand.audience !== 'BOTH' ? brand.audience : editingProduct.audience });
+                  }}
+                  style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}
+                >
+                  {brandsForAudience(editingProduct.audience || 'PERSONAL').map((brand) => (
+                    <option key={brand.id} value={brand.id}>{brand.name}</option>
+                  ))}
                 </select>
+              </div>
+
+              <div className="form-group">
+                <label>Series / Category *</label>
+                <select value={editingProduct.category} onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  {categoriesForBrand(editingProduct.brandId).map((cat) => (
+                    <option key={cat.id} value={cat.name}>{cat.name}</option>
+                  ))}
+                  {categoriesForBrand(editingProduct.brandId).length === 0 && (
+                    <option value={editingProduct.category}>{editingProduct.category || 'No series yet'}</option>
+                  )}
+                </select>
+              </div>
+
+              <div className="form-group full-width">
+                <label>New series / category (optional — creates it under this brand)</label>
+                <input type="text" value={editingProduct.newCategory || ''} onChange={(e) => setEditingProduct({ ...editingProduct, newCategory: e.target.value })} placeholder="e.g. PEEL SERIES" />
               </div>
 
               <div className="form-group">
@@ -1318,7 +1502,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
               <div className="form-group">
                 <label>Product audience *</label>
-                <select value={editingProduct.audience || 'PERSONAL'} onChange={(e) => setEditingProduct({ ...editingProduct, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                <select value={editingProduct.audience || 'PERSONAL'} onChange={(e) => { const audience = e.target.value; const brand = brandsForAudience(audience)[0]; setEditingProduct({ ...editingProduct, audience, brandId: brand?.id || editingProduct.brandId, category: categoriesForBrand(brand?.id)[0]?.name || editingProduct.category }); }} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
                   <option value="PERSONAL">Premium personal skincare</option>
                   <option value="PROFESSIONAL">Professional skincare (doctor-specific)</option>
                 </select>
@@ -1338,6 +1522,103 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
           </div>
         </div>
       )}
+
+
+      {/* MODAL: ADD / EDIT BRAND */}
+      {(showAddBrand || editingBrand) && (() => {
+        const isEdit = Boolean(editingBrand);
+        const data = isEdit
+          ? {
+              name: editingBrand.name || '',
+              tagline: editingBrand.tagline || '',
+              audience: editingBrand.audience || 'BOTH',
+              primaryColor: editingBrand.theme?.primary || '#111111',
+              accentColor: editingBrand.theme?.accent || '#D90429',
+              logoText: editingBrand.logoText || '',
+              wordmarkSubtext: editingBrand.wordmark?.subtext || '',
+              sortOrder: editingBrand.sortOrder ?? 100,
+            }
+          : newBrandData;
+        const setData = (patch) => {
+          if (isEdit) {
+            setEditingBrand({
+              ...editingBrand,
+              name: patch.name ?? editingBrand.name,
+              tagline: patch.tagline ?? editingBrand.tagline,
+              audience: patch.audience ?? editingBrand.audience,
+              logoText: patch.logoText ?? editingBrand.logoText,
+              sortOrder: patch.sortOrder ?? editingBrand.sortOrder,
+              theme: {
+                primary: patch.primaryColor ?? editingBrand.theme?.primary ?? '#111111',
+                accent: patch.accentColor ?? editingBrand.theme?.accent ?? '#D90429',
+              },
+              wordmark: { ...(editingBrand.wordmark || {}), subtext: patch.wordmarkSubtext ?? editingBrand.wordmark?.subtext ?? '' },
+            });
+          } else {
+            setNewBrandData({ ...newBrandData, ...patch });
+          }
+        };
+        const close = () => { setShowAddBrand(false); setEditingBrand(null); };
+        return (
+          <div className="modal-overlay" onClick={close}>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '92dvh', overflowY: 'auto' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>{isEdit ? 'Edit Brand' : 'Add Brand'}</h3>
+                <button onClick={close} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              </div>
+              <form onSubmit={isEdit ? handleSaveBrandEdit : handleAddBrand} className="user-form-grid">
+                <div className="form-group full-width">
+                  <label>Brand Name *</label>
+                  <input type="text" required value={data.name} onChange={(e) => setData({ name: e.target.value })} placeholder="e.g. XPRO-DRS" />
+                </div>
+                <div className="form-group full-width">
+                  <label>Tagline</label>
+                  <input type="text" value={data.tagline} onChange={(e) => setData({ tagline: e.target.value })} placeholder="e.g. Professional Chemical Formulations" />
+                </div>
+                <div className="form-group">
+                  <label>Audience *</label>
+                  <select value={data.audience} onChange={(e) => setData({ audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                    <option value="PROFESSIONAL">Professional</option>
+                    <option value="PERSONAL">Personal</option>
+                    <option value="BOTH">Both</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Sort Order</label>
+                  <input type="number" value={data.sortOrder} onChange={(e) => setData({ sortOrder: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label>Primary Colour</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input type="color" value={data.primaryColor} onChange={(e) => setData({ primaryColor: e.target.value })} style={{ width: 48, height: 44, padding: 2, border: '1px solid #CBD5E1', borderRadius: 8 }} />
+                    <input type="text" value={data.primaryColor} onChange={(e) => setData({ primaryColor: e.target.value })} style={{ flex: 1, minWidth: 0 }} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Accent Colour</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input type="color" value={data.accentColor} onChange={(e) => setData({ accentColor: e.target.value })} style={{ width: 48, height: 44, padding: 2, border: '1px solid #CBD5E1', borderRadius: 8 }} />
+                    <input type="text" value={data.accentColor} onChange={(e) => setData({ accentColor: e.target.value })} style={{ flex: 1, minWidth: 0 }} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Logo Text</label>
+                  <input type="text" value={data.logoText} onChange={(e) => setData({ logoText: e.target.value })} placeholder="Defaults to brand name" />
+                </div>
+                <div className="form-group">
+                  <label>Wordmark Subtext</label>
+                  <input type="text" value={data.wordmarkSubtext} onChange={(e) => setData({ wordmarkSubtext: e.target.value })} placeholder="e.g. DERMAL REJUVENATION SYSTEM" />
+                </div>
+                <div className="full-width" style={{ marginTop: '0.5rem' }}>
+                  <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem' }}>
+                    {isEdit ? 'Save Brand Changes' : 'Create Brand'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* MODAL 3: SKINCARE IMAGE TYPE MANAGEMENT */}
       {imgManageProdId && (

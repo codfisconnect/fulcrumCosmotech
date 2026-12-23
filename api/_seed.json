@@ -1,4 +1,42 @@
 {
+ "brands": [
+  {
+   "id": "brand-xpro-drs",
+   "slug": "xpro-drs",
+   "name": "XPRO-DRS",
+   "tagline": "Professional Chemical Formulations",
+   "audience": "PROFESSIONAL",
+   "theme": {
+    "primary": "#111111",
+    "accent": "#D90429"
+   },
+   "logoText": "XPRO-DRS",
+   "wordmark": {
+    "style": "xpro-drs",
+    "subtext": "DERMAL REJUVENATION SYSTEM"
+   },
+   "sortOrder": 10,
+   "isActive": true
+  },
+  {
+   "id": "brand-fulcrum",
+   "slug": "fulcrum",
+   "name": "Fulcrum",
+   "tagline": "Premium Skincare",
+   "audience": "PERSONAL",
+   "theme": {
+    "primary": "#0B4DA2",
+    "accent": "#F36F21"
+   },
+   "logoText": "Fulcrum",
+   "wordmark": {
+    "style": "text",
+    "subtext": "PREMIUM SKINCARE"
+   },
+   "sortOrder": 20,
+   "isActive": true
+  }
+ ],
  "categories": [
   {
    "id": "cat-facial-serum",
@@ -6,7 +44,8 @@
    "name": "FACIAL SERUM",
    "description": "",
    "sortOrder": 10,
-   "isActive": true
+   "isActive": true,
+   "brandId": "brand-fulcrum"
   },
   {
    "id": "cat-brightening-serum",
@@ -14,7 +53,8 @@
    "name": "BRIGHTENING SERUM",
    "description": "",
    "sortOrder": 20,
-   "isActive": true
+   "isActive": true,
+   "brandId": "brand-fulcrum"
   },
   {
    "id": "cat-renewal-cream",
@@ -22,7 +62,8 @@
    "name": "RENEWAL CREAM",
    "description": "",
    "sortOrder": 30,
-   "isActive": true
+   "isActive": true,
+   "brandId": "brand-fulcrum"
   },
   {
    "id": "cat-xpro-ga",
@@ -30,7 +71,8 @@
    "name": "GA",
    "description": "XPRO-DRS professional chemical formulations. Professional use only.",
    "sortOrder": 50,
-   "isActive": true
+   "isActive": true,
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "cat-xpro-tca",
@@ -38,7 +80,8 @@
    "name": "TCA",
    "description": "XPRO-DRS professional chemical formulations. Professional use only.",
    "sortOrder": 60,
-   "isActive": true
+   "isActive": true,
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "cat-xpro-saly-mandi",
@@ -46,7 +89,8 @@
    "name": "SALY & MANDI",
    "description": "XPRO-DRS professional chemical formulations. Professional use only.",
    "sortOrder": 70,
-   "isActive": true
+   "isActive": true,
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "cat-xpro-combo",
@@ -54,7 +98,8 @@
    "name": "COMBO",
    "description": "XPRO-DRS professional chemical formulations. Professional use only.",
    "sortOrder": 80,
-   "isActive": true
+   "isActive": true,
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "cat-xpro-tca-complex",
@@ -62,7 +107,8 @@
    "name": "TCA COMPLEX",
    "description": "XPRO-DRS professional chemical formulations. Professional use only.",
    "sortOrder": 90,
-   "isActive": true
+   "isActive": true,
+   "brandId": "brand-xpro-drs"
   }
  ],
  "products": [
@@ -124,7 +170,9 @@
      "altText": "Ingredients",
      "sortOrder": 2
     }
-   ]
+   ],
+   "brandId": "brand-fulcrum",
+   "brand": "Fulcrum"
   },
   {
    "id": "serum-cvit",
@@ -184,7 +232,9 @@
      "altText": "Ingredients",
      "sortOrder": 2
     }
-   ]
+   ],
+   "brandId": "brand-fulcrum",
+   "brand": "Fulcrum"
   },
   {
    "id": "cream-radiance",
@@ -244,7 +294,9 @@
      "altText": "Ingredients",
      "sortOrder": 2
     }
-   ]
+   ],
+   "brandId": "brand-fulcrum",
+   "brand": "Fulcrum"
   },
   {
    "id": "serum-mandi50",
@@ -304,7 +356,9 @@
      "altText": "Active Ingredients",
      "sortOrder": 2
     }
-   ]
+   ],
+   "brandId": "brand-fulcrum",
+   "brand": "Fulcrum"
   },
   {
    "id": "serum-albright",
@@ -364,7 +418,9 @@
      "altText": "Active Ingredients",
      "sortOrder": 2
     }
-   ]
+   ],
+   "brandId": "brand-fulcrum",
+   "brand": "Fulcrum"
   },
   {
    "id": "serum-salimandi",
@@ -424,7 +480,9 @@
      "altText": "Active Ingredients",
      "sortOrder": 2
     }
-   ]
+   ],
+   "brandId": "brand-fulcrum",
+   "brand": "Fulcrum"
   },
   {
    "id": "serum-kclear",
@@ -484,7 +542,9 @@
      "altText": "Active Ingredients",
      "sortOrder": 2
     }
-   ]
+   ],
+   "brandId": "brand-fulcrum",
+   "brand": "Fulcrum"
   },
   {
    "id": "xpro-ga-20",
@@ -518,7 +578,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -529,7 +589,8 @@
      "altText": "XPRO-DRS GA-20",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-ga-35",
@@ -563,7 +624,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -574,7 +635,8 @@
      "altText": "XPRO-DRS GA-35",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-ga-50",
@@ -608,7 +670,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -619,7 +681,8 @@
      "altText": "XPRO-DRS GA-50",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-ga-70",
@@ -653,7 +716,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -664,7 +727,8 @@
      "altText": "XPRO-DRS GA-70",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-15",
@@ -696,7 +760,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -707,7 +771,8 @@
      "altText": "XPRO-DRS TCA-15",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-25",
@@ -739,7 +804,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -750,7 +815,8 @@
      "altText": "XPRO-DRS TCA-25",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-35",
@@ -782,7 +848,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -793,7 +859,8 @@
      "altText": "XPRO-DRS TCA-35",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-50",
@@ -825,7 +892,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -836,7 +903,8 @@
      "altText": "XPRO-DRS TCA-50",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-saly-20",
@@ -870,7 +938,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -881,7 +949,8 @@
      "altText": "XPRO-DRS SALY-20",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-saly-30",
@@ -915,7 +984,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -926,7 +995,8 @@
      "altText": "XPRO-DRS SALY-30",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-saly-50",
@@ -960,7 +1030,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -971,7 +1041,8 @@
      "altText": "XPRO-DRS SALY-50",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-mandi-50",
@@ -1005,7 +1076,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1016,7 +1087,8 @@
      "altText": "XPRO-DRS MANDI-50",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-1",
@@ -1048,7 +1120,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1059,7 +1131,8 @@
      "altText": "XPRO-DRS Combo-1",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-2",
@@ -1091,7 +1164,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1102,7 +1175,8 @@
      "altText": "XPRO-DRS Combo-2",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-3",
@@ -1134,7 +1208,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1145,7 +1219,8 @@
      "altText": "XPRO-DRS Combo-3",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-4",
@@ -1177,7 +1252,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1188,7 +1263,8 @@
      "altText": "XPRO-DRS Combo-4",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-5",
@@ -1220,7 +1296,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1231,7 +1307,8 @@
      "altText": "XPRO-DRS Combo-5",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-6",
@@ -1263,7 +1340,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1274,7 +1351,8 @@
      "altText": "XPRO-DRS Combo-6",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-7",
@@ -1306,7 +1384,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1317,7 +1395,8 @@
      "altText": "XPRO-DRS Combo-7",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-8",
@@ -1349,7 +1428,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1360,7 +1439,8 @@
      "altText": "XPRO-DRS Combo-8",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-9",
@@ -1392,7 +1472,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1403,7 +1483,8 @@
      "altText": "XPRO-DRS Combo-9",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-10",
@@ -1435,7 +1516,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1446,7 +1527,8 @@
      "altText": "XPRO-DRS Combo-10",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-11",
@@ -1478,7 +1560,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1489,7 +1571,8 @@
      "altText": "XPRO-DRS Combo-11",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-combo-12",
@@ -1521,7 +1604,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1532,7 +1615,8 @@
      "altText": "XPRO-DRS Combo-12",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-1",
@@ -1564,7 +1648,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1575,7 +1659,8 @@
      "altText": "XPRO-DRS TCA Complex-1",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-2",
@@ -1607,7 +1692,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1618,7 +1703,8 @@
      "altText": "XPRO-DRS TCA Complex-2",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-3",
@@ -1650,7 +1736,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1661,7 +1747,8 @@
      "altText": "XPRO-DRS TCA Complex-3",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-4",
@@ -1693,7 +1780,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1704,7 +1791,8 @@
      "altText": "XPRO-DRS TCA Complex-4",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-5",
@@ -1736,7 +1824,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1747,7 +1835,8 @@
      "altText": "XPRO-DRS TCA Complex-5",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-6",
@@ -1779,7 +1868,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1790,7 +1879,8 @@
      "altText": "XPRO-DRS TCA Complex-6",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-7",
@@ -1822,7 +1912,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1833,7 +1923,8 @@
      "altText": "XPRO-DRS TCA Complex-7",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-8",
@@ -1865,7 +1956,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1876,7 +1967,8 @@
      "altText": "XPRO-DRS TCA Complex-8",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-9",
@@ -1908,7 +2000,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1919,7 +2011,8 @@
      "altText": "XPRO-DRS TCA Complex-9",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   },
   {
    "id": "xpro-tca-complex-10",
@@ -1951,7 +2044,7 @@
    "keyBenefits": [
     "Professional chemical formulation",
     "Curated to dermatologist specifications",
-    "Gel / Liquid \u00b7 50 ml",
+    "Gel / Liquid · 50 ml",
     "Professional use only"
    ],
    "usageInstructions": "For professional use only. Use as directed by the treating professional.",
@@ -1962,7 +2055,8 @@
      "altText": "XPRO-DRS TCA Complex-10",
      "sortOrder": 0
     }
-   ]
+   ],
+   "brandId": "brand-xpro-drs"
   }
  ],
  "technologies": [
@@ -1972,7 +2066,7 @@
    "name": "Fulcrum Diode Master 808nm",
    "category": "Laser Hair Removal",
    "tagline": "Gold-Standard Triple Wavelength Hair Removal Platform",
-   "description": "High-speed triple wavelength (808nm, 755nm Alexandrite, and 1064nm YAG) laser hair removal console with real-time TEC sapphire contact cooling down to -10\u00b0C. Engineered for painless, high-frequency treatment across all Fitzpatrick skin types I-VI.",
+   "description": "High-speed triple wavelength (808nm, 755nm Alexandrite, and 1064nm YAG) laser hair removal console with real-time TEC sapphire contact cooling down to -10°C. Engineered for painless, high-frequency treatment across all Fitzpatrick skin types I-VI.",
    "imageUrl": "/images/products/diode-front.png",
    "mainImage": "/images/products/diode-front.png",
    "galleryImages": [
@@ -1983,7 +2077,7 @@
     },
     {
      "id": 2,
-     "label": "Side / 3\u20444 Angle",
+     "label": "Side / 3⁄4 Angle",
      "url": "/images/products/diode-side.png"
     },
     {
@@ -1993,14 +2087,14 @@
     },
     {
      "id": 4,
-     "label": "Rear 3\u20444 Angle",
+     "label": "Rear 3⁄4 Angle",
      "url": "/images/products/diode-angle.png"
     }
    ],
    "isProfessionalOnly": true,
    "wavelength": "808nm / 755nm / 1064nm",
    "powerOutput": "1200W High Peak Power",
-   "coolingSystem": "Dual TEC + Sapphire Contact Cooling (-10\u00b0C)",
+   "coolingSystem": "Dual TEC + Sapphire Contact Cooling (-10°C)",
    "applications": [
     "Permanent Laser Hair Reduction across Fitzpatrick I-VI",
     "Pseudofolliculitis Barbae (Ingrown Hair Treatment)",
@@ -2030,7 +2124,7 @@
     },
     {
      "id": 2,
-     "label": "Side / 3\u20444 Angle",
+     "label": "Side / 3⁄4 Angle",
      "url": "/images/products/cosmofrax-side.png"
     },
     {
@@ -2040,7 +2134,7 @@
     },
     {
      "id": 4,
-     "label": "Rear 3\u20444 Angle",
+     "label": "Rear 3⁄4 Angle",
      "url": "/images/products/cosmofrax-angle.png"
     }
    ],
@@ -2066,7 +2160,7 @@
    "slug": "fulcrum-cosmofreeze-cryolipolysis-workstation",
    "name": "Fulcrum CosmoFreeze Cryolipolysis Workstation",
    "category": "Body Contouring & Cryo",
-   "tagline": "360\u00b0 Surround Cooling Adipocyte Reduction System",
+   "tagline": "360° Surround Cooling Adipocyte Reduction System",
    "description": "Dual-handle 360-degree surround cooling cryolipolysis station engineered for non-invasive subcutaneous fat layer reduction, body sculpting, and targeted stubborn roll elimination.",
    "imageUrl": "/images/products/cosmofreeze-front.png",
    "mainImage": "/images/products/cosmofreeze-front.png",
@@ -2078,7 +2172,7 @@
     },
     {
      "id": 2,
-     "label": "Side / 3\u20444 Angle",
+     "label": "Side / 3⁄4 Angle",
      "url": "/images/products/cosmofreeze-side.png"
     },
     {
@@ -2088,12 +2182,12 @@
     },
     {
      "id": 4,
-     "label": "Rear 3\u20444 Angle",
+     "label": "Rear 3⁄4 Angle",
      "url": "/images/products/cosmofreeze-angle.png"
     }
    ],
    "isProfessionalOnly": true,
-   "wavelength": "Controlled Cryo Cooling (-11\u00b0C to +5\u00b0C)",
+   "wavelength": "Controlled Cryo Cooling (-11°C to +5°C)",
    "powerOutput": "800W System Power / Dual Vacuum Pump",
    "coolingSystem": "Semiconductor + Water Cooling Circuit",
    "applications": [
@@ -2115,7 +2209,7 @@
    "name": "Fulcrum KoolVaq Skin Cryo Cooling Companion",
    "category": "Clinical Companion & Cooling",
    "tagline": "Continuous Forced Cold-Air Thermal Protection Unit",
-   "description": "Continuous forced cold-air skin cooling workstation delivering -30\u00b0C thermal protection for high-energy laser treatments, RF microneedling, and tattoo removal procedures.",
+   "description": "Continuous forced cold-air skin cooling workstation delivering -30°C thermal protection for high-energy laser treatments, RF microneedling, and tattoo removal procedures.",
    "imageUrl": "/images/products/koolvaq-front.png",
    "mainImage": "/images/products/koolvaq-front.png",
    "galleryImages": [
@@ -2126,7 +2220,7 @@
     },
     {
      "id": 2,
-     "label": "Side / 3\u20444 Angle",
+     "label": "Side / 3⁄4 Angle",
      "url": "/images/products/koolvaq-side.png"
     },
     {
@@ -2136,14 +2230,14 @@
     },
     {
      "id": 4,
-     "label": "Rear 3\u20444 Angle",
+     "label": "Rear 3⁄4 Angle",
      "url": "/images/products/koolvaq-angle.png"
     }
    ],
    "isProfessionalOnly": true,
    "wavelength": "Sub-Zero Air Blast Delivery",
    "powerOutput": "1500L/min Variable Airflow Velocity",
-   "coolingSystem": "Heavy-Duty Compressor Cryo Engine (-30\u00b0C)",
+   "coolingSystem": "Heavy-Duty Compressor Cryo Engine (-30°C)",
    "applications": [
     "Epidermal Cooling during Laser Hair Removal",
     "Post-Fractional Laser Skin Calming",
@@ -2174,7 +2268,7 @@
     },
     {
      "id": 2,
-     "label": "Side / 3\u20444 Angle",
+     "label": "Side / 3⁄4 Angle",
      "url": "/images/products/us900-side.png"
     },
     {
@@ -2184,7 +2278,7 @@
     },
     {
      "id": 4,
-     "label": "Rear 3\u20444 Angle",
+     "label": "Rear 3⁄4 Angle",
      "url": "/images/products/us900-angle.png"
     }
    ],
@@ -2195,7 +2289,7 @@
    "applications": [
     "SMAS Layer Deep Facial Lifting",
     "Submental Double Chin Tightening",
-    "Periorbital Fine Line & Crow\u2019s Feet Smoothing",
+    "Periorbital Fine Line & Crow’s Feet Smoothing",
     "Decollete & Neck Skin Firming"
    ],
    "benefits": [
@@ -2222,7 +2316,7 @@
     },
     {
      "id": 2,
-     "label": "Side / 3\u20444 Angle",
+     "label": "Side / 3⁄4 Angle",
      "url": "/images/products/hydroderm-side.png"
     },
     {
@@ -2232,7 +2326,7 @@
     },
     {
      "id": 4,
-     "label": "Rear 3\u20444 Angle",
+     "label": "Rear 3⁄4 Angle",
      "url": "/images/products/hydroderm-angle.png"
     }
    ],

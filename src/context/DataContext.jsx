@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { REAL_TECHNOLOGIES, REAL_PRODUCTS } from '../data/realData';
+import { REAL_BRANDS, REAL_CATEGORIES } from '../data/brands';
 import { apiFetch } from '../lib/api';
 import { useAuth } from './AuthContext';
 
@@ -21,6 +22,10 @@ const mapBackendProduct = (product) => ({
   ingredientsUrl: product.images?.[2]?.url || product.ingredientsUrl || '',
   category: product.category?.name || product.category?.slug || product.category || 'SKINCARE',
   categoryId: product.categoryId,
+  brandId: product.brandId || product.brandInfo?.id || null,
+  brandName: product.brandInfo?.name || product.brandName || (typeof product.brand === 'string' ? product.brand : null),
+  brand: product.brandInfo?.name || product.brandName || (typeof product.brand === 'string' ? product.brand : null),
+  brandInfo: product.brandInfo || null,
   inStock: Number(product.stock || 0) > 0,
 });
 
@@ -130,6 +135,8 @@ export const DataProvider = ({ children }) => {
   // (doctor-specific notice only, no purchase restriction), so the
   // fallback matches live API behaviour.
   const [products, setProducts] = useState(() => REAL_PRODUCTS);
+  const [brands, setBrands] = useState(() => REAL_BRANDS);
+  const [categories, setCategories] = useState(() => REAL_CATEGORIES);
 
   const [technologies, setTechnologies] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.TECHNOLOGIES);
@@ -247,6 +254,25 @@ export const DataProvider = ({ children }) => {
 
   useEffect(() => {
     let active = true;
+    const loadCatalogueMeta = async () => {
+      try {
+        const [brandRows, categoryRows] = await Promise.all([
+          apiFetch('/api/brands?includeInactive=1'),
+          apiFetch('/api/categories'),
+        ]);
+        if (!active) return;
+        if (Array.isArray(brandRows) && brandRows.length > 0) setBrands(brandRows);
+        if (Array.isArray(categoryRows) && categoryRows.length > 0) setCategories(categoryRows);
+      } catch (err) {
+        console.error('Failed to load brands/categories, using local fallback:', err);
+      }
+    };
+    loadCatalogueMeta();
+    return () => { active = false; };
+  }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
     const loadQuotes = async () => {
       if (user?.role !== 'ADMIN') {
         setQuotes([]);
@@ -328,23 +354,51 @@ export const DataProvider = ({ children }) => {
   }, [orders]);
 
   // Product CRUD is persisted through the backend API.
-  const resolveCategoryId = async (categoryName) => {
+  const resolveCategoryId = async (categoryName, brandId) => {
     const name = String(categoryName || 'Skincare').trim();
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const categories = await apiFetch('/api/categories');
-    const existing = (Array.isArray(categories) ? categories : []).find((category) =>
-      category.slug === slug || category.name.toLowerCase() === name.toLowerCase()
-    );
+    const rows = await apiFetch('/api/categories');
+    const list = Array.isArray(rows) ? rows : [];
+    const existing = list.find((category) =>
+      (category.slug === slug || category.name.toLowerCase() === name.toLowerCase())
+      && (!brandId || !category.brandId || category.brandId === brandId)
+    ) || list.find((category) => category.slug === slug || category.name.toLowerCase() === name.toLowerCase());
     if (existing) return existing.id;
     const created = await apiFetch('/api/categories', {
       method: 'POST',
-      body: JSON.stringify({ slug: slug || 'skincare', name, sortOrder: 0, isActive: true }),
+      body: JSON.stringify({ slug: slug || 'skincare', name, brandId: brandId || null, sortOrder: 0, isActive: true }),
     });
+    setCategories((prev) => [...prev.filter((c) => c.id !== created.id), created]);
     return created.id;
   };
 
+  // Brand CRUD (admin). Backend is source of truth.
+  const refreshBrands = async () => {
+    const rows = await apiFetch('/api/brands?includeInactive=1');
+    if (Array.isArray(rows)) setBrands(rows);
+    return rows;
+  };
+  const addBrand = async (data) => {
+    const created = await apiFetch('/api/brands', { method: 'POST', body: JSON.stringify(data) });
+    setBrands((prev) => [...prev.filter((b) => b.id !== created.id), created]);
+    return created;
+  };
+  const updateBrand = async (id, data) => {
+    const saved = await apiFetch('/api/brands/' + id, { method: 'PUT', body: JSON.stringify(data) });
+    setBrands((prev) => prev.map((b) => (b.id === saved.id ? saved : b)));
+    setProducts((prev) => prev.map((prod) => (prod.brandId === saved.id
+      ? { ...prod, brand: saved.name, brandName: saved.name, brandInfo: saved }
+      : prod)));
+    return saved;
+  };
+  const deactivateBrand = async (id) => {
+    const saved = await apiFetch('/api/brands/' + id, { method: 'DELETE' });
+    setBrands((prev) => prev.map((b) => (b.id === saved.id ? saved : b)));
+    return saved;
+  };
+
   const addProduct = async (newProd) => {
-    const categoryId = newProd.categoryId || await resolveCategoryId(newProd.category);
+    const categoryId = newProd.categoryId || await resolveCategoryId(newProd.category, newProd.brandId);
     const price = Number(newProd.price ?? 0);
     const created = await apiFetch('/api/products', {
       method: 'POST',
@@ -359,6 +413,8 @@ export const DataProvider = ({ children }) => {
         isFeatured: Boolean(newProd.isFeatured),
         isActive: true,
         audience: newProd.audience === 'PROFESSIONAL' ? 'PROFESSIONAL' : 'PERSONAL',
+        brandId: newProd.brandId || null,
+        imageUrl: newProd.imageUrl || undefined,
       }),
     });
     const product = mapBackendProduct(created);
@@ -373,7 +429,7 @@ export const DataProvider = ({ children }) => {
     if (updatedProd.slug !== undefined) payload.slug = updatedProd.slug;
     if (updatedProd.description !== undefined) payload.description = updatedProd.description;
     if (updatedProd.category !== undefined && updatedProd.category !== current?.category) {
-      payload.categoryId = await resolveCategoryId(updatedProd.category);
+      payload.categoryId = await resolveCategoryId(updatedProd.category, updatedProd.brandId || current?.brandId);
     } else if (updatedProd.categoryId) {
       payload.categoryId = updatedProd.categoryId;
     }
@@ -388,6 +444,7 @@ export const DataProvider = ({ children }) => {
       throw new Error('Stock quantity must be a non-negative whole number.');
     }
     if (updatedProd.audience !== undefined) payload.audience = updatedProd.audience;
+    if (updatedProd.brandId !== undefined && updatedProd.brandId !== current?.brandId) payload.brandId = updatedProd.brandId;
     if (updatedProd.isFeatured !== undefined) payload.isFeatured = updatedProd.isFeatured;
     if (updatedProd.isActive !== undefined) payload.isActive = updatedProd.isActive;
     let savedProduct = current;
@@ -503,6 +560,12 @@ export const DataProvider = ({ children }) => {
     <DataContext.Provider
       value={{
         products,
+        brands,
+        categories,
+        addBrand,
+        updateBrand,
+        deactivateBrand,
+        refreshBrands,
         technologies,
         heroSlides,
         orders,

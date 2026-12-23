@@ -25,7 +25,8 @@ import './SkincareDetailPage.css';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
 import { WishlistButton } from '../components/ProductActions';
 import { isProfessionalProduct } from '../lib/whatsapp';
-import { XproDrsWordmark } from '../components/XproDrsWordmark';
+import { BrandWordmark } from '../components/BrandWordmark';
+import { REAL_BRANDS } from '../data/brands';
 
 export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, setActivePage }) => {
   const { addToCart, buyNow, cartItems } = useCart();
@@ -53,6 +54,10 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
             galleryImages: prev?.galleryImages,
             inStock: Number(data.stock ?? prev?.stock ?? 0) > 0,
             audience: data.audience || prev?.audience || 'PERSONAL',
+            brandId: data.brandId || prev?.brandId || null,
+            brandName: data.brandName || data.brand || prev?.brandName || prev?.brand || null,
+            brand: data.brandName || data.brand || prev?.brand || null,
+            brandInfo: data.brandInfo || prev?.brandInfo || null,
           }));
         }
       } catch (err) {
@@ -118,6 +123,11 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
     setActiveImageIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
   };
 
+  const detailBrand = product?.brandInfo
+    || REAL_BRANDS.find((b) => b.id === product?.brandId || b.name === (product?.brandName || product?.brand))
+    || null;
+  const detailBrandName = product?.brandName || product?.brand || detailBrand?.name || null;
+
   return (
     <div className="skincare-detail-wrapper">
       {/* Breadcrumb Bar */}
@@ -142,9 +152,9 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
             
             {/* LEFT COLUMN: Amazon-Style Buying Panel */}
             <div className="skincare-info-column">
-              {product.brand === 'XPRO-DRS' && (
+              {detailBrand && isProfessionalProduct(product) && (
                 <div style={{ marginBottom: '0.9rem' }}>
-                  <XproDrsWordmark size={30} />
+                  <BrandWordmark brand={detailBrand} size={30} />
                 </div>
               )}
               <div className="skincare-meta-header">
@@ -152,7 +162,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                   className="skincare-category-badge"
                   style={product.accentColor ? { background: product.accentColor, color: '#ffffff', borderColor: product.accentColor, padding: '0.35rem 0.75rem', borderRadius: 999 } : undefined}
                 >
-                  {product.brand === 'XPRO-DRS' ? `XPRO-DRS · ${product.category}` : product.category}
+                  {detailBrandName ? `${detailBrandName} · ${product.category}` : product.category}
                 </span>
                 <span className="skincare-stock-badge">
                   <ShieldCheck size={14} color={isProfessionalProduct(product) ? '#D90429' : '#16A34A'} />
@@ -193,7 +203,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
 
               {/* Key Formulations / Highlights */}
               <div className="skincare-highlights-box">
-                <h4>{product.brand === 'XPRO-DRS' ? 'Details:' : 'Key Clinical Benefits:'}</h4>
+                <h4>{isProfessionalProduct(product) ? 'Details:' : 'Key Clinical Benefits:'}</h4>
                 <ul>
                   {(product.keyBenefits || [
                     'Dermatologist Tested & Verified Active Formulation',
