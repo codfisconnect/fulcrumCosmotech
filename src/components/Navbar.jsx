@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Phone, ShieldCheck, User, LogOut, Menu, X, ArrowRight, Layers, FileText, ShoppingCart, Heart } from 'lucide-react';
+import { User, LogOut, Menu, X, FileText, ShoppingCart, Heart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -40,45 +40,6 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
       boxShadow: '0 2px 14px rgba(10, 25, 47, 0.05)',
       borderBottom: '1px solid rgba(226, 232, 240, 0.8)'
     }}>
-      {/* Top Utility Bar */}
-      <div className="utility-bar" style={{ backgroundColor: '#0A192F', color: '#FFFFFF', fontSize: '0.8125rem', padding: '0.4rem 0' }}>
-        <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-            <span className="utility-certified" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#94A3B8', whiteSpace: 'nowrap' }}>
-              <ShieldCheck size={14} color="#F36F21" /> Certified B2B Aesthetic Ecosystem Partner
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-            <a 
-              href="tel:+919444301936" 
-              className="utility-phone" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#E2E8F0', fontWeight: 600, transition: '0.2s', whiteSpace: 'nowrap' }}
-            >
-              <Phone size={14} color="#F36F21" /> <span className="utility-phone-number">+91 94443 01936</span>
-            </a>
-            
-            <button
-              className="utility-quote"
-              onClick={() => openQuoteModal()}
-              style={{
-                backgroundColor: '#F36F21',
-                color: '#FFFFFF',
-                padding: '0.25rem 0.85rem', whiteSpace: 'nowrap', minHeight: '44px',
-                borderRadius: '9999px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-                cursor: 'pointer'
-              }}
-            >
-              Get a Quote <ArrowRight size={12} />
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* Main Navbar */}
       <div className="container navbar-main" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '68px', paddingTop: '0.35rem', paddingBottom: '0.35rem', gap: '0.5rem' }}>
         {/* Brand Logo */}
@@ -399,27 +360,8 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           .desktop-nav { display: none !important; }
           .mobile-menu-btn { display: flex !important; }
         }
-        /* Compact mobile header: slim utility strip + 56px navbar (~96px total,
-           was ~126px of sticky chrome eating a quarter of the screen) */
+        /* Compact mobile header: single 56px navbar row (utility bar removed) */
         @media (max-width: 640px) {
-          .utility-certified { display: none !important; }
-          .utility-bar { padding: 0 !important; }
-          .utility-bar .container {
-            justify-content: space-between !important;
-            height: 40px; gap: 0.75rem;
-          }
-          .utility-bar .container > div:last-child {
-            flex: 1; justify-content: space-between !important;
-          }
-          .utility-phone {
-            min-height: 40px !important; font-size: 0.78rem !important;
-            letter-spacing: 0.01em;
-          }
-          .utility-phone-number { display: inline !important; }
-          .utility-quote {
-            min-height: 32px !important; height: 32px;
-            padding: 0 0.8rem !important; font-size: 0.74rem !important;
-          }
           .navbar-main {
             min-height: 56px !important;
             padding-top: 0.2rem !important; padding-bottom: 0.2rem !important;
@@ -437,7 +379,6 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           .mobile-menu-btn { width: 40px !important; height: 44px !important; padding: 0 !important; }
         }
         @media (max-width: 370px) {
-          .utility-phone { font-size: 0.72rem !important; }
           .navbar-signin { font-size: 0.72rem !important; padding: 0 0.6rem !important; }
           .navbar-logo svg, .navbar-logo img { height: 42px !important; }
         }
