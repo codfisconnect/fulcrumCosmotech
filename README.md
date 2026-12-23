@@ -34,22 +34,33 @@ A modern, open-source B2B digital ecosystem platform for **Fulcrum Cosmotech**, 
 
 ### 1. Clone & Install Dependencies
 ```bash
-git clone https://github.com/fulcrum-cosmotech/platform.git
-cd fulcrum-cosmotech
+git clone https://github.com/codfisconnect/fulcrumCosmotech.git
+cd fulcrumCosmotech
 npm install
 ```
 
-### 2. Configure Supabase Environment Variables
-Create a `.env` file in the project root:
-```env
-VITE_SUPABASE_URL=https://your-supabase-project-id.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key-here
-```
+### 2. Configure Environment Variables
+Copy `.env.example` to `.env` in the project root and fill it in. `VITE_API_URL`
+must point at the deployed backend in production; locally it defaults to
+`http://localhost:8080`. The Supabase values are only needed if Supabase is used.
 
 ### 3. Deploy Supabase Database Schema
 Copy and execute the contents of [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor. This initializes tables for `profiles`, `technologies`, `products`, `academy_courses`, `clinic_consultings`, `quote_requests`, `academy_applications`, and `enquiries` with Row Level Security (RLS) enabled.
 
-### 4. Run Development Server
+### 4. Run the Backend (Spring Boot)
+The backend requires a JWT secret in every environment; there is no default.
+```bash
+cd backend
+export JWT_SECRET="$(openssl rand -base64 48)"
+SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
+```
+The `dev` profile uses in-memory H2. For production use the `prod` profile with
+`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and
+`SPRING_DATASOURCE_PASSWORD` set (see `backend/.env.example`). To create the
+first admin account, also set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` for
+one start, then remove them.
+
+### 5. Run Development Server
 ```bash
 npm run dev
 ```
