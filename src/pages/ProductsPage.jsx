@@ -7,6 +7,8 @@ import {
   ArrowRight,
   Search,
 } from "lucide-react";
+import { WhatsAppQuoteButton } from "../components/WhatsAppQuoteButton";
+import { isProfessionalProduct } from "../lib/whatsapp";
 
 export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
   const { products } = useData();
@@ -103,7 +105,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           </h1>
 
           <p>
-            {audience === 'PROFESSIONAL' ? 'Professional-use skincare made for doctors and clinics. These are doctor-specific items — not recommended for general consumers.' : 'Explore skincare products selected for everyday routines, skin comfort, and care.'}
+            {audience === 'PROFESSIONAL' ? 'Professional-use skincare for doctors and clinics only. Prices are shown for reference — to get a quote or order, contact us on WhatsApp.' : 'Explore skincare products selected for everyday routines, skin comfort, and care.'}
           </p>
 
         </section>
@@ -308,43 +310,38 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                         e.stopPropagation()
                       }
                     >
-
-                      {/* ADD TO CART */}
-
-                      <button
-                        type="button"
-                        className="product-action-btn cart-btn"
-                        onClick={(e) => handleAddToCart(e, product)}
-                        disabled={!product.inStock}
-                        aria-label={!product.inStock ? product.name + ' is out of stock' : 'Add ' + product.name + ' to cart'}
-                      >
-
-                        <ShoppingCart size={14} />
-
-                        <span>
-                          {!product.inStock ? "Out of Stock" : inCartQty > 0 ? `Added (${inCartQty})` : "Add to Cart"}
-                        </span>
-
-                      </button>
-
-
-                      {/* BUY NOW */}
-
-                      <button
-                        type="button"
-                        className="product-action-btn buy-btn"
-                        onClick={(e) => handleBuyNow(e, product)}
-                        disabled={!product.inStock}
-                      >
-
-                        <Zap size={14} />
-
-                        <span>
-                          {product.inStock ? 'Buy Now' : 'Unavailable'}
-                        </span>
-
-                      </button>
-
+                      {isProfessionalProduct(product) ? (
+                        <WhatsAppQuoteButton
+                          product={product}
+                          style={{ gridColumn: '1 / -1', width: '100%', minHeight: 44 }}
+                        />
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="product-action-btn cart-btn"
+                            onClick={(e) => handleAddToCart(e, product)}
+                            disabled={!product.inStock}
+                            aria-label={!product.inStock ? product.name + ' is out of stock' : 'Add ' + product.name + ' to cart'}
+                          >
+                            <ShoppingCart size={14} />
+                            <span>
+                              {!product.inStock ? "Out of Stock" : inCartQty > 0 ? `Added (${inCartQty})` : "Add to Cart"}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="product-action-btn buy-btn"
+                            onClick={(e) => handleBuyNow(e, product)}
+                            disabled={!product.inStock}
+                          >
+                            <Zap size={14} />
+                            <span>
+                              {product.inStock ? 'Buy Now' : 'Unavailable'}
+                            </span>
+                          </button>
+                        </>
+                      )}
                     </div>
 
                   </div>

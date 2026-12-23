@@ -178,14 +178,10 @@ export const CheckoutModal = () => {
     setCheckoutNotice('');
     try {
       const address = await findOrCreateAddress();
-      let professionalDetails = {};
-      try { professionalDetails = JSON.parse(localStorage.getItem('fulcrum_professional_details') || '{}'); } catch { professionalDetails = {}; }
       const order = await apiFetch('/api/orders', {
         method: 'POST',
         body: JSON.stringify({
           addressId: address.id,
-          doctorName: professionalDetails.doctorName || null,
-          hospitalName: professionalDetails.hospitalName || formData.clinicName.trim() || null,
         }),
       });
       setPendingOrder(order);

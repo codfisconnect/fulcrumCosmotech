@@ -302,6 +302,9 @@ export default async function handler(req, res) {
         if (method === 'POST' && parts[1] === 'items') {
           const p = db.products.find((x) => x.id === body.productId || x.slug === body.productId);
           if (!p) return send(404, 'Product not found.');
+          if ((p.audience || 'PERSONAL') === 'PROFESSIONAL') {
+            return send(403, 'Professional products are not sold on the website. Please get a quote on WhatsApp.');
+          }
           const existing = cart.items.find((i) => i.productId === p.id);
           if (existing) existing.quantity += Number(body.quantity || 1);
           else cart.items.push({ id: uid('cart'), productId: p.id, quantity: Number(body.quantity || 1) });
@@ -341,6 +344,9 @@ export default async function handler(req, res) {
             return p && { productId: p.id, productName: p.name, quantity: Number(i.quantity || 1), unitPricePaise: p.pricePaise };
           }).filter(Boolean);
           if (!items.length) return send(400, 'Order has no items.');
+          if (items.some((i) => (db.products.find((x) => x.id === i.productId)?.audience || 'PERSONAL') === 'PROFESSIONAL')) {
+            return send(403, 'Professional products are not sold on the website. Please get a quote on WhatsApp.');
+          }
           for (const i of items) {
             const p = db.products.find((x) => x.id === i.productId);
             if (p.stock < i.quantity) return send(409, `Insufficient stock for ${p.name}.`);
@@ -351,7 +357,6 @@ export default async function handler(req, res) {
             userId: user.id, items, totalPaise: items.reduce((s, i) => s + i.unitPricePaise * i.quantity, 0),
             orderStatus: 'PENDING_PAYMENT', paymentStatus: 'PENDING', paymentMethod: body.paymentMethod || 'RAZORPAY',
             shippingSnapshot: body.shippingAddress || body.address || {},
-            doctorName: body.doctorName || null, hospitalName: body.hospitalName || null,
             createdAt: now(),
           };
           db.orders.unshift(order); cart.items = []; dirty = true;

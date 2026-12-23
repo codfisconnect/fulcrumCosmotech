@@ -8,6 +8,8 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useData } from '../context/DataContext';
 import './UserDashboard.css';
+import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
+import { isProfessionalProduct } from '../lib/whatsapp';
 
 export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { user, signOut, role } = useAuth();
@@ -373,6 +375,9 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                             {prod.name}
                           </h4>
                           <div className="mini-price">{prod.formattedPrice}</div>
+                          {isProfessionalProduct(prod) ? (
+                            <WhatsAppQuoteButton product={prod} style={{ width: '100%' }} />
+                          ) : (
                           <div className="mini-actions">
                             <button onClick={() => addToCart(prod)} className="btn-mini-cart">
                               Add to Cart
@@ -381,6 +386,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                               Buy Now
                             </button>
                           </div>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -655,9 +661,13 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                             <h4>{prod.name}</h4>
                             <div className="mini-price">{prod.formattedPrice}</div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                              {isProfessionalProduct(prod) ? (
+                                <WhatsAppQuoteButton product={prod} style={{ width: '100%' }} />
+                              ) : (
                               <button onClick={() => addToCart(prod)} className="btn-mini-cart" style={{ width: '100%' }}>
                                 Move to Cart
                               </button>
+                              )}
                               <button 
                                 onClick={() => handleRemoveFromWishlist(prod.id)} 
                                 style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 700 }}

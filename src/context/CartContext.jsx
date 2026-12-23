@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { apiFetch } from '../lib/api';
+import { isProfessionalProduct } from '../lib/whatsapp';
 
 const CartContext = createContext(null);
 const CART_STORAGE_KEY = 'fulcrum_cosmotech_guest_cart_v2';
@@ -8,7 +9,7 @@ const CART_STORAGE_KEY = 'fulcrum_cosmotech_guest_cart_v2';
 const readGuestCart = () => {
   try {
     const saved = localStorage.getItem(CART_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : [];
+    return saved ? JSON.parse(saved).filter((item) => !isProfessionalProduct(item)) : [];
   } catch {
     return [];
   }
@@ -125,6 +126,10 @@ export const CartProvider = ({ children }) => {
 
   const addToCart = async (product, qty = 1) => {
     setCartError('');
+    if (isProfessionalProduct(product)) {
+      setCartError('Professional products are not sold on the website. Please get a quote on WhatsApp.');
+      return false;
+    }
     if (user) {
       try {
         setCartLoading(true);

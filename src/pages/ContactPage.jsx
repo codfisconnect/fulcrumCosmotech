@@ -3,6 +3,7 @@ import { Phone, Mail, MapPin, MessageSquare, Send, CheckCircle } from 'lucide-re
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { whatsappQuoteUrl } from '../lib/whatsapp';
 
 export const ContactPage = () => {
   const { user } = useAuth();
@@ -132,7 +133,7 @@ export const ContactPage = () => {
                 <div style={{ fontSize: '0.85rem', opacity: 0.9 }}>Chat directly with a product specialist</div>
               </div>
               <button
-                onClick={() => window.open('https://wa.me/91449444301936?text=Hi%20Fulcrum%20Cosmotech,%20I%20have%20an%20enquiry.', '_blank')}
+                onClick={() => window.open(whatsappQuoteUrl(null), '_blank')}
                 style={{ backgroundColor: '#FFFFFF', color: '#128C7E', fontWeight: 800, padding: '0.6rem 1.2rem', borderRadius: 'var(--radius-pill)', fontSize: '0.85rem' }}
               >
                 Chat Now
