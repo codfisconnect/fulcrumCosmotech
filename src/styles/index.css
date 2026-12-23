@@ -470,8 +470,8 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   .channel-partner-pill {
     right: 12px !important;
     bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-    padding: 0.55rem 0.9rem !important;
-    font-size: 0.75rem !important;
+    padding: 0.5rem 0.85rem !important;
+    font-size: 0.73rem !important;
     min-height: 40px !important;
     box-shadow: 0 6px 18px rgba(243, 111, 33, 0.35) !important;
   }

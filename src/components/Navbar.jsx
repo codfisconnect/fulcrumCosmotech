@@ -358,6 +358,9 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
             justify-content: space-between !important;
             height: 40px; gap: 0.75rem;
           }
+          .utility-bar .container > div:last-child {
+            flex: 1; justify-content: space-between !important;
+          }
           .utility-phone {
             min-height: 40px !important; font-size: 0.78rem !important;
             letter-spacing: 0.01em;

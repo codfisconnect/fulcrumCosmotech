@@ -137,7 +137,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           }
           .footer-brand { text-align: center; }
           .footer-brand > div:first-child { margin-bottom: 0.85rem !important; }
-          .footer-brand svg, .footer-brand img { height: 42px !important; width: auto !important; }
+          .footer-brand > div:first-child svg, .footer-brand > div:first-child img { height: 42px !important; width: auto !important; }
           .footer-brand .btn { min-height: 44px !important; padding: 0.55rem 1.4rem !important; }
           .footer-socials {
             margin-top: 1rem !important; gap: 0.5rem !important;
