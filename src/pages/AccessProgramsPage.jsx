@@ -126,7 +126,7 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
       });
     } catch (e) { /* WhatsApp is the primary channel */ }
     setSubmitting(false);
-    setNotice('Opening WhatsApp with your details — just press send and our team will call you to verify.');
+    setNotice('Application submitted. Our team will contact you to verify.');
     window.open(channelPartnerWhatsAppUrl({ name, phone, city: form.city, state: form.state }), '_blank', 'noopener');
   };
 
@@ -165,7 +165,7 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
           </h1>
           <p style={{ color: '#64748B', lineHeight: 1.7, maxWidth: 650, margin: '0 auto' }}>
             {isPartner
-              ? 'Represent Fulcrum Cosmotech in your city. Just share your name, phone number and city — submitting opens WhatsApp with your details, and our team will call you to verify and discuss.'
+              ? 'Represent Fulcrum Cosmotech in your city. Just share your name, phone number and city — our team will contact you to verify and discuss.'
               : 'Professional skincare products are available only to verified medical professionals. Submit your professional details for review.'}
           </p>
         </div>
@@ -318,7 +318,7 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
               {notice && <p role="status" style={{ color: '#15803D', margin: 0 }}>{notice}</p>}
               {!user && !isPartner && <p style={{ color: '#64748B', margin: 0 }}>Please sign in or create an account before submitting an application.</p>}
               <button type="submit" disabled={submitting || (!isPartner && (loading || status === 'PENDING'))} style={{ border: 0, borderRadius: 999, minHeight: 52, padding: '0.9rem 1.5rem', background: isPartner ? 'linear-gradient(135deg, #1E6B34 0%, #144D24 100%)' : '#F36F21', color: '#FFFFFF', fontSize: 16, fontWeight: 800, cursor: submitting ? 'wait' : 'pointer', opacity: submitting ? 0.65 : 1 }}>
-                {submitting ? 'Submitting...' : isPartner ? 'Submit Application on WhatsApp' : status === 'PENDING' ? 'Application under review' : 'Submit Verification Details'}
+                {submitting ? 'Submitting...' : isPartner ? 'Submit Application' : status === 'PENDING' ? 'Application under review' : 'Submit Verification Details'}
               </button>
             </form>
           )}

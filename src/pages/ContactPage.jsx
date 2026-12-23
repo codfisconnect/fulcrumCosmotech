@@ -129,7 +129,7 @@ export const ContactPage = () => {
             {/* Instant WhatsApp Banner */}
             <div style={{ background: 'linear-gradient(135deg, #1E6B34 0%, #144D24 100%)', color: '#FFFFFF', padding: '1.5rem', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>Instant WhatsApp Connect</div>
+                <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>Chat With Our Team</div>
                 <div style={{ fontSize: '0.85rem', opacity: 0.9 }}>Chat directly with a product specialist</div>
               </div>
               <button

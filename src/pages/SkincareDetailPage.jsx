@@ -167,7 +167,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                   <span className="price-num">{product.price ? product.price.toLocaleString('en-IN') : '1,999'}</span>
                 </div>
                 <div className="price-details-note">
-                  {isProfessionalProduct(product) ? 'Professional use only · Order via WhatsApp' : <>Inclusive of all taxes. <strong>Free Express Clinical Shipping</strong> on all orders.</>}
+                  {isProfessionalProduct(product) ? 'Professional use only' : <>Inclusive of all taxes. <strong>Free Express Clinical Shipping</strong> on all orders.</>}
                 </div>
               </div>
 

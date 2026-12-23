@@ -821,7 +821,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                       <PhoneCall size={28} color="#F36F21" />
                       <h4>Doctor Consultation</h4>
                       <p>Professional skincare consultation and product questions.</p>
-                      <strong>WhatsApp Support: +91 98765 43210</strong>
+                      <strong>Support: +91 98765 43210</strong>
                       <strong>Working Hours: 10:00 AM - 6:00 PM</strong>
                     </div>
                   </div>
@@ -862,7 +862,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                       <strong style={{ display: 'block', marginBottom: '0.25rem' }}>Notification Preferences</strong>
                       <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: '#475569', cursor: 'pointer', marginTop: '0.5rem' }}>
                         <input type="checkbox" defaultChecked />
-                        Receive shipment tracking notifications via SMS and WhatsApp.
+                        Receive shipment tracking notifications via SMS and message.
                       </label>
                       <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', color: '#475569', cursor: 'pointer', marginTop: '0.5rem' }}>
                         <input type="checkbox" defaultChecked />

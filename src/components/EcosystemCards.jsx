@@ -13,7 +13,7 @@ export const EcosystemCards = ({ setActivePage }) => {
       id: 'professional-skincare',
       label: '01 • FOR MEDICAL PROFESSIONALS',
       title: 'Professional Skincare Products',
-      description: 'Professional-use products for doctors and clinics — quote and supply via WhatsApp.',
+      description: 'Professional-use products for doctors and clinics.',
       image: pillarProducts,
       actionText: 'Professional Access',
       targetPage: 'professional-skincare',
