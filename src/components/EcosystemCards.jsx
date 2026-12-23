@@ -110,7 +110,7 @@ export const EcosystemCards = ({ setActivePage }) => {
       <div className="container">
         <div className="section-header">
           <span className="text-eyebrow">INTEGRATED AESTHETIC ECOSYSTEM</span>
-          <h2 className="heading-lg">360° Support for Modern Aesthetic Practices</h2>
+          <h2 className="heading-lg"><span className="home-heading-full">360° Support for Modern Aesthetic Practices</span><span className="home-heading-short">360° Support for Your Practice</span></h2>
           <p className="text-lead" style={{ marginTop: '0.5rem' }}>
             We combine professional and personal skincare, advanced aesthetic technology, expert training, and clinic support under one trusted partner.
           </p>

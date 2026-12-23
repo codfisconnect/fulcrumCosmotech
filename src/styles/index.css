@@ -489,3 +489,59 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   .visual-display-box { padding: 1.4rem 1.2rem !important; border-radius: 16px !important; }
   main .glass-card[style] { padding: 1.25rem !important; }
 }
+
+/* =====================================================================
+   MOBILE HOME — VISUAL-FIRST (Salman feedback, 24 Dec 2026)
+   Mobile initial page had too much dominating text. On phones the
+   home page now leads with imagery/cards/products: hero eyebrow +
+   paragraph hidden, section eyebrows + intro paragraphs hidden,
+   shorter headings, tighter section rhythm. Desktop unchanged.
+   Scoped to .home-page so inner pages keep their copy.
+   ===================================================================== */
+.home-heading-short { display: none; }
+@media (max-width: 768px) {
+  .home-page .home-heading-full { display: none; }
+  .home-page .home-heading-short { display: inline; }
+
+  /* Hero: image is the hero */
+  .home-page .mobile-hero-image-frame { height: 320px !important; }
+  .home-page .mobile-hero-eyebrow,
+  .home-page .mobile-hero-description,
+  .home-page .mobile-hero-feature-cards { display: none !important; }
+  .home-page .mobile-hero-text-section { padding: 1rem 1.25rem 0.85rem !important; }
+  .home-page .mobile-hero-title {
+    font-size: 21px !important; line-height: 1.22 !important;
+    margin-bottom: 0.8rem !important;
+  }
+  .home-page .mobile-hero-actions { margin-bottom: 0.7rem !important; }
+
+  /* Stats band: keep the numbers, tighten the band */
+  .home-page .trust-metrics-section { padding: 1rem 0 !important; }
+
+  /* Section headers: heading only, smaller, content comes sooner */
+  .home-page .section-header { margin-bottom: 0.9rem !important; }
+  .home-page .section-header .text-eyebrow,
+  .home-page .section-header .text-lead { display: none !important; }
+  .home-page .section-header .heading-lg {
+    font-size: 1.3rem !important; line-height: 1.25 !important; margin: 0 !important;
+  }
+  .home-page .ecosystem-section,
+  .home-page .featured-tech-section,
+  .home-page .skincare-ecommerce-section,
+  .home-page .testimonials-section {
+    padding-top: 1.6rem !important; padding-bottom: 1.6rem !important;
+  }
+  .home-page .testimonials-section .section-header { margin-bottom: 0.9rem !important; }
+
+  /* Premium skincare trust strip: one line on mobile */
+  .home-page .skincare-trust-strip span:nth-child(n+2) { display: none !important; }
+
+  /* CTA banner: heading + button only */
+  .home-page .cta-banner-section { padding: 1.6rem 0 !important; }
+  .home-page .cta-banner-section h2 { font-size: 1.25rem !important; margin-bottom: 0.9rem !important; }
+  .home-page .cta-banner-section p { display: none !important; }
+}
+@media (max-width: 375px) {
+  .home-page .mobile-hero-image-frame { height: 290px !important; }
+  .home-page .mobile-hero-title { font-size: 20px !important; }
+}

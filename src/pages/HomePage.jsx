@@ -8,7 +8,7 @@ import { Cpu, Sparkles, GraduationCap, Building2, ShieldCheck, ArrowRight, Star,
 
 export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevice, openProductDetail, openSkincareDetail }) => {
   return (
-    <div>
+    <div className="home-page">
       {/* 1. Hero Slider Section */}
       <HeroSlider setActivePage={setActivePage} openQuoteModal={openQuoteModal} />
 
@@ -100,7 +100,7 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
         <div className="container">
           <div className="section-header">
             <span className="text-eyebrow">FEATURED MEDICAL DEVICES</span>
-            <h2 className="heading-lg">Cutting-Edge Aesthetic Equipment</h2>
+            <h2 className="heading-lg"><span className="home-heading-full">Cutting-Edge Aesthetic Equipment</span><span className="home-heading-short">Aesthetic Equipment</span></h2>
             <p className="text-lead" style={{ marginTop: '0.5rem' }}>
               Clinically verified technology engineered for maximal efficacy and safety across all skin types.
             </p>

@@ -101,7 +101,7 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
         {/* Section Header */}
         <div className="section-header">
           <span className="text-eyebrow">PREMIUM SKINCARE</span>
-          <h2 className="heading-lg">Premium Skincare for Your Daily Routine</h2>
+          <h2 className="heading-lg"><span className="home-heading-full">Premium Skincare for Your Daily Routine</span><span className="home-heading-short">Premium Skincare</span></h2>
           <p className="text-lead" style={{ marginTop: '0.5rem' }}>
             Discover skincare products selected for everyday routines and personal care.
           </p>
