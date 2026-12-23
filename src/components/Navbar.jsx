@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { User, LogOut, Menu, X, FileText, ShoppingCart, Heart } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { User, LogOut, Menu, X, FileText, ShoppingCart, Heart, ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -12,13 +12,22 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
   const { wishlistCount, openWishlist } = useWishlist();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [productsDropdownOpen, setProductsDropdownOpen] = useState(false);
+  const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
+  const productsDropdownRef = useRef(null);
+  const productsHoverOpenedAt = useRef(0);
+
+  const productItems = [
+    { id: 'products', label: 'Premium Products', desc: 'Skincare for everyday use' },
+    { id: 'professional-skincare', label: 'Professional Products', desc: 'For doctors & clinics' }
+  ];
+  const productsActive = productItems.some((item) => item.id === activePage);
 
   const navItems = [
     { id: 'home', label: 'Home' },
     { id: 'about', label: 'About' },
     { id: 'technology', label: 'Technology' },
-    { id: 'products', label: 'Products' },
-    { id: 'professional-skincare', label: 'Professional Skincare' },
+    { id: 'products-menu', label: 'Products', children: productItems },
     { id: 'academy', label: 'FAAAST Academy' },
     { id: 'consulting', label: 'Clinic Consulting' },
     { id: 'contact', label: 'Contact' }
@@ -27,8 +36,44 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
   const handleNavClick = (pageId) => {
     setActivePage(pageId);
     setMobileMenuOpen(false);
+    setProductsDropdownOpen(false);
+    setMobileProductsOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Close the Products dropdown on outside click or Escape
+  useEffect(() => {
+    if (!productsDropdownOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (productsDropdownRef.current && !productsDropdownRef.current.contains(event.target)) {
+        setProductsDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setProductsDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [productsDropdownOpen]);
+
+  // Pre-expand Products in the mobile menu when already on a products page
+  useEffect(() => {
+    if (mobileMenuOpen && productsActive) setMobileProductsOpen(true);
+  }, [mobileMenuOpen, productsActive]);
+
+  const navLinkStyle = (isActive) => ({
+    fontSize: '0.925rem',
+    fontWeight: isActive ? 700 : 600,
+    color: isActive ? '#0B4DA2' : '#334155',
+    borderBottom: isActive ? '2px solid #F36F21' : '2px solid transparent',
+    padding: '0.5rem 0',
+    whiteSpace: 'nowrap',
+    transition: 'var(--transition-fast)'
+  });
 
   return (
     <header style={{
@@ -42,7 +87,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
       borderBottom: '1px solid rgba(226, 232, 240, 0.8)'
     }}>
       {/* Main Navbar */}
-      <div className="container navbar-main" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '68px', paddingTop: '0.35rem', paddingBottom: '0.35rem', gap: '0.5rem' }}>
+      <div className="container navbar-main" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '68px', paddingTop: '0.35rem', paddingBottom: '0.35rem', gap: '2rem' }}>
         {/* Brand Logo */}
         <div
           className="navbar-logo"
@@ -53,19 +98,99 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
         </div>
 
         {/* Navigation Links - Desktop */}
-        <nav className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '1.75rem' }}>
-          {navItems.map((item) => (
+        <nav className="desktop-nav" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2rem', flex: 1, minWidth: 0 }}>
+          {navItems.map((item) => item.children ? (
+            <div
+              key={item.id}
+              ref={productsDropdownRef}
+              className="navbar-products"
+              style={{ position: 'relative' }}
+              onMouseEnter={() => {
+                if (!productsDropdownOpen) productsHoverOpenedAt.current = Date.now();
+                setProductsDropdownOpen(true);
+              }}
+              onMouseLeave={() => setProductsDropdownOpen(false)}
+              onFocus={() => setProductsDropdownOpen(true)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setProductsDropdownOpen(false);
+              }}
+            >
+              <button
+                className="navbar-link"
+                onClick={() => {
+                  // A tap fires hover-open then click; don't let that click
+                  // immediately toggle it shut. A later click toggles.
+                  if (Date.now() - productsHoverOpenedAt.current < 400) {
+                    setProductsDropdownOpen(true);
+                  } else {
+                    setProductsDropdownOpen((open) => !open);
+                  }
+                }}
+                aria-haspopup="true"
+                aria-expanded={productsDropdownOpen}
+                style={{ ...navLinkStyle(productsActive), display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}
+              >
+                {item.label}
+                <ChevronDown
+                  size={15}
+                  style={{ transition: 'transform 0.2s ease', transform: productsDropdownOpen ? 'rotate(180deg)' : 'none' }}
+                />
+              </button>
+
+              {productsDropdownOpen && (
+                <div
+                  className="navbar-products-dropdown"
+                  role="menu"
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 10px)',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    width: '272px',
+                    backgroundColor: '#FFFFFF',
+                    borderRadius: '14px',
+                    boxShadow: '0 18px 40px rgba(10, 25, 47, 0.16)',
+                    border: '1px solid var(--border-light)',
+                    padding: '0.5rem',
+                    zIndex: 200
+                  }}
+                >
+                  {/* Invisible bridge so hover does not drop between link and panel */}
+                  <div style={{ position: 'absolute', top: '-12px', left: 0, right: 0, height: '12px' }} />
+                  {item.children.map((child) => (
+                    <button
+                      key={child.id}
+                      role="menuitem"
+                      onClick={() => handleNavClick(child.id)}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '0.7rem 0.85rem',
+                        borderRadius: '10px',
+                        backgroundColor: activePage === child.id ? '#EBF3FF' : 'transparent',
+                        cursor: 'pointer',
+                        transition: 'background-color 0.15s ease'
+                      }}
+                      onMouseEnter={(event) => { event.currentTarget.style.backgroundColor = '#F1F7FF'; }}
+                      onMouseLeave={(event) => { event.currentTarget.style.backgroundColor = activePage === child.id ? '#EBF3FF' : 'transparent'; }}
+                    >
+                      <span style={{ display: 'block', fontSize: '0.925rem', fontWeight: 700, color: activePage === child.id ? '#0B4DA2' : '#1E293B', whiteSpace: 'nowrap' }}>
+                        {child.label}
+                      </span>
+                      <span style={{ display: 'block', fontSize: '0.78rem', color: '#64748B', marginTop: '0.15rem', whiteSpace: 'nowrap' }}>
+                        {child.desc}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
             <button
               key={item.id}
+              className="navbar-link"
               onClick={() => handleNavClick(item.id)}
-              style={{
-                fontSize: '0.925rem',
-                fontWeight: activePage === item.id ? 700 : 600,
-                color: activePage === item.id ? '#0B4DA2' : '#334155',
-                borderBottom: activePage === item.id ? '2px solid #F36F21' : '2px solid transparent',
-                padding: '0.5rem 0',
-                transition: 'var(--transition-fast)'
-              }}
+              style={navLinkStyle(activePage === item.id)}
             >
               {item.label}
             </button>
@@ -73,7 +198,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
         </nav>
 
         {/* User Actions: Cart + Auth Profile */}
-        <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexShrink: 0 }}>
 
           {/* Wishlist Button */}
           <button
@@ -184,6 +309,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                   border: role?.toLowerCase() === 'admin' ? '1px solid #FDBA74' : 'none',
                   fontWeight: 700,
                   fontSize: '0.875rem',
+                  whiteSpace: 'nowrap',
                   cursor: 'pointer'
                 }}
               >
@@ -337,13 +463,60 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           flexDirection: 'column',
           gap: '0.75rem'
         }}>
-          {navItems.map((item) => (
+          {navItems.map((item) => item.children ? (
+            <div key={item.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
+              <button
+                onClick={() => setMobileProductsOpen((open) => !open)}
+                aria-expanded={mobileProductsOpen}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  textAlign: 'left',
+                  padding: '0.75rem 0',
+                  minHeight: '48px',
+                  fontSize: '1rem',
+                  fontWeight: productsActive ? 700 : 500,
+                  color: productsActive ? '#0B4DA2' : '#334155'
+                }}
+              >
+                {item.label}
+                <ChevronDown
+                  size={18}
+                  style={{ transition: 'transform 0.2s ease', transform: mobileProductsOpen ? 'rotate(180deg)' : 'none' }}
+                />
+              </button>
+              {mobileProductsOpen && (
+                <div style={{ display: 'flex', flexDirection: 'column', padding: '0 0 0.6rem 1rem' }}>
+                  {item.children.map((child) => (
+                    <button
+                      key={child.id}
+                      onClick={() => handleNavClick(child.id)}
+                      style={{
+                        textAlign: 'left',
+                        padding: '0.65rem 0.5rem',
+                        minHeight: '48px',
+                        fontSize: '0.95rem',
+                        fontWeight: activePage === child.id ? 700 : 500,
+                        color: activePage === child.id ? '#0B4DA2' : '#475569',
+                        borderLeft: activePage === child.id ? '3px solid #F36F21' : '3px solid var(--border-light)'
+                      }}
+                    >
+                      {child.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
             <button
               key={item.id}
               onClick={() => handleNavClick(item.id)}
               style={{
                 textAlign: 'left',
                 padding: '0.75rem 0',
+                minHeight: '48px',
                 fontSize: '1rem',
                 fontWeight: activePage === item.id ? 700 : 500,
                 color: activePage === item.id ? '#0B4DA2' : '#334155',
@@ -357,6 +530,16 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
       )}
 
       <style>{`
+        /* Compact desktop navbar (small laptops / 1024px): single-line labels, no overflow */
+        @media (min-width: 901px) and (max-width: 1200px) {
+          .navbar-main { gap: 1.1rem !important; }
+          .navbar-logo svg, .navbar-logo img { height: 48px !important; width: auto !important; }
+          .desktop-nav { gap: 1.15rem !important; }
+          .navbar-link { font-size: 0.83rem !important; }
+          .navbar-actions { gap: 0.6rem !important; }
+          .navbar-cart { width: 40px !important; height: 40px !important; }
+          .navbar-signin { padding: 0.4rem 0.8rem !important; font-size: 0.8rem !important; }
+        }
         @media (max-width: 900px) {
           .desktop-nav { display: none !important; }
           .mobile-menu-btn { display: flex !important; }
