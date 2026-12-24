@@ -198,9 +198,8 @@ function otpEmailContent(otp) {
   </div></body></html>`;
   return { subject, text, html };
 }
-async function sendOtpEmailBrevo(to, otp) {
+async function sendEmailBrevo(to, { subject, text, html }) {
   const from = parseEmailFrom();
-  const { subject, text, html } = otpEmailContent(otp);
   const r = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -212,18 +211,17 @@ async function sendOtpEmailBrevo(to, otp) {
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`Brevo email send failed (${r.status}) ${data.code || ''} ${data.message || ''}`.trim());
-  console.log('Brevo OTP accepted', { messageId: data.messageId || null, sender: from.email });
+  console.log('Brevo email accepted', { messageId: data.messageId || null, sender: from.email });
 }
 // Minimal SMTP client (no extra dependency): implicit TLS on 465,
 // STARTTLS upgrade on other ports when the server advertises it,
 // AUTH LOGIN. Enough for transactional OTP mail via standard relays.
-function sendOtpEmailSmtp(to, otp) {
+function sendEmailSmtp(to, { subject, text, html }) {
   const from = parseEmailFrom();
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT || 587);
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
-  const { subject, text, html } = otpEmailContent(otp);
   const boundary = `fulcrum-${crypto.randomBytes(12).toString('hex')}`;
   const encodeHeader = (v) => `=?UTF-8?B?${Buffer.from(String(v)).toString('base64')}?=`;
   const message = [
@@ -325,10 +323,52 @@ function sendOtpEmailSmtp(to, otp) {
     })().catch((e) => { clearTimeout(timer); fail(e); });
   });
 }
-async function sendOtpEmail(to, otp) {
-  if (process.env.BREVO_API_KEY) return sendOtpEmailBrevo(to, otp);
-  return sendOtpEmailSmtp(to, otp);
+async function sendEmail(to, content) {
+  if (process.env.BREVO_API_KEY) return sendEmailBrevo(to, content);
+  return sendEmailSmtp(to, content);
 }
+async function sendOtpEmail(to, otp) {
+  return sendEmail(to, otpEmailContent(otp));
+}
+
+// ---------- notification emails (orders + leads) ----------
+// Sent from the same verified Brevo sender as OTP. A notification
+// failure must never break an order or form submission: log only.
+const NOTIFY_EMAIL = () => normalizeEmail(process.env.NOTIFY_EMAIL)
+  || parseEmailFrom()?.email || 'fcosmotech@gmail.com';
+const inr = (paise) => `\u20B9${(Number(paise || 0) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+function notificationContent(heading, lines) {
+  const text = ['Fulcrum Cosmotech', '', heading, '', ...lines, '',
+    'This is an automated message from the Fulcrum Cosmotech website.'].join('\n');
+  const rows = lines.map((l) => `<p style="font-size:15px;line-height:1.55;color:#334155;margin:0 0 8px">${escapeHtml(l)}</p>`).join('');
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px 28px;border-top:6px solid #0B4DA2">
+    <div style="font-size:22px;font-weight:800;color:#0B4DA2">fulcrum</div>
+    <div style="font-size:12px;letter-spacing:2px;color:#64748b;margin-bottom:24px">COSMOTECH</div>
+    <h1 style="font-size:20px;margin:0 0 16px">${escapeHtml(heading)}</h1>
+    ${rows}
+    <p style="font-size:13px;line-height:1.5;color:#64748b;margin:20px 0 0">This is an automated message from the Fulcrum Cosmotech website.</p>
+  </div></body></html>`;
+  return { text, html };
+}
+async function notifyByEmail(to, subject, heading, lines) {
+  try {
+    const target = normalizeEmail(to);
+    if (!target || !emailProviderConfigured()) {
+      console.log('Notification email skipped (no recipient/provider)', { subject });
+      return false;
+    }
+    await sendEmail(target, { subject, ...notificationContent(heading, lines) });
+    console.log('Notification email sent', { subject, to: target });
+    return true;
+  } catch (e) {
+    console.error('Notification email failed (submission unaffected)', subject, e.message);
+    return false;
+  }
+}
+const leadLines = (lead, fields) => fields
+  .filter(([key]) => lead[key] !== undefined && lead[key] !== null && String(lead[key]).trim() !== '')
+  .map(([key, label]) => `${label}: ${lead[key]}`);
 
 function freshDb() {
   return {
@@ -978,12 +1018,23 @@ export default async function handler(req, res) {
       if (lead.name) lead.name = formatPersonName(lead.name);
       if (lead.contactName) lead.contactName = formatPersonName(lead.contactName);
       db[leadCollections[parts[0]]].unshift(lead); dirty = true;
+      const isQuote = parts[0] === 'quotes';
+      await notifyByEmail(NOTIFY_EMAIL(),
+        isQuote ? 'New B2B quote request - Fulcrum Cosmotech' : 'New contact enquiry - Fulcrum Cosmotech',
+        isQuote ? 'New B2B quote request' : 'New contact enquiry',
+        leadLines(lead, [['fullName', 'Name'], ['name', 'Name'], ['phone', 'Phone'], ['email', 'Email'],
+          ['city', 'City'], ['state', 'State'], ['requirement', 'Requirement'],
+          ['interestedDevice', 'Interested in'], ['subject', 'Subject'], ['message', 'Message']]));
       return finish(201, lead);
     }
     if (method === 'POST' && parts[0] === 'academy' && parts[1] === 'applications') {
       const app = { id: uid('academy'), ...body, status: 'NEW', createdAt: now() };
       if (app.fullName) app.fullName = formatPersonName(app.fullName);
       db.academyApplications.unshift(app); dirty = true;
+      await notifyByEmail(NOTIFY_EMAIL(), 'New academy application - Fulcrum Cosmotech',
+        'New academy application',
+        leadLines(app, [['fullName', 'Name'], ['email', 'Email'], ['phone', 'Phone'],
+          ['qualification', 'Qualification'], ['courseTitle', 'Course'], ['city', 'City']]));
       return finish(201, app);
     }
 
@@ -1097,6 +1148,26 @@ export default async function handler(req, res) {
             createdAt: now(),
           };
           db.orders.unshift(order); cart.items = []; dirty = true;
+          const itemLines = order.items.map((i) =>
+            `${i.productName} x ${i.quantity} - ${inr(i.unitPricePaise * i.quantity)}`);
+          const ship = order.shippingSnapshot || {};
+          const shipLine = [ship.fullName, ship.addressLine1 || ship.address, ship.city, ship.state, ship.pinCode || ship.pincode]
+            .filter(Boolean).join(', ');
+          await Promise.all([
+            notifyByEmail(user.email, `Order placed ${order.orderNumber} - Fulcrum Cosmotech`,
+              'Thank you, your order is placed',
+              [`Order reference: ${order.orderNumber}`, ...itemLines,
+               `Total: ${inr(order.totalPaise)}`,
+               'Payment is pending. Our team will contact you to complete payment and confirm delivery.']),
+            notifyByEmail(NOTIFY_EMAIL(), `New order ${order.orderNumber} - Fulcrum Cosmotech`,
+              'New order received',
+              [`Order reference: ${order.orderNumber}`,
+               `Customer: ${formatPersonName(user.fullName) || user.email} (${user.email})`,
+               ...(user.phone ? [`Phone: ${user.phone}`] : []),
+               ...itemLines, `Total: ${inr(order.totalPaise)}`,
+               'Payment status: pending',
+               ...(shipLine ? [`Delivery address: ${shipLine}`] : [])]),
+          ]);
           return finish(201, { ...order, paymentConfigured: paymentConfigured() });
         }
         const order = db.orders.find((o) => o.id === parts[1] || o.orderNumber === parts[1]);
@@ -1160,6 +1231,11 @@ export default async function handler(req, res) {
           order.paymentStatus = 'PAID'; order.orderStatus = 'CONFIRMED';
           order.razorpayPaymentId = body.razorpayPaymentId;
           dirty = true;
+          await notifyByEmail(user.email, `Payment received ${order.orderNumber} - Fulcrum Cosmotech`,
+            'Payment received, order confirmed',
+            [`Order reference: ${order.orderNumber}`,
+             ...order.items.map((i) => `${i.productName} x ${i.quantity} - ${inr(i.unitPricePaise * i.quantity)}`),
+             `Total paid: ${inr(order.totalPaise)}`]);
           return finish(200, { verified: true, order });
         }
         return send(404, 'Not found.');
@@ -1185,6 +1261,9 @@ export default async function handler(req, res) {
         status: 'PENDING', createdAt: now(),
       };
       db.channelPartners.unshift(app); dirty = true;
+      await notifyByEmail(NOTIFY_EMAIL(), 'New channel partner application - Fulcrum Cosmotech',
+        'New channel partner application',
+        leadLines(app, [['name', 'Name'], ['phone', 'Phone'], ['city', 'City'], ['state', 'State']]));
       return finish(201, app);
     }
 
