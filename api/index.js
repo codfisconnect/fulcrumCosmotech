@@ -25,6 +25,12 @@ import net from 'node:net';
 import tls from 'node:tls';
 import seed from './_seed.json' with { type: 'json' };
 
+// Admin image uploads and doctor documents arrive as base64 JSON.
+// Vercel's default body-parser limit (~1 MB) silently drops larger
+// bodies, leaving req.body empty — raise it so uploads up to the
+// per-file limits below (2 MB image / 5 MB document) parse correctly.
+export const config = { api: { bodyParser: { sizeLimit: '10mb' } } };
+
 const DB_PATH = 'fulcrum-db-v1.json';
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@fulcrumcosmotech.com').toLowerCase();
 const JWT_SECRET = process.env.JWT_SECRET || '';
@@ -1110,7 +1116,14 @@ export default async function handler(req, res) {
         // Plain image URLs remain supported as an alternative.
         const urls = Array.isArray(body.imageUrls) ? body.imageUrls : (body.imageUrl ? [body.imageUrl] : []);
         const files = Array.isArray(body.images) ? body.images : [];
-        if (!urls.length && !files.length) return send(400, 'Choose at least one image file or provide an image URL.');
+        if (!urls.length && !files.length) {
+          // A non-empty request whose body did not parse means the
+          // payload was too large — say so instead of blaming the file
+          // picker (this exact confusion hid the real bug on 24 Dec).
+          const contentLength = Number(req.headers['content-length'] || 0);
+          if (contentLength > 0) return send(413, 'That image is too large to upload. Please choose a smaller image (under 2 MB).');
+          return send(400, 'Choose at least one image file or provide an image URL.');
+        }
         if (files.length > 5) return send(400, 'You can upload up to five images at a time.');
         const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
         const magicOk = (buf, type) => (
@@ -1132,7 +1145,12 @@ export default async function handler(req, res) {
           uploaded.push(`/api/product-images/${pathname}`);
         }
         const all = [...uploaded, ...urls.filter((u) => typeof u === 'string' && u.trim())];
-        p.images = all.map((u, i) => ({ id: uid('img'), url: u, altText: p.name, sortOrder: i }));
+        // append=true: admin UI uploads one image per request (keeps
+        // each payload small); first request replaces the gallery,
+        // later requests append with sortOrder continuing.
+        const existing = body.append === true ? (p.images || []) : [];
+        p.images = [...existing,
+          ...all.map((u, i) => ({ id: uid('img'), url: u, altText: p.name, sortOrder: existing.length + i }))];
         p.updatedAt = now(); dirty = true; return finish(200, withCategory(db, p));
       }
       if (method === 'DELETE' && parts[2] === 'images') {
@@ -1429,6 +1447,9 @@ export default async function handler(req, res) {
           // images); stored in the private Blob store, never public.
           // Admin views it through a short-lived signed URL only.
           if (!user.doctorVerification) return send(400, 'Please submit your verification details first, then upload documents.');
+          if (!body.dataBase64 && Number(req.headers['content-length'] || 0) > 0) {
+            return send(413, 'That document is too large to upload. Please choose a smaller file (under 5 MB).');
+          }
           const DOC_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
           const type = String(body.contentType || '').toLowerCase();
           if (!DOC_TYPES[type]) return send(400, 'Only PDF, JPEG or PNG documents are allowed.');
