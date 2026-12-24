@@ -93,7 +93,7 @@ export const AcademyPage = () => {
                   Eligibility: {course.eligibility}
                 </div>
                 <div style={{ color: '#F36F21', fontWeight: 700 }}>
-                  Next Batch: {course.nextBatch}
+                  Next Batch: Enquire for upcoming dates
                 </div>
               </div>
 

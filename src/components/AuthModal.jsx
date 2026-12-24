@@ -9,7 +9,7 @@ import { formatPersonName } from '../lib/formatName';
 //    email -> OTP (unknown email asks for a name and creates account).
 //  - Secondary: email + password sign up / sign in.
 // Admin login is unchanged.
-export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
+export const AuthModal = ({ isOpen, onClose, onLoginSuccess, initialLoginMode = 'user' }) => {
   const { signIn, signUp, requestEmailOtp, verifyEmailOtp } = useAuth();
 
   const [loginMode, setLoginMode] = useState('user'); // 'user' | 'admin'
@@ -30,6 +30,10 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
   const [password, setPassword] = useState('');
   const [adminData, setAdminData] = useState({ email: '', password: '' });
   const [forgotEmail, setForgotEmail] = useState('');
+
+  useEffect(() => {
+    if (isOpen) setLoginMode(initialLoginMode === 'admin' ? 'admin' : 'user');
+  }, [isOpen, initialLoginMode]);
 
   useEffect(() => {
     if (resendIn <= 0) return undefined;

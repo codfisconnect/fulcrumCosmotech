@@ -1042,6 +1042,18 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           flex-shrink: 0;
         }
 
+        /* Two-column mobile cards are ~170px wide: icon + label does
+           not fit and "Add to Cart" clipped. Label only on phones. */
+        @media (max-width: 480px) {
+          .product-actions { gap: 0.45rem; }
+          .product-action-btn {
+            font-size: 0.7rem;
+            padding: 0.65rem 0.15rem;
+            gap: 0;
+          }
+          .product-action-btn svg { display: none; }
+        }
+
 
         /* =======================================================
            EMPTY STATE
