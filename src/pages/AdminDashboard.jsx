@@ -33,6 +33,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const [accessLoading, setAccessLoading] = useState(false);
   const [partnerPinInputs, setPartnerPinInputs] = useState({});
   const [partnerRateInputs, setPartnerRateInputs] = useState({});
+  const [defaultCommissionRate, setDefaultCommissionRate] = useState('0');
 
   useEffect(() => {
     let active = true;
@@ -70,7 +71,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
         if (!active) return;
         if (activeTab === 'doctors') setDoctorRequests(Array.isArray(data) ? data : []);
         else if (activeTab === 'partners') setPartnerApplications(Array.isArray(data) ? data : []);
-        else setCommissionRecords(Array.isArray(data) ? data : []);
+        else {
+          setCommissionRecords(Array.isArray(data) ? data : []);
+          const settings = await apiFetch('/api/admin/settings').catch(() => null);
+          if (active && settings) setDefaultCommissionRate(String((settings.commissionRateBps || 0) / 100));
+        }
       } catch (error) {
         if (active) showNotification(error.message || 'Unable to load applications.');
       } finally {
@@ -112,10 +117,26 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     } catch (error) { showNotification(error.message || 'Review failed.'); }
   };
 
+  const saveDefaultCommissionRate = async () => {
+    const ratePercent = Number(defaultCommissionRate);
+    if (!Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 100) {
+      showNotification('Enter a default commission percentage between 0 and 100.');
+      return;
+    }
+    try {
+      await apiFetch('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ commissionRateBps: Math.round(ratePercent * 100) }),
+      });
+      showNotification('Default commission rate saved.');
+    } catch (error) { showNotification(error.message || 'Unable to save commission rate.'); }
+  };
+
   const reviewPartner = async (id, status) => {
-    const ratePercent = Number(partnerRateInputs[id]);
-    if (status === 'APPROVED' && (!Number.isFinite(ratePercent) || ratePercent <= 0 || ratePercent > 100)) {
-      showNotification('Enter a commission percentage greater than 0 and no more than 100.');
+    const rateInput = String(partnerRateInputs[id] || '').trim();
+    const ratePercent = Number(rateInput);
+    if (status === 'APPROVED' && rateInput !== '' && (!Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 100)) {
+      showNotification('Enter a commission percentage between 0 and 100, or leave blank to use the default rate.');
       return;
     }
     try {
@@ -123,7 +144,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
         method: 'POST',
         body: JSON.stringify({
           status,
-          ...(status === 'APPROVED' ? { commissionRateBps: Math.round(ratePercent * 100) } : {}),
+          ...(status === 'APPROVED' && rateInput !== '' ? { commissionRateBps: Math.round(ratePercent * 100) } : {}),
         }),
       });
       const data = await apiFetch('/api/admin/channel-partners/applications');
@@ -1280,7 +1301,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                       {application.status !== 'APPROVED' && (
                         <div style={{ display: 'grid', gap: 8, marginTop: 12, maxWidth: 360 }}>
                           <label style={{ display: 'grid', gap: 5, color: '#334155', fontWeight: 700 }}>Commission rate (%)
-                            <input type="number" min="0.01" max="100" step="0.01" required value={partnerRateInputs[application.id] || ''} onChange={(e) => setPartnerRateInputs((current) => ({ ...current, [application.id]: e.target.value }))} placeholder="Enter agreed rate" />
+                            <input type="number" min="0" max="100" step="0.01" value={partnerRateInputs[application.id] || ''} onChange={(e) => setPartnerRateInputs((current) => ({ ...current, [application.id]: e.target.value }))} placeholder="Blank = default rate" />
                           </label>
                           <div style={{ display: 'flex', gap: 8 }}>
                             <button className="btn btn-primary btn-pill" onClick={() => reviewPartner(application.id, 'APPROVED')}>Approve</button>
@@ -1306,6 +1327,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 <div className="admin-section-card">
                   <h3>Partner Commission Review & Payouts</h3>
                   <p style={{ color: '#64748B' }}>Review pending commissions, approve eligible records, and record a payout reference only after the transfer has been completed.</p>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', margin: '1rem 0' }}>
+                    <label style={{ display: 'grid', gap: 5, color: '#334155', fontWeight: 700 }}>Default commission rate (%)
+                      <input type="number" min="0" max="100" step="0.01" value={defaultCommissionRate} onChange={(e) => setDefaultCommissionRate(e.target.value)} style={{ padding: '0.6rem', borderRadius: 8, border: '1px solid #CBD5E1', width: 160 }} />
+                    </label>
+                    <button className="btn btn-primary btn-pill" onClick={saveDefaultCommissionRate}>Save default rate</button>
+                    <span style={{ color: '#64748B', fontSize: 13 }}>0% = no commission is generated. A partner-specific rate overrides this.</span>
+                  </div>
                   {accessLoading ? <p>Loading commissions...</p> : commissionRecords.length === 0 ? <p>No partner commission records found.</p> : (
                     <div className="table-responsive">
                       <table className="admin-table">

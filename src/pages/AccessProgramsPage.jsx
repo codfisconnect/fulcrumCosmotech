@@ -95,10 +95,20 @@ const AccessProgramsPageInner = ({ mode = 'doctor', openAuthModal, openSkincareD
     if (!documentFile) { setError('Choose a PDF, JPEG, or PNG document first.'); return; }
     setUploadingDocument(true); setError(''); setNotice('');
     try {
-      const body = new FormData();
-      body.append('document', documentFile);
-      body.append('documentType', documentType);
-      const result = await apiFetch('/api/doctor-verification/documents', { method: 'POST', body });
+      if (documentFile.size > 5 * 1024 * 1024) { setError('Document must be under 5 MB.'); return; }
+      const dataBase64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+        reader.onerror = reject;
+        reader.readAsDataURL(documentFile);
+      });
+      const result = await apiFetch('/api/doctor-verification/documents', {
+        method: 'POST',
+        body: JSON.stringify({
+          documentType, fileName: documentFile.name,
+          contentType: documentFile.type, dataBase64,
+        }),
+      });
       setAccount((current) => ({ ...(current || {}), documents: [...(current?.documents || []), result] }));
       setDocumentFile(null);
       setNotice('Your document was uploaded securely.');
