@@ -34,22 +34,39 @@ A modern, open-source B2B digital ecosystem platform for **Fulcrum Cosmotech**, 
 
 ### 1. Clone & Install Dependencies
 ```bash
-git clone https://github.com/fulcrum-cosmotech/platform.git
-cd fulcrum-cosmotech
+git clone https://github.com/codfisconnect/fulcrumCosmotech.git
+cd fulcrumCosmotech
 npm install
 ```
 
-### 2. Configure Supabase Environment Variables
-Create a `.env` file in the project root:
-```env
-VITE_SUPABASE_URL=https://your-supabase-project-id.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key-here
+### 2. Configure Environment Variables
+Copy `.env.example` to `.env` in the project root and fill it in. `VITE_API_URL`
+must point at the deployed `server/` API in production; locally it defaults
+to `http://localhost:8080`. Supabase values are legacy/optional.
+
+### 3. Run the Backend (Node/Express/Prisma — canonical)
+The canonical backend is `server/` (Node 22, Express, Prisma, PostgreSQL).
+The Spring Boot `backend/` tree and Supabase schema are legacy and are not
+required to run the app.
+```bash
+cd server
+cp .env.example .env   # set DATABASE_URL, DIRECT_URL and a JWT_SECRET (min 32 chars)
+npm ci
+npx prisma migrate deploy
+npm run seed           # catalogue seed
+npm run build && npm start   # API on http://localhost:8080, health at /api/health
 ```
+Create the first admin with `ADMIN_EMAIL` / `ADMIN_PASSWORD` set in
+`server/.env`, then `npm run seed:admin`; remove the password afterwards.
+Razorpay and Cloudinary keys in `server/.env.example` are optional in dev
+and required only for live payments/uploads.
 
-### 3. Deploy Supabase Database Schema
-Copy and execute the contents of [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor. This initializes tables for `profiles`, `technologies`, `products`, `academy_courses`, `clinic_consultings`, `quote_requests`, `academy_applications`, and `enquiries` with Row Level Security (RLS) enabled.
+### 4. Legacy backends (optional)
+`backend/` (Spring Boot) requires a JWT secret in every environment; there
+is no default. See `backend/.env.example`. It is kept for reference and is
+not the production path.
 
-### 4. Run Development Server
+### 5. Run Development Server
 ```bash
 npm run dev
 ```

@@ -504,39 +504,6 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
               {loading ? 'Processing...' : (formMode === 'signup' ? 'Create Account' : 'Sign In')}
             </button>
 
-            {/* Quick Demo Credentials Helper */}
-            {formMode === 'login' && (
-              <div style={{
-                marginTop: '1rem',
-                padding: '0.65rem 0.85rem',
-                backgroundColor: '#F8FAFC',
-                border: '1px dashed #CBD5E1',
-                borderRadius: '8px',
-                textAlign: 'center'
-              }}>
-                <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block', marginBottom: '0.25rem' }}>
-                  Testing User Dashboard Access?
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormData({ ...formData, email: 'user@fulcrum.com', password: 'user123' });
-                    setErrorMsg('');
-                  }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#0B4DA2',
-                    fontWeight: 700,
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    textDecoration: 'underline'
-                  }}
-                >
-                  Fill Demo User Credentials (user@fulcrum.com / user123)
-                </button>
-              </div>
-            )}
 
             <div style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.875rem', color: '#64748B' }}>
               {formMode === 'signup' ? 'Already have an account?' : "Don't have an account?"}{' '}
@@ -600,37 +567,6 @@ export const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
               {loading ? 'Authenticating Admin...' : 'Admin Sign In'}
             </button>
 
-            {/* Quick Demo Credentials Helper */}
-            <div style={{
-              marginTop: '1rem',
-              padding: '0.65rem 0.85rem',
-              backgroundColor: '#FFF4EC',
-              border: '1px dashed #FDBA74',
-              borderRadius: '8px',
-              textAlign: 'center'
-            }}>
-              <span style={{ fontSize: '0.75rem', color: '#C2410C', display: 'block', marginBottom: '0.25rem' }}>
-                Testing Executive Command Center Access?
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setAdminData({ email: 'admin@fulcrum.com', password: 'admin123' });
-                  setErrorMsg('');
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#F36F21',
-                  fontWeight: 700,
-                  fontSize: '0.8rem',
-                  cursor: 'pointer',
-                  textDecoration: 'underline'
-                }}
-              >
-                Fill Demo Admin Credentials (admin@fulcrum.com / admin123)
-              </button>
-            </div>
           </form>
         )}
 
