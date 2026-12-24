@@ -492,7 +492,11 @@ export default async function handler(req, res) {
     const finish = async (status, data) => { if (dirty) await saveDb(db); return send(status, data); };
 
     // ---------- health ----------
-    if (parts[0] === 'health') return send(200, { status: 'UP', products: db.products.length, seededAt: db.seededAt });
+    if (parts[0] === 'health') return send(200, { status: 'UP', products: db.products.length, seededAt: db.seededAt,
+      emailOtpConfigured: emailProviderConfigured(),
+      brevoKeySet: Boolean(process.env.BREVO_API_KEY),
+      emailFromSet: Boolean(String(process.env.EMAIL_FROM || '').trim()),
+      emailFromValid: Boolean(parseEmailFrom()) });
 
     // ---------- auth ----------
     if (parts[0] === 'auth' && parts[1] === 'register' && method === 'POST') {
