@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import './ProductDetailPage.css';
+import { GalleryMainMedia, MediaThumb, firstPhotoUrl, isVideoMedia } from '../components/ProductMedia';
 
 export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuoteModalForDevice, setActivePage }) => {
   const [device, setDevice] = useState(initialDevice);
@@ -37,7 +38,7 @@ export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuo
             ...prev,
             ...data,
             category: data.category?.name || data.category?.slug || prev?.category,
-            imageUrl: prev?.imageUrl || data.images?.[0]?.url || data.imageUrl,
+            imageUrl: firstPhotoUrl(data.images) || prev?.imageUrl || data.imageUrl,
           }));
         }
       } catch (err) {
@@ -197,8 +198,9 @@ export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuo
                   transition: tilt.x === 0 && tilt.y === 0 ? 'transform 0.5s ease' : 'none'
                 }}
               >
-                <img
-                  src={currentImage.url}
+                <GalleryMainMedia
+                  item={currentImage}
+                  poster={firstPhotoUrl(galleryImages)}
                   alt={`${device.name} - ${currentImage.label}`}
                   className="product-main-img"
                 />
@@ -209,7 +211,7 @@ export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuo
                 </div>
 
                 <div className="image-view-label">
-                  <span>View {activeImageIndex + 1}/4: {currentImage.label}</span>
+                  <span>{isVideoMedia(currentImage) ? 'Video' : 'View'} {activeImageIndex + 1}/{galleryImages.length}: {currentImage.label}</span>
                 </div>
               </div>
 
@@ -222,7 +224,7 @@ export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuo
                     onClick={() => setActiveImageIndex(idx)}
                     aria-label={`View ${img.label}`}
                   >
-                    <img src={img.url} alt={img.label} />
+                    <MediaThumb item={img} poster={firstPhotoUrl(galleryImages)} alt={img.label} />
                     <span className="thumb-caption">{img.label}</span>
                   </button>
                 ))}
@@ -410,8 +412,9 @@ export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuo
             </button>
 
             <div className="lightbox-image-wrapper">
-              <img
-                src={currentImage.url}
+              <GalleryMainMedia
+                item={currentImage}
+                poster={firstPhotoUrl(galleryImages)}
                 alt={`${device.name} - ${currentImage.label}`}
                 className="lightbox-img"
               />
@@ -426,7 +429,7 @@ export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuo
 
             <div className="lightbox-footer">
               <div className="lightbox-counter">
-                View {activeImageIndex + 1} of 4: <strong>{currentImage.label}</strong>
+                {isVideoMedia(currentImage) ? 'Video' : 'View'} {activeImageIndex + 1} of {galleryImages.length}: <strong>{currentImage.label}</strong>
               </div>
               <div className="lightbox-thumbs">
                 {galleryImages.map((img, idx) => (
@@ -435,7 +438,7 @@ export const ProductDetailPage = ({ device: initialDevice, onBackToTech, openQuo
                     className={`lightbox-thumb-item ${activeImageIndex === idx ? 'active' : ''}`}
                     onClick={() => setActiveImageIndex(idx)}
                   >
-                    <img src={img.url} alt={img.label} />
+                    <MediaThumb item={img} poster={firstPhotoUrl(galleryImages)} alt={img.label} />
                   </button>
                 ))}
               </div>
