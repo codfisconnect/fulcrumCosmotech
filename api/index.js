@@ -210,7 +210,9 @@ async function sendOtpEmailBrevo(to, otp) {
       subject, textContent: text, htmlContent: html,
     }),
   });
-  if (!r.ok) throw new Error(`Brevo email send failed (${r.status})`);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Brevo email send failed (${r.status}) ${data.code || ''} ${data.message || ''}`.trim());
+  console.log('Brevo OTP accepted', { messageId: data.messageId || null, sender: from.email });
 }
 // Minimal SMTP client (no extra dependency): implicit TLS on 465,
 // STARTTLS upgrade on other ports when the server advertises it,
