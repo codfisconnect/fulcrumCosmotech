@@ -1,12 +1,14 @@
-const BASE_URL = 
-  import.meta.env.VITE_API_URL || 
-  import.meta.env.VITE_API_BASE_URL || 
-  'http://localhost:8080';
+const BASE_URL = (
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  ''
+).replace(/\/$/, '');
 
 export const apiFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem('fulcrum_jwt');
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
     ...(options.headers || {}),
   };
   
@@ -43,7 +45,11 @@ export const apiFetch = async (endpoint, options = {}) => {
       return null;
     }
     
-    return await response.json();
+    const payload = await response.json();
+    if (payload && payload.success === true && Object.prototype.hasOwnProperty.call(payload, 'data')) {
+      return payload.data;
+    }
+    return payload;
   } catch (error) {
     if (error.name === 'TypeError' || error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
       throw new Error("We're temporarily unable to connect to our server. Please ensure the backend service is running and try again.");

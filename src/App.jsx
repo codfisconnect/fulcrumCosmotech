@@ -22,6 +22,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { SkincareDetailPage } from './pages/SkincareDetailPage';
 import { UserDashboard } from './pages/UserDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { AccessProgramsPage } from './pages/AccessProgramsPage';
 
 import './styles/index.css';
 
@@ -43,6 +44,10 @@ export function AppContent({ activePage, setActivePage }) {
       const path = window.location.pathname;
       if (path === '/' || path === '/home') {
         setActivePage('home');
+      } else if (path === '/professional-skincare') {
+        setActivePage('professional-skincare');
+      } else if (path === '/channel-partner') {
+        setActivePage('channel-partner');
       } else if (path === '/products') {
         setActivePage('products');
       } else if (path === '/dashboard') {
@@ -85,6 +90,8 @@ export function AppContent({ activePage, setActivePage }) {
     let expectedPath = '/';
     if (activePage === 'home') expectedPath = '/';
     else if (activePage === 'products') expectedPath = '/products';
+    else if (activePage === 'professional-skincare') expectedPath = '/professional-skincare';
+    else if (activePage === 'channel-partner') expectedPath = '/channel-partner';
     else if (activePage === 'user-dashboard' || activePage === 'dashboard') expectedPath = '/dashboard';
     else if (activePage === 'admin-dashboard' || activePage === 'admin/dashboard') expectedPath = '/admin/dashboard';
     else if (activePage === 'about') expectedPath = '/about';
@@ -209,6 +216,10 @@ export function AppContent({ activePage, setActivePage }) {
         );
       case 'products':
         return <ProductsPage setActivePage={setActivePage} openSkincareDetail={openSkincareDetail} />;
+      case 'professional-skincare':
+        return <AccessProgramsPage mode="doctor" openAuthModal={() => setAuthModalOpen(true)} openSkincareDetail={openSkincareDetail} />;
+      case 'channel-partner':
+        return <AccessProgramsPage mode="partner" openAuthModal={() => setAuthModalOpen(true)} />;
       case 'academy':
         return <AcademyPage />;
       case 'consulting':
@@ -295,6 +306,13 @@ export function AppContent({ activePage, setActivePage }) {
         openAuthModal={() => setAuthModalOpen(true)}
         openDashboardModal={() => setActivePage(role?.toLowerCase() === 'admin' ? 'admin-dashboard' : 'user-dashboard')}
       />
+
+      <button
+        type="button"
+        onClick={() => { setActivePage('channel-partner'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        aria-label="Become a Channel Partner"
+        style={{ position: 'fixed', right: 18, bottom: 22, zIndex: 120, border: 'none', borderRadius: 999, padding: '0.85rem 1.15rem', background: '#F36F21', color: '#FFFFFF', fontWeight: 800, fontSize: '0.82rem', boxShadow: '0 8px 24px rgba(243,111,33,0.35)', cursor: 'pointer' }}
+      >Become a Channel Partner</button>
 
       <main style={{ flex: 1 }}>
         <ErrorBoundary key={activePage} onReset={() => setActivePage('home')}>

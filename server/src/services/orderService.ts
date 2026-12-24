@@ -21,6 +21,7 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 };
 
 const ORDER_INCLUDE = {
+  user: { select: { email: true, fullName: true, phone: true, clinicName: true } },
   items: true,
   statusHistory: { orderBy: { createdAt: 'desc' as const } },
   paymentTransactions: {
@@ -47,184 +48,96 @@ function generateOrderNumber(): string {
 export async function createOrderFromCart(userId: string, addressId: string) {
   return prisma.$transaction(async (tx) => {
     const address = await tx.address.findUnique({ where: { id: addressId } });
-    if (!address || address.userId !== userId) {
-      throw new HttpError(404, 'Shipping address not found.');
-    }
-
+    if (!address || address.userId !== userId) throw new HttpError(404, 'Shipping address not found.');
     const cart = await tx.cart.findUnique({
       where: { userId },
-      include: {
-        items: {
-          include: {
-            product: true,
-            variant: true,
-          },
-        },
-      },
+      include: { items: { include: { product: true, variant: true } } },
     });
+    if (!cart || cart.items.length === 0) throw new HttpError(400, 'Your cart is empty.');
 
-    if (!cart || cart.items.length === 0) {
-      throw new HttpError(400, 'Your cart is empty.');
-    }
-
+    const doctorVerification = await tx.doctorVerification.findUnique({ where: { userId }, select: { status: true } });
     let subtotalPaise = 0;
     const orderItemsData: Array<{
-      productId: string;
-      variantId: string | null;
-      productName: string;
-      variantLabel: string | null;
-      unitPricePaise: number;
-      quantity: number;
-      totalPaise: number;
+      productId: string; variantId: string | null; productName: string; variantLabel: string | null;
+      unitPricePaise: number; quantity: number; totalPaise: number;
     }> = [];
-
-    const stockDeductions: Array<{
-      productId: string;
-      variantId: string | null;
-      beforeStock: number;
-      afterStock: number;
-      quantity: number;
-    }> = [];
+    const reservations: Array<{ productId: string; variantId: string | null; quantity: number }> = [];
 
     for (const item of cart.items) {
-      if (!item.product.isActive) {
-        throw new HttpError(400, `Product "${item.product.name}" is no longer available.`);
+      if (!item.product.isActive) throw new HttpError(400, 'Product "' + item.product.name + '" is no longer available.');
+      if (item.product.audience === 'PROFESSIONAL' && doctorVerification?.status !== 'APPROVED') {
+        throw new HttpError(403, 'Professional products are available only to verified medical professionals.');
       }
-
+      let unitPricePaise: number, variantLabel: string | null = null;
       if (item.variantId) {
-        if (!item.variant || !item.variant.isActive) {
-          throw new HttpError(400, `Selected variant for "${item.product.name}" is unavailable.`);
-        }
-        if (item.variant.stock < item.quantity) {
-          throw new HttpError(
-            400,
-            `Insufficient stock for "${item.product.name} (${item.variant.label})". Available: ${item.variant.stock}.`
-          );
-        }
-
-        const unitPricePaise = item.variant.pricePaise;
-        const totalPaise = unitPricePaise * item.quantity;
-        subtotalPaise += totalPaise;
-
-        orderItemsData.push({
-          productId: item.productId,
-          variantId: item.variantId,
-          productName: item.product.name,
-          variantLabel: item.variant.label,
-          unitPricePaise,
-          quantity: item.quantity,
-          totalPaise,
-        });
-
-        stockDeductions.push({
-          productId: item.productId,
-          variantId: item.variantId,
-          beforeStock: item.variant.stock,
-          afterStock: item.variant.stock - item.quantity,
-          quantity: item.quantity,
-        });
-
-        await tx.productVariant.update({
-          where: { id: item.variantId },
+        if (!item.variant || !item.variant.isActive) throw new HttpError(400, 'Selected variant for "' + item.product.name + '" is unavailable.');
+        const reserved = await tx.productVariant.updateMany({
+          where: { id: item.variantId, productId: item.productId, isActive: true, stock: { gte: item.quantity } },
           data: { stock: { decrement: item.quantity } },
         });
+        if (reserved.count !== 1) throw new HttpError(409, 'Insufficient stock for "' + item.product.name + ' (' + item.variant.label + ')".');
+        unitPricePaise = item.variant.pricePaise;
+        variantLabel = item.variant.label;
       } else {
-        if (item.product.stock < item.quantity) {
-          throw new HttpError(
-            400,
-            `Insufficient stock for "${item.product.name}". Available: ${item.product.stock}.`
-          );
-        }
-
-        const unitPricePaise = item.product.pricePaise;
-        const totalPaise = unitPricePaise * item.quantity;
-        subtotalPaise += totalPaise;
-
-        orderItemsData.push({
-          productId: item.productId,
-          variantId: null,
-          productName: item.product.name,
-          variantLabel: null,
-          unitPricePaise,
-          quantity: item.quantity,
-          totalPaise,
-        });
-
-        stockDeductions.push({
-          productId: item.productId,
-          variantId: null,
-          beforeStock: item.product.stock,
-          afterStock: item.product.stock - item.quantity,
-          quantity: item.quantity,
-        });
-
-        await tx.product.update({
-          where: { id: item.productId },
+        const reserved = await tx.product.updateMany({
+          where: { id: item.productId, isActive: true, stock: { gte: item.quantity } },
           data: { stock: { decrement: item.quantity } },
         });
+        if (reserved.count !== 1) throw new HttpError(409, 'Insufficient stock for "' + item.product.name + '".');
+        unitPricePaise = item.product.pricePaise;
       }
+      const totalPaise = unitPricePaise * item.quantity;
+      subtotalPaise += totalPaise;
+      orderItemsData.push({
+        productId: item.productId, variantId: item.variantId, productName: item.product.name,
+        variantLabel, unitPricePaise, quantity: item.quantity, totalPaise,
+      });
+      reservations.push({ productId: item.productId, variantId: item.variantId, quantity: item.quantity });
     }
 
-    const shippingPaise = 0;
-    const discountPaise = 0;
+    const shippingPaise = 0, discountPaise = 0;
     const totalPaise = subtotalPaise - discountPaise + shippingPaise;
-
+    const deliveryPinCode = address.postalCode.replace(/\D/g, '');
+    const territory = /^\d{6}$/.test(deliveryPinCode)
+      ? await tx.partnerTerritory.findFirst({
+          where: { pinCode: deliveryPinCode, isActive: true, partner: { is: { status: 'APPROVED' } } },
+          select: { partnerId: true, pinCode: true },
+        })
+      : null;
     const order = await tx.order.create({
       data: {
-        orderNumber: generateOrderNumber(),
-        userId,
-        addressId: address.id,
+        orderNumber: generateOrderNumber(), userId, addressId: address.id,
         shippingSnapshot: {
-          fullName: address.fullName,
-          phone: address.phone,
-          clinicName: address.clinicName,
-          line1: address.line1,
-          line2: address.line2,
-          city: address.city,
-          state: address.state,
-          postalCode: address.postalCode,
+          fullName: address.fullName, phone: address.phone, clinicName: address.clinicName,
+          line1: address.line1, line2: address.line2, city: address.city,
+          state: address.state, postalCode: address.postalCode,
         },
-        subtotalPaise,
-        discountPaise,
-        shippingPaise,
-        totalPaise,
-        orderStatus: OrderStatus.PENDING_PAYMENT,
-        paymentStatus: PaymentStatus.PENDING,
-        paymentMethod: 'RAZORPAY',
-        items: { create: orderItemsData },
-        statusHistory: {
-          create: {
-            fromStatus: null,
-            toStatus: OrderStatus.PENDING_PAYMENT,
-            note: 'Order created from cart',
-            changedById: userId,
-          },
-        },
+        subtotalPaise, discountPaise, shippingPaise, totalPaise,
+        ...(territory ? { channelPartnerId: territory.partnerId, partnerPinCode: territory.pinCode } : {}),
+        orderStatus: OrderStatus.PENDING_PAYMENT, paymentStatus: PaymentStatus.PENDING,
+        paymentMethod: 'RAZORPAY', items: { create: orderItemsData },
+        statusHistory: { create: { fromStatus: null, toStatus: OrderStatus.PENDING_PAYMENT, note: 'Order created and inventory reserved pending payment', changedById: userId } },
       },
       include: ORDER_INCLUDE,
     });
 
-    for (const d of stockDeductions) {
+    for (const item of reservations) {
+      const current = item.variantId
+        ? await tx.productVariant.findUniqueOrThrow({ where: { id: item.variantId }, select: { stock: true } })
+        : await tx.product.findUniqueOrThrow({ where: { id: item.productId }, select: { stock: true } });
       await tx.inventoryAdjustment.create({
         data: {
-          productId: d.productId,
-          variantId: d.variantId,
-          delta: -d.quantity,
-          beforeStock: d.beforeStock,
-          afterStock: d.afterStock,
-          reason: InventoryReason.ORDER_PLACED,
-          referenceId: order.id,
-          createdById: userId,
+          productId: item.productId, variantId: item.variantId, delta: -item.quantity,
+          beforeStock: current.stock + item.quantity, afterStock: current.stock,
+          reason: InventoryReason.ORDER_PLACED, referenceId: order.id, createdById: userId,
+          note: 'Inventory reserved while payment is pending',
         },
       });
     }
-
     await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
-
     return order;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
-
 export async function listOrders(userId: string, role: Role) {
   const isManager = role === Role.ADMIN || role === Role.STAFF;
   return prisma.order.findMany({
@@ -273,11 +186,24 @@ export async function cancelOrder(
       return tx.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE });
     }
 
+    // Never release reserved inventory for a captured payment until a refund is
+    // completed. The refund workflow must be implemented before paid cancellations.
+    if (order.paymentStatus === PaymentStatus.PAID || order.paymentStatus === PaymentStatus.PARTIALLY_REFUNDED) {
+      throw new HttpError(409, 'This order still has refundable or captured funds. Complete the full refund before cancelling it.');
+    }
+
     if (!CANCELLABLE_STATUSES.has(order.orderStatus)) {
       throw new HttpError(400, `Orders in status ${order.orderStatus} cannot be cancelled.`);
     }
 
-    const shouldRestoreStock = !order.inventoryRestoredAt;
+    let shouldRestoreStock = false;
+    if (!order.inventoryRestoredAt) {
+      const claim = await tx.order.updateMany({
+        where: { id: orderId, inventoryRestoredAt: null, orderStatus: { not: OrderStatus.CANCELLED }, paymentStatus: { not: PaymentStatus.PAID } },
+        data: { inventoryRestoredAt: new Date() },
+      });
+      shouldRestoreStock = claim.count === 1;
+    }
     if (shouldRestoreStock) {
       for (const item of order.items) {
         if (!item.productId) continue;
@@ -340,7 +266,6 @@ export async function cancelOrder(
         orderStatus: OrderStatus.CANCELLED,
         cancelledAt: new Date(),
         cancelReason: reason?.trim() || 'Cancelled by request',
-        ...(shouldRestoreStock ? { inventoryRestoredAt: new Date() } : {}),
       },
     });
 

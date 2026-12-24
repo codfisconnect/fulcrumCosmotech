@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
 import './EcosystemCards.css';
 
 import pillarTech from '../assets/cards/pillar-tech.png';
@@ -10,49 +10,52 @@ import cardConsulting from '../assets/cards/card-consulting.png';
 export const EcosystemCards = ({ setActivePage }) => {
   const cards = [
     {
-      id: 'technology',
-      label: '01 • ADVANCED TECHNOLOGY',
-      title: 'Aesthetic & Cosmetic Technology',
-      description:
-        'Clinically verified medical lasers and aesthetic energy devices engineered for maximal efficacy.',
-      image: pillarTech,
-      actionText: 'Explore Technology',
-      targetPage: 'technology',
-      isFeatured: false
+      id: 'professional-skincare',
+      label: '01 • FOR MEDICAL PROFESSIONALS',
+      title: 'Professional Skincare Products',
+      description: 'Exclusive access for registered medical professionals.',
+      image: pillarProducts,
+      actionText: 'Professional Access',
+      targetPage: 'professional-skincare',
+      isProfessional: true
     },
     {
-      id: 'products',
-      label: '02 • E-COMMERCE',
-      badgeText: 'PRIMARY BUSINESS FOCUS',
+      id: 'premium-skincare',
+      label: '02 • PERSONAL SKINCARE',
+      badgeText: 'SHOP PRODUCTS',
       title: 'Premium Skincare Products',
-      description:
-        'Dermatologist-formulated post-procedure recovery creams and high-potency skincare serums.',
+      description: 'Explore everyday skincare products for your personal routine.',
       image: pillarProducts,
-      actionText: 'Explore Products',
+      actionText: 'Shop Products',
       targetPage: 'products',
       isFeatured: true
     },
     {
+      id: 'technology',
+      label: '03 • ADVANCED TECHNOLOGY',
+      title: 'Aesthetic & Cosmetic Technology',
+      description: 'Clinically verified medical lasers and aesthetic energy devices engineered for maximal efficacy.',
+      image: pillarTech,
+      actionText: 'Explore Technology',
+      targetPage: 'technology'
+    },
+    {
       id: 'academy',
-      label: '03 • EDUCATION & CLINIC SUPPORT',
+      label: '04 • EDUCATION & CLINIC SUPPORT',
       title: 'FAAAST Academy',
-      description:
-        'Hands-on clinical training and procedure workshops led by industry-leading expert dermatologists.',
+      description: 'Hands-on clinical training and procedure workshops led by industry-leading expert dermatologists.',
       image: cardTraining,
       actionText: 'Explore Academy',
-      targetPage: 'academy',
-      isFeatured: false
+      targetPage: 'academy'
     },
     {
       id: 'consulting',
-      label: '04 • BUSINESS CONSULTING',
+      label: '05 • BUSINESS CONSULTING',
       title: 'Practice & Clinic Consulting',
-      description:
-        'Turnkey clinic setup, clinical protocols, operational workflow, and patient growth strategy.',
+      description: 'Turnkey clinic setup, clinical protocols, operational workflow, and patient growth strategy.',
       image: cardConsulting,
       actionText: 'Explore Consulting',
-      targetPage: 'consulting',
-      isFeatured: false
+      targetPage: 'consulting'
     }
   ];
 
@@ -68,11 +71,10 @@ export const EcosystemCards = ({ setActivePage }) => {
           <span className="text-eyebrow">INTEGRATED AESTHETIC ECOSYSTEM</span>
           <h2 className="heading-lg">360° Support for Modern Aesthetic Practices</h2>
           <p className="text-lead" style={{ marginTop: '0.5rem' }}>
-            We combine advanced aesthetic technology, professional skincare products, expert training, and clinic support under one trusted partner.
+            We combine professional and personal skincare, advanced aesthetic technology, expert training, and clinic support under one trusted partner.
           </p>
         </div>
 
-        {/* EXACTLY 3 CARDS IN ONE HORIZONTAL ROW */}
         <div className="ecosystem-grid-3">
           {cards.map((card) => (
             <div
@@ -81,26 +83,23 @@ export const EcosystemCards = ({ setActivePage }) => {
               onClick={() => handleCardClick(card.targetPage)}
               role="button"
               tabIndex={0}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  handleCardClick(card.targetPage);
+                }
+              }}
             >
-              {/* Background Image */}
-              <img
-                src={card.image}
-                alt={card.title}
-                className="eco-pillar-img"
-              />
-
-              {/* Gradient Overlay for Text Legibility */}
+              <img src={card.image} alt={card.title} className="eco-pillar-img" />
               <div className="eco-pillar-overlay" />
 
-              {/* Featured Badge for E-Commerce */}
-              {card.isFeatured && (
+              {(card.isFeatured || card.isProfessional) && (
                 <div className="eco-featured-badge">
-                  <Sparkles size={13} color="#FFFFFF" />
-                  <span>{card.badgeText}</span>
+                  {card.isProfessional ? <ShieldCheck size={13} color="#FFFFFF" /> : <Sparkles size={13} color="#FFFFFF" />}
+                  <span>{card.isProfessional ? 'VERIFIED PROFESSIONALS' : card.badgeText}</span>
                 </div>
               )}
 
-              {/* Text Content Block */}
               <div className="eco-pillar-content">
                 <span className="eco-pillar-label">{card.label}</span>
                 <h3 className="eco-pillar-title">{card.title}</h3>

@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { apiFetch } from '../lib/api';
 import heroClinic from '../assets/hero/hero-clinic.png';
 
@@ -14,6 +13,7 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
   const { user } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
   const [formData, setFormData] = useState({
     fullName: user?.user_metadata?.full_name || '',
@@ -31,51 +31,23 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    setError('');
 
     try {
-      // POST enquiry to Spring Boot backend
-      try {
-        await apiFetch('/api/enquiries', {
-          method: 'POST',
-          body: JSON.stringify({
-            fullName: formData.fullName,
-            email: formData.email,
-            phone: formData.phone,
-            subject: `Consulting Booking: ${formData.projectScope}`,
-            message: `City: ${formData.city}. Scope: ${formData.projectScope}. Details: ${formData.message}`
-          })
-        });
-      } catch (err) {
-        console.error("Backend enquiry submission failed:", err);
-      }
-
-      if (isSupabaseConfigured) {
-        await supabase.from('enquiries').insert([
-          {
-            user_id: user?.id || null,
-            full_name: formData.fullName,
-            email: formData.email,
-            phone: formData.phone,
-            subject: `Consulting Booking: ${formData.projectScope}`,
-            message: `City: ${formData.city}. Scope: ${formData.projectScope}. Details: ${formData.message}`
-          }
-        ]);
-      }
-
-      // Save to local storage for demo persistence
-      const existing = JSON.parse(localStorage.getItem('fulcrum_demo_enquiries') || '[]');
-      existing.push({
-        id: 'enq_' + Date.now(),
-        ...formData,
-        subject: `Consulting Booking: ${formData.projectScope}`,
-        created_at: new Date().toISOString()
+      await apiFetch('/api/enquiries', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName: formData.fullName,
+          email: formData.email,
+          phone: formData.phone,
+          subject: 'Consulting Booking: ' + formData.projectScope,
+          message: 'City: ' + formData.city + '. Scope: ' + formData.projectScope + '. Details: ' + formData.message,
+        }),
       });
-      localStorage.setItem('fulcrum_demo_enquiries', JSON.stringify(existing));
-
       confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
       setSubmitted(true);
     } catch (err) {
-      console.error(err);
+      setError(err.message || 'Unable to submit your consulting enquiry. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -718,6 +690,7 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
                       />
                     </div>
 
+                    {error && <p role="alert" style={{ color: '#B91C1C', fontSize: 13, margin: 0 }}>{error}</p>}
                     <button 
                       type="submit" 
                       disabled={submitting} 

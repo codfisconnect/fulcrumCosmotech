@@ -3,7 +3,6 @@ import { REAL_ACADEMY_COURSES } from '../data/realData';
 import { GraduationCap, Calendar, Clock, Award, CheckCircle, Send, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
-import { supabase, isSupabaseConfigured, localAuthStore } from '../lib/supabase';
 import { apiFetch } from '../lib/api';
 
 export const AcademyPage = () => {
@@ -11,6 +10,7 @@ export const AcademyPage = () => {
   const [activeCourseModal, setActiveCourseModal] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
   const [formData, setFormData] = useState({
     fullName: user?.user_metadata?.full_name || '',
@@ -27,53 +27,25 @@ export const AcademyPage = () => {
   const handleApply = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    setError('');
 
     try {
-      // POST application to Spring Boot backend
-      try {
-        await apiFetch('/api/academy/apply', {
-          method: 'POST',
-          body: JSON.stringify({
-            fullName: formData.fullName,
-            email: formData.email,
-            phone: formData.phone,
-            qualification: formData.qualification,
-            courseTitle: activeCourseModal.title,
-            city: formData.city
-          })
-        });
-      } catch (err) {
-        console.error("Backend application submission failed:", err);
-      }
-
-      if (isSupabaseConfigured) {
-        await supabase.from('academy_applications').insert([
-          {
-            user_id: user?.id || null,
-            full_name: formData.fullName,
-            email: formData.email,
-            phone: formData.phone,
-            qualification: formData.qualification,
-            course_title: activeCourseModal.title,
-            city: formData.city
-          }
-        ]);
-      }
-
-      localAuthStore.saveApplication({
-        user_id: user?.id || null,
-        full_name: formData.fullName,
-        email: formData.email,
-        phone: formData.phone,
-        qualification: formData.qualification,
-        course_title: activeCourseModal.title,
-        city: formData.city
+      await apiFetch('/api/academy/applications', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName: formData.fullName,
+          email: formData.email,
+          phone: formData.phone,
+          qualification: formData.qualification,
+          courseTitle: activeCourseModal.title,
+          city: formData.city,
+        }),
       });
 
       confetti({ particleCount: 90, spread: 60, origin: { y: 0.6 } });
       setSubmitted(true);
     } catch (err) {
-      console.error(err);
+      setError(err.message || 'Unable to submit your Academy application. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -196,6 +168,7 @@ export const AcademyPage = () => {
                       <input type="text" name="city" required placeholder="Bengaluru" value={formData.city} onChange={handleChange} className="form-input" />
                     </div>
 
+                    {error && <p role="alert" style={{ color: '#B91C1C', fontSize: 13, marginBottom: 8 }}>{error}</p>}
                     <button type="submit" disabled={submitting} className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }}>
                       {submitting ? 'Submitting...' : 'Submit Training Application'} <Send size={16} />
                     </button>

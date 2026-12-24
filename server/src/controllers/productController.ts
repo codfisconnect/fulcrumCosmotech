@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { InventoryReason, Role } from '@prisma/client';
+import { InventoryReason, ProductAudience, Role } from '@prisma/client';
+import { prisma } from '../config/database.js';
 import {
   listProducts,
   getProductById,
@@ -35,6 +36,7 @@ const createProductSchema = z.object({
   usageInstructions: z.string().trim().max(2000).nullable().optional(),
   isFeatured: z.boolean().optional(),
   isActive: z.boolean().optional(),
+  audience: z.nativeEnum(ProductAudience).optional(),
 });
 
 const updateProductSchema = createProductSchema.partial().refine(
@@ -79,6 +81,16 @@ function isManager(req: Request): boolean {
   return req.user?.role === Role.ADMIN || req.user?.role === Role.STAFF;
 }
 
+async function canViewProfessionalProducts(req: Request): Promise<boolean> {
+  if (isManager(req)) return true;
+  if (!req.user) return false;
+  const verification = await prisma.doctorVerification.findUnique({
+    where: { userId: req.user.id },
+    select: { status: true },
+  });
+  return verification?.status === 'APPROVED';
+}
+
 export async function list(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const q = listQuerySchema.parse(req.query);
@@ -91,6 +103,7 @@ export async function list(req: Request, res: Response, next: NextFunction): Pro
       maxPricePaise: q.maxPricePaise,
       featured: q.featured !== undefined ? q.featured === 'true' : undefined,
       includeInactive: isManager(req) && q.includeInactive === 'true',
+      includeProfessional: await canViewProfessionalProducts(req),
       sortBy: q.sortBy,
     });
     sendSuccess(res, result);
@@ -101,7 +114,7 @@ export async function list(req: Request, res: Response, next: NextFunction): Pro
 
 export async function getById(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const product = await getProductById(req.params.id, isManager(req));
+    const product = await getProductById(req.params.id, isManager(req), await canViewProfessionalProducts(req));
     sendSuccess(res, product);
   } catch (error) {
     next(error);
@@ -110,7 +123,7 @@ export async function getById(req: Request, res: Response, next: NextFunction): 
 
 export async function getBySlug(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const product = await getProductBySlug(req.params.slug, isManager(req));
+    const product = await getProductBySlug(req.params.slug, isManager(req), await canViewProfessionalProducts(req));
     sendSuccess(res, product);
   } catch (error) {
     next(error);

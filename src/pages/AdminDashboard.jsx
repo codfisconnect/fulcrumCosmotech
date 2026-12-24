@@ -14,14 +14,23 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { user, signOut } = useAuth();
   const { 
     products, technologies, heroSlides, orders, quotes, customers,
-    addProduct, updateProduct, deleteProduct, updateHeroSlide, 
-    updateQuoteStatus, updateOrderStatus, updateCustomerStatus
+    addProduct, updateProduct, deleteProduct, uploadProductImages, updateHeroSlide, 
+    updateQuoteStatus, updateOrderStatus, updateCustomerStatus, refreshOrders
   } = useData();
 
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState(null);
+  const [doctorRequests, setDoctorRequests] = useState([]);
+  const [partnerApplications, setPartnerApplications] = useState([]);
+  const [commissionRecords, setCommissionRecords] = useState([]);
+  const [academyApplications, setAcademyApplications] = useState([]);
+  const [enquiries, setEnquiries] = useState([]);
+  const [leadLoading, setLeadLoading] = useState(false);
+  const [accessLoading, setAccessLoading] = useState(false);
+  const [partnerPinInputs, setPartnerPinInputs] = useState({});
+  const [partnerRateInputs, setPartnerRateInputs] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -48,6 +57,209 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       active = false;
     };
   }, [activeTab]);
+  useEffect(() => {
+    let active = true;
+    const loadAccessRequests = async () => {
+      if (activeTab !== 'doctors' && activeTab !== 'partners' && activeTab !== 'commissions') return;
+      setAccessLoading(true);
+      try {
+        const endpoint = activeTab === 'doctors' ? '/api/admin/doctor-verifications' : activeTab === 'partners' ? '/api/admin/channel-partners/applications' : '/api/admin/channel-partners/commissions';
+        const data = await apiFetch(endpoint);
+        if (!active) return;
+        if (activeTab === 'doctors') setDoctorRequests(Array.isArray(data) ? data : []);
+        else if (activeTab === 'partners') setPartnerApplications(Array.isArray(data) ? data : []);
+        else setCommissionRecords(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (active) showNotification(error.message || 'Unable to load applications.');
+      } finally {
+        if (active) setAccessLoading(false);
+      }
+    };
+    loadAccessRequests();
+    return () => { active = false; };
+  }, [activeTab]);
+
+  useEffect(() => {
+    let active = true;
+    const loadLeadRecords = async () => {
+      if (activeTab !== 'academy' && activeTab !== 'enquiries') return;
+      setLeadLoading(true);
+      try {
+        const endpoint = activeTab === 'academy' ? '/api/admin/academy-applications' : '/api/admin/enquiries';
+        const data = await apiFetch(endpoint);
+        if (!active) return;
+        if (activeTab === 'academy') setAcademyApplications(Array.isArray(data) ? data : []);
+        else setEnquiries(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (active) showNotification(error.message || 'Unable to load lead records.');
+      } finally {
+        if (active) setLeadLoading(false);
+      }
+    };
+    loadLeadRecords();
+    return () => { active = false; };
+  }, [activeTab]);
+
+  const reviewDoctor = async (id, status) => {
+    try {
+      await apiFetch('/api/admin/doctor-verifications/' + id + '/review', {
+        method: 'POST', body: JSON.stringify({ status }),
+      });
+      setDoctorRequests((items) => items.map((item) => item.id === id ? { ...item, status } : item));
+      showNotification('Doctor verification ' + status.toLowerCase() + '.');
+    } catch (error) { showNotification(error.message || 'Review failed.'); }
+  };
+
+  const reviewPartner = async (id, status) => {
+    const ratePercent = Number(partnerRateInputs[id]);
+    if (status === 'APPROVED' && (!Number.isFinite(ratePercent) || ratePercent <= 0 || ratePercent > 100)) {
+      showNotification('Enter a commission percentage greater than 0 and no more than 100.');
+      return;
+    }
+    try {
+      await apiFetch('/api/admin/channel-partners/applications/' + id + '/review', {
+        method: 'POST',
+        body: JSON.stringify({
+          status,
+          ...(status === 'APPROVED' ? { commissionRateBps: Math.round(ratePercent * 100) } : {}),
+        }),
+      });
+      const data = await apiFetch('/api/admin/channel-partners/applications');
+      setPartnerApplications(Array.isArray(data) ? data : []);
+      showNotification('Channel partner application ' + status.toLowerCase() + '.');
+    } catch (error) { showNotification(error.message || 'Review failed.'); }
+  };
+
+  const handleQuoteStatusChange = async (quoteId, status) => {
+    try {
+      await updateQuoteStatus(quoteId, status);
+      showNotification('Quote request status updated to ' + status + '.');
+    } catch (error) {
+      showNotification(error.message || 'Quote request update failed.');
+    }
+  };
+
+  const handleAcademyStatusChange = async (applicationId, status) => {
+    try {
+      const updated = await apiFetch('/api/admin/academy-applications/' + applicationId + '/status', {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      setAcademyApplications((items) => items.map((item) => item.id === applicationId ? { ...item, ...updated } : item));
+      showNotification('Academy application marked ' + status.toLowerCase() + '.');
+    } catch (error) {
+      showNotification(error.message || 'Academy application update failed.');
+    }
+  };
+
+  const handleEnquiryStatusChange = async (enquiryId, status) => {
+    try {
+      const updated = await apiFetch('/api/admin/enquiries/' + enquiryId + '/status', {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      });
+      setEnquiries((items) => items.map((item) => item.id === enquiryId ? { ...item, ...updated } : item));
+      showNotification('Enquiry marked ' + status.toLowerCase() + '.');
+    } catch (error) {
+      showNotification(error.message || 'Enquiry update failed.');
+    }
+  };
+
+  const handleCustomerStatusChange = async (customer, nextStatus) => {
+    try {
+      await updateCustomerStatus(customer.id, nextStatus);
+      showNotification('Account for ' + customer.name + ' is now ' + nextStatus.toLowerCase() + '.');
+    } catch (error) {
+      showNotification(error.message || 'Customer account status update failed.');
+    }
+  };
+
+  const issueOrderRefund = async (order) => {
+    const remainingPaise = Math.max(0, Math.round(Number(order.total || 0) * 100) - Number(order.refundedPaise || 0));
+    if (remainingPaise <= 0) {
+      showNotification('This order has no remaining refundable balance.');
+      return;
+    }
+    const reason = window.prompt('Reason for the refund:');
+    if (!reason?.trim()) return;
+    const amountInput = window.prompt(
+      'Refund amount in INR. Leave blank to refund the remaining ₹' + (remainingPaise / 100).toLocaleString('en-IN') + '.',
+      (remainingPaise / 100).toFixed(2)
+    );
+    if (amountInput === null) return;
+    const amountPaise = amountInput.trim() === '' ? undefined : Math.round(Number(amountInput) * 100);
+    if (amountPaise !== undefined && (!Number.isFinite(amountPaise) || amountPaise <= 0 || amountPaise > remainingPaise)) {
+      showNotification('Enter a valid refund amount within the remaining balance.');
+      return;
+    }
+    try {
+      const result = await apiFetch('/api/payments/refunds', {
+        method: 'POST',
+        body: JSON.stringify({ orderId: order.rawId, ...(amountPaise ? { amountPaise } : {}), reason: reason.trim() }),
+      });
+      await refreshOrders?.();
+      showNotification('Refund request ' + result.status.toLowerCase() + ' for ' + order.id + '.');
+    } catch (error) {
+      showNotification(error.message || 'Refund request failed.');
+    }
+  };
+
+  const handleOrderStatusChange = async (orderId, status) => {
+    try {
+      await updateOrderStatus(orderId, status);
+      showNotification('Order status updated to ' + status + '.');
+    } catch (error) {
+      showNotification(error.message || 'Order status update failed.');
+    }
+  };
+
+  const savePartnerPins = async (partnerId) => {
+    const pinCodes = (partnerPinInputs[partnerId] || '').split(/[,\n]/).map((pin) => pin.trim()).filter(Boolean);
+    try {
+      const result = await apiFetch('/api/admin/channel-partners/' + partnerId + '/territories', {
+        method: 'PUT', body: JSON.stringify({ pinCodes }),
+      });
+      showNotification(result.count + ' PIN codes assigned.');
+    } catch (error) { showNotification(error.message || 'PIN allocation failed.'); }
+  };
+
+  const updateCommissionStatus = async (commissionId, status) => {
+    let note;
+    if (status === 'PAID') {
+      note = window.prompt('Enter the bank transfer / payout reference before marking this commission as paid:');
+      if (note === null) return;
+      if (!note.trim()) {
+        showNotification('A payout reference is required before marking a commission paid.');
+        return;
+      }
+    } else if (status === 'REVERSED') {
+      if (!window.confirm('Reverse this commission? This action cannot be used to undo a recorded payout.')) return;
+      note = window.prompt('Reason for reversing this commission:');
+      if (note === null) return;
+      if (!note.trim()) {
+        showNotification('Enter a reason for the commission reversal.');
+        return;
+      }
+    }
+    try {
+      const updated = await apiFetch('/api/admin/channel-partners/commissions/' + commissionId + '/status', {
+        method: 'POST',
+        body: JSON.stringify({ status, ...(note ? { note: note.trim() } : {}) }),
+      });
+      setCommissionRecords((items) => items.map((item) => item.id === commissionId ? { ...item, ...updated } : item));
+      showNotification('Commission marked ' + status.toLowerCase() + '.');
+    } catch (error) {
+      showNotification(error.message || 'Unable to update commission.');
+    }
+  };
+
+  const downloadDoctorDocument = async (documentId) => {
+    try {
+      const result = await apiFetch('/api/admin/doctor-verification-documents/' + documentId + '/download');
+      window.open(result.url, '_blank', 'noopener,noreferrer');
+    } catch (error) { showNotification(error.message || 'Document download failed.'); }
+  };
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -67,7 +279,8 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     price: 1500,
     size: '50 ml',
     description: '',
-    inStock: true,
+    stock: 0,
+    audience: 'PERSONAL',
     imageUrl: '/images/products/caffeine-hero.jpg',
     packagingUrl: '/images/products/caffeine-pack.jpg',
     ingredientsUrl: '/images/products/caffeine-ing.jpg'
@@ -85,11 +298,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
   // Image replacement state per product
   const [imgManageProdId, setImgManageProdId] = useState(null);
-  const [manageImages, setManageImages] = useState({
-    imageUrl: '',
-    packagingUrl: '',
-    ingredientsUrl: ''
-  });
+  const [manageImages, setManageImages] = useState({ files: [] });
 
   const showNotification = (msg) => {
     setSuccessMsg(msg);
@@ -97,40 +306,43 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   };
 
   // Add Product Submit
-  const handleAddProduct = (e) => {
+  const handleAddProduct = async (e) => {
     e.preventDefault();
-    const newId = 'prod-' + Date.now();
-    const slug = newProdData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    addProduct({
-      id: newId,
-      slug,
-      formattedPrice: `₹ ${Number(newProdData.price).toLocaleString('en-IN')}`,
-      ...newProdData
-    });
-    setShowAddModal(false);
-    setNewProdData({
-      name: '',
-      category: 'FACIAL SERUM',
-      price: 1500,
-     size: '50 ml',
-      description: '',
-      inStock: true,
-      imageUrl: '/images/products/caffeine-hero.jpg',
-      packagingUrl: '/images/products/caffeine-pack.jpg',
-      ingredientsUrl: '/images/products/caffeine-ing.jpg'
-    });
-    showNotification('New skincare product added to catalogue successfully!');
+    try {
+      await addProduct({
+        ...newProdData,
+        slug: newProdData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        stock: Number(newProdData.stock || 0),
+      });
+      setShowAddModal(false);
+      setNewProdData({
+        name: '',
+        category: 'FACIAL SERUM',
+        price: 1500,
+        size: '50 ml',
+        description: '',
+        stock: 0,
+        audience: 'PERSONAL',
+        imageUrl: '/images/products/caffeine-hero.jpg',
+        packagingUrl: '/images/products/caffeine-pack.jpg',
+        ingredientsUrl: '/images/products/caffeine-ing.jpg'
+      });
+      showNotification('Product created successfully.');
+    } catch (error) {
+      showNotification(error.message || 'Unable to create this product.');
+    }
   };
 
   // Edit Product Save
-  const handleSaveProductEdit = (e) => {
+  const handleSaveProductEdit = async (e) => {
     e.preventDefault();
-    updateProduct({
-      ...editingProduct,
-      formattedPrice: `₹ ${Number(editingProduct.price).toLocaleString('en-IN')}`
-    });
-    setEditingProduct(null);
-    showNotification('Product details updated successfully!');
+    try {
+      await updateProduct(editingProduct);
+      setEditingProduct(null);
+      showNotification('Product details updated successfully.');
+    } catch (error) {
+      showNotification(error.message || 'Unable to save product changes.');
+    }
   };
 
   // Edit Slide Save
@@ -144,16 +356,19 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   };
 
   // Save Product Images
-  const handleSaveProductImages = (e) => {
+  const handleSaveProductImages = async (e) => {
     e.preventDefault();
-    const prod = products.find(p => p.id === imgManageProdId);
-    if (prod) {
-      updateProduct({
-        ...prod,
-        ...manageImages
-      });
+    if (!imgManageProdId || !manageImages.files?.length) {
+      showNotification('Choose at least one product image.');
+      return;
+    }
+    try {
+      await uploadProductImages(imgManageProdId, manageImages.files);
       setImgManageProdId(null);
-      showNotification('Product gallery images updated successfully!');
+      setManageImages({ files: [] });
+      showNotification('Product gallery images uploaded successfully.');
+    } catch (error) {
+      showNotification(error.message || 'Unable to upload product images.');
     }
   };
 
@@ -215,7 +430,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 className={`admin-nav-btn ${activeTab === 'products' ? 'active' : ''}`}
                 onClick={() => { setActiveTab('products'); setMobileMenuOpen(false); }}
               >
-                <Package size={18} /> Skincare Catalogue ({products.length})
+                <Package size={18} /> Skincare Products ({products.length})
               </button>
 
               <button
@@ -238,6 +453,12 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               >
                 <FileText size={18} /> B2B Quote Leads ({quotes.length})
               </button>
+              <button
+                className={`admin-nav-btn ${activeTab === 'enquiries' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('enquiries'); setMobileMenuOpen(false); }}
+              >
+                <FileText size={18} /> Contact & Consulting Enquiries
+              </button>
 
               <button
                 className={`admin-nav-btn ${activeTab === 'tech' ? 'active' : ''}`}
@@ -258,6 +479,16 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 onClick={() => { setActiveTab('academy'); setMobileMenuOpen(false); }}
               >
                 <GraduationCap size={18} /> FAAASt Academy
+              </button>
+
+              <button className={`admin-nav-btn ${activeTab === 'doctors' ? 'active' : ''}`} onClick={() => { setActiveTab('doctors'); setMobileMenuOpen(false); }}>
+                <ShieldCheck size={18} /> Doctor Verification
+              </button>
+              <button className={`admin-nav-btn ${activeTab === 'partners' ? 'active' : ''}`} onClick={() => { setActiveTab('partners'); setMobileMenuOpen(false); }}>
+                <Users size={18} /> Channel Partners
+              </button>
+              <button className={`admin-nav-btn ${activeTab === 'commissions' ? 'active' : ''}`} onClick={() => { setActiveTab('commissions'); setMobileMenuOpen(false); }}>
+                <TrendingUp size={18} /> Partner Commissions
               </button>
 
               <div className="admin-sidebar-divider" />
@@ -316,7 +547,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                       </div>
 
                       <div className="admin-kpi-card">
-                        <span className="kpi-label">SKINCARE CATALOGUE</span>
+                        <span className="kpi-label">SKINCARE PRODUCTS</span>
                         <span className="kpi-value">{stats?.totalProducts || 0} Products</span>
                         <span className="kpi-subtext blue">Real-time Service Data</span>
                       </div>
@@ -365,13 +596,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
             )}
 
-            {/* TAB 2: SKINCARE CATALOGUE MANAGEMENT */}
+            {/* TAB 2: SKINCARE PRODUCTS MANAGEMENT */}
             {activeTab === 'products' && (
               <div className="tab-pane">
                 <div className="admin-section-card">
                   <div className="card-header-row" style={{ flexWrap: 'wrap', gap: '1rem' }}>
                     <div>
-                      <h3>Skincare Catalogue Management</h3>
+                      <h3>Skincare Products Management</h3>
                       <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Add, edit details, adjust B2B prices, and configure galleries.</p>
                     </div>
                     <button onClick={() => setShowAddModal(true)} className="btn btn-orange btn-pill" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -398,7 +629,8 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                           <th>Thumbnail</th>
                           <th>Product Name</th>
                           <th>Category</th>
-                          <th>B2B Price</th>
+                          <th>Price (INR)</th>
+                          <th>Audience</th>
                           <th>Size</th>
                           <th>Stock Status</th>
                           <th>Actions</th>
@@ -415,10 +647,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                               <td className="font-bold text-blue">{prod.name}</td>
                               <td><span className="cat-badge">{prod.category}</span></td>
                               <td className="font-bold">₹ {prod.price ? prod.price.toLocaleString('en-IN') : '1,500'}</td>
+                              <td><span className="cat-badge">{prod.audience === 'PROFESSIONAL' ? 'Professional' : 'Personal'}</span></td>
                               <td>{prod.size}</td>
                               <td>
                                 <button
-                                  onClick={() => updateProduct({ ...prod, inStock: !prod.inStock })}
+                                  onClick={() => updateProduct({ ...prod, stock: prod.inStock ? 0 : 1, inStock: !prod.inStock }).catch((error) => showNotification(error.message || 'Stock update failed.'))}
                                   className={`stock-toggler-btn ${prod.inStock ? 'in-stock' : 'out-stock'}`}
                                 >
                                   {prod.inStock ? 'In Stock' : 'Out of Stock'}
@@ -432,18 +665,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                   <button 
                                     onClick={() => {
                                       setImgManageProdId(prod.id);
-                                      setManageImages({
-                                        imageUrl: prod.imageUrl || '',
-                                        packagingUrl: prod.packagingUrl || '',
-                                        ingredientsUrl: prod.ingredientsUrl || ''
-                                      });
+                                      setManageImages({ files: [] });
                                     }} 
                                     className="admin-action-icon-btn img" 
                                     title="Manage gallery"
                                   >
                                     <Image size={14} />
                                   </button>
-                                  <button onClick={() => { if (window.confirm('Delete this product?')) deleteProduct(prod.id); }} className="admin-action-icon-btn delete" title="Delete product">
+                                  <button onClick={() => { if (window.confirm('Delete this product?')) deleteProduct(prod.id).then(() => showNotification('Product deactivated.')).catch((error) => showNotification(error.message || 'Product update failed.')); }} className="admin-action-icon-btn delete" title="Delete product">
                                     <Trash2 size={14} />
                                   </button>
                                 </div>
@@ -481,9 +710,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                           <th>Order ID</th>
                           <th>Customer Clinic</th>
                           <th>Order Date</th>
-                          <th>Total Paid</th>
+                          <th>Order Total</th>
                           <th>Status</th>
+                          <th>Payment</th>
                           <th>Modify Status</th>
+                          <th>Refund</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -504,20 +735,30 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                 </span>
                               </td>
                               <td>
+                                <span className={`status-pill ${(ord.paymentStatus || 'PENDING').toLowerCase()}`}>
+                                  {ord.paymentStatus || 'PENDING'}
+                                </span>
+                                {ord.refundedPaise > 0 && <div style={{ fontSize: 11, color: '#64748B' }}>Refunded ₹ {(ord.refundedPaise / 100).toLocaleString('en-IN')}</div>}
+                              </td>
+                              <td>
                                 <select
                                   value={ord.status}
-                                  onChange={(e) => {
-                                    updateOrderStatus(ord.id, e.target.value);
-                                    showNotification(`Order status updated to ${e.target.value}`);
-                                  }}
+                                  onChange={(e) => handleOrderStatusChange(ord.id, e.target.value)}
                                   style={{ padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.825rem' }}
                                 >
+                                  <option value="PENDING_PAYMENT">PENDING PAYMENT</option>
                                   <option value="PLACED">PLACED</option>
                                   <option value="CONFIRMED">CONFIRMED</option>
                                   <option value="PROCESSING">PROCESSING</option>
                                   <option value="SHIPPED">SHIPPED</option>
                                   <option value="DELIVERED">DELIVERED</option>
+                                  <option value="CANCELLED">CANCELLED</option>
                                 </select>
+                              </td>
+                              <td>
+                                {(ord.paymentStatus === 'PAID' || ord.paymentStatus === 'PARTIALLY_REFUNDED') ? (
+                                  <button className="btn btn-outline-blue btn-pill" onClick={() => issueOrderRefund(ord)}>Refund</button>
+                                ) : ord.paymentStatus === 'REFUNDED' ? 'Fully refunded' : '—'}
                               </td>
                             </tr>
                           ))}
@@ -552,14 +793,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                           <th>Practitioner</th>
                           <th>Clinic name</th>
                           <th>Contact Phone</th>
-                          <th>Verification Date</th>
+                          <th>Account Created</th>
                           <th>Status</th>
-                          <th>Verification Status</th>
+                          <th>Account Access</th>
                         </tr>
                       </thead>
                       <tbody>
                         {customers
-                          .filter(c => c.name.toLowerCase().includes(customerSearch.toLowerCase()) || c.clinicName.toLowerCase().includes(customerSearch.toLowerCase()))
+                          .filter(c => c.name.toLowerCase().includes(customerSearch.toLowerCase()) || (c.clinicName || '').toLowerCase().includes(customerSearch.toLowerCase()) || (c.email || '').toLowerCase().includes(customerSearch.toLowerCase()))
                           .map((cust) => (
                             <tr key={cust.id}>
                               <td className="font-bold text-blue">
@@ -578,8 +819,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                 <button
                                   onClick={() => {
                                     const nextStat = cust.status === 'Active' ? 'Suspended' : 'Active';
-                                    updateCustomerStatus(cust.id, nextStat);
-                                    showNotification(`Verification status modified for ${cust.name}`);
+                                    handleCustomerStatusChange(cust, nextStat);
                                   }}
                                   className={`stock-toggler-btn ${cust.status === 'Active' ? 'in-stock' : 'out-stock'}`}
                                 >
@@ -626,18 +866,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                             <td>
                               <select
                                 value={q.status}
-                                onChange={(e) => {
-                                  updateQuoteStatus(q.id, e.target.value);
-                                  showNotification(`Lead verification status changed to ${e.target.value}`);
-                                }}
+                                onChange={(e) => handleQuoteStatusChange(q.id, e.target.value)}
                                 style={{ padding: '0.35rem 0.5rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.825rem' }}
                               >
-                                <option value="New">New Lead</option>
-                                <option value="Contacted">Contacted</option>
-                                <option value="Demo Scheduled">Demo Scheduled</option>
-                                <option value="Proposal Sent">Proposal Sent</option>
-                                <option value="Closed Won">Closed Won</option>
-                                <option value="Archived">Archived</option>
+                                <option value="NEW">New Lead</option>
+                                <option value="CONTACTED">Contacted</option>
+                                <option value="PROPOSAL_SENT">Proposal Sent</option>
+                                <option value="COMPLETED">Completed</option>
+                                <option value="CLOSED">Closed</option>
                               </select>
                             </td>
                           </tr>
@@ -771,15 +1007,173 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
             {activeTab === 'academy' && (
               <div className="tab-pane">
                 <div className="admin-section-card">
-                  <h3>FAAASt Academy Training Schedules</h3>
-                  <p style={{ fontSize: '0.85rem', color: '#64748B' }}>
-                    Publish new clinical laser certification batches, review enrollment counts, and publish course syllabi.
-                  </p>
-                  <div style={{ padding: '2rem 1rem', textAlign: 'center', backgroundColor: '#F8FAFC', borderRadius: '12px', marginTop: '1rem', border: '1px dashed #CBD5E1' }}>
-                    <GraduationCap size={40} color="#0B4DA2" style={{ marginBottom: '0.5rem' }} />
-                    <h4>FAAASt Academy Registration System Online</h4>
-                    <p style={{ fontSize: '0.85rem', color: '#64748B', maxWidth: '400px', margin: '0.5rem auto' }}>Training schedules are synchronized with the dermatological council certification dashboard.</p>
-                  </div>
+                  <h3>FAAASt Academy Applications</h3>
+                  <p style={{ fontSize: '0.85rem', color: '#64748B' }}>Review training applications submitted through course registration forms.</p>
+                  {leadLoading ? <p>Loading Academy applications...</p> : academyApplications.length === 0 ? <p>No Academy applications found.</p> : (
+                    <div className="table-responsive">
+                      <table className="admin-table">
+                        <thead><tr><th>Applicant</th><th>Course</th><th>Contact</th><th>Qualification</th><th>City</th><th>Submitted</th><th>Status</th></tr></thead>
+                        <tbody>
+                          {academyApplications.map((item) => (
+                            <tr key={item.id}>
+                              <td><strong>{item.fullName}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{item.email}</div></td>
+                              <td>{item.courseTitleSnapshot || item.course?.title || 'Academy course'}</td>
+                              <td>{item.phone}</td>
+                              <td>{item.qualification}</td>
+                              <td>{item.city || '—'}</td>
+                              <td>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-IN') : '—'}</td>
+                              <td>
+                                <select value={item.status || 'NEW'} onChange={(event) => handleAcademyStatusChange(item.id, event.target.value)} style={{ padding: '0.35rem 0.5rem', borderRadius: 8, border: '1px solid #CBD5E1' }}>
+                                  <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="ENROLLED">Enrolled</option><option value="REJECTED">Rejected</option>
+                                </select>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'enquiries' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Contact & Consulting Enquiries</h3>
+                  <p style={{ fontSize: '0.85rem', color: '#64748B' }}>Messages from the Contact and Practice & Clinic Consulting forms.</p>
+                  {leadLoading ? <p>Loading enquiries...</p> : enquiries.length === 0 ? <p>No enquiries found.</p> : (
+                    <div style={{ display: 'grid', gap: 12 }}>
+                      {enquiries.map((item) => (
+                        <div key={item.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                            <div>
+                              <strong>{item.fullName}</strong>
+                              <div style={{ fontSize: 12, color: '#64748B' }}>{item.email} · {item.phone}</div>
+                              <div style={{ marginTop: 6, color: '#0B4DA2', fontWeight: 700 }}>{item.subject}</div>
+                            </div>
+                            <div style={{ minWidth: 160 }}>
+                              <select value={item.status || 'NEW'} onChange={(event) => handleEnquiryStatusChange(item.id, event.target.value)} style={{ width: '100%', padding: '0.45rem', borderRadius: 8, border: '1px solid #CBD5E1' }}>
+                                <option value="NEW">New</option><option value="CONTACTED">Contacted</option><option value="CLOSED">Closed</option>
+                              </select>
+                              <div style={{ fontSize: 11, color: '#64748B', marginTop: 6 }}>{item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN') : ''}</div>
+                            </div>
+                          </div>
+                          <p style={{ color: '#475569', whiteSpace: 'pre-wrap', margin: '0.9rem 0 0' }}>{item.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'doctors' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Medical Professional Verification</h3>
+                  <p style={{ color: '#64748B' }}>Review submitted professional details and supporting documents before granting professional product access.</p>
+                  {accessLoading ? <p>Loading verification requests...</p> : doctorRequests.length === 0 ? <p>No verification requests found.</p> : doctorRequests.map((request) => (
+                    <div key={request.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', marginTop: '1rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                        <div><strong>{request.user?.fullName || 'Applicant'}</strong><div>{request.user?.email}</div><div>Licence: {request.licenseNumber}</div><div>Clinic: {request.clinicName}</div></div>
+                        <strong>{request.status}</strong>
+                      </div>
+                      <div style={{ marginTop: 10 }}>
+                        {(request.documents || []).map((doc) => (
+                          <div key={doc.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
+                            <span>{doc.documentType.replaceAll('_', ' ')} · {doc.originalName}</span>
+                            <button className="btn btn-outline-blue btn-pill" onClick={() => downloadDoctorDocument(doc.id)}>View document</button>
+                          </div>
+                        ))}
+                        {!request.documents?.length && <p style={{ color: '#B45309' }}>No supporting documents uploaded yet.</p>}
+                      </div>
+                      {request.status !== 'APPROVED' && (
+                        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                          <button className="btn btn-primary btn-pill" disabled={!request.documents?.length} onClick={() => reviewDoctor(request.id, 'APPROVED')}>Approve</button>
+                          <button className="btn btn-outline-blue btn-pill" onClick={() => reviewDoctor(request.id, 'REJECTED')}>Reject</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'partners' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Channel Partner Applications & Territories</h3>
+                  <p style={{ color: '#64748B' }}>Review partner applications, approve accounts, and assign multiple six-digit PIN codes.</p>
+                  {accessLoading ? <p>Loading partner applications...</p> : partnerApplications.length === 0 ? <p>No partner applications found.</p> : partnerApplications.map((application) => (
+                    <div key={application.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', marginTop: '1rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                        <div><strong>{application.businessName}</strong><div>{application.contactName} · {application.phone}</div><div>{application.email}</div><div>{application.address}, {application.city}, {application.state}</div></div>
+                        <strong>{application.status}</strong>
+                      </div>
+                      {application.status !== 'APPROVED' && (
+                        <div style={{ display: 'grid', gap: 8, marginTop: 12, maxWidth: 360 }}>
+                          <label style={{ display: 'grid', gap: 5, color: '#334155', fontWeight: 700 }}>Commission rate (%)
+                            <input type="number" min="0.01" max="100" step="0.01" required value={partnerRateInputs[application.id] || ''} onChange={(e) => setPartnerRateInputs((current) => ({ ...current, [application.id]: e.target.value }))} placeholder="Enter agreed rate" />
+                          </label>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button className="btn btn-primary btn-pill" onClick={() => reviewPartner(application.id, 'APPROVED')}>Approve</button>
+                            <button className="btn btn-outline-blue btn-pill" onClick={() => reviewPartner(application.id, 'REJECTED')}>Reject</button>
+                          </div>
+                        </div>
+                      )}
+                      {application.user?.channelPartner?.id && application.user.channelPartner.status === 'APPROVED' && (
+                        <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>
+                          <label style={{ fontWeight: 700, color: '#334155' }}>Territory PIN codes (comma or new-line separated)</label>
+                          <textarea rows={3} value={partnerPinInputs[application.user.channelPartner.id] || ''} onChange={(e) => setPartnerPinInputs((current) => ({ ...current, [application.user.channelPartner.id]: e.target.value }))} placeholder="600001, 600002, 600003" />
+                          <button className="btn btn-primary btn-pill" onClick={() => savePartnerPins(application.user.channelPartner.id)}>Save PIN allocations</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'commissions' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <h3>Partner Commission Review & Payouts</h3>
+                  <p style={{ color: '#64748B' }}>Review pending commissions, approve eligible records, and record a payout reference only after the transfer has been completed.</p>
+                  {accessLoading ? <p>Loading commissions...</p> : commissionRecords.length === 0 ? <p>No partner commission records found.</p> : (
+                    <div className="table-responsive">
+                      <table className="admin-table">
+                        <thead>
+                          <tr><th>Partner</th><th>Order</th><th>Territory PIN</th><th>Rate</th><th>Commission</th><th>Status</th><th>Action</th></tr>
+                        </thead>
+                        <tbody>
+                          {commissionRecords.map((commission) => (
+                            <tr key={commission.id}>
+                              <td><strong>{commission.partner?.user?.fullName || 'Partner'}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{commission.partner?.user?.email}</div></td>
+                              <td>{commission.order?.orderNumber || commission.orderId}</td>
+                              <td>{commission.pinCode}</td>
+                              <td>{(commission.rateBps / 100).toFixed(2)}%</td>
+                              <td className="font-bold">₹ {(commission.amountPaise / 100).toLocaleString('en-IN')}</td>
+                              <td>
+                                <span className={`status-pill ${commission.status.toLowerCase()}`}>{commission.status}</span>
+                                {commission.status === 'PAID' && (commission.order?.paymentStatus === 'REFUNDED' || commission.order?.paymentStatus === 'PARTIALLY_REFUNDED') && (
+                                  <div style={{ color: '#B45309', fontSize: 11, marginTop: 4 }}>Order refunded; payout recovery needs manual handling.</div>
+                                )}
+                              </td>
+                              <td>
+                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                  {commission.status === 'PENDING' && <button className="btn btn-primary btn-pill" onClick={() => updateCommissionStatus(commission.id, 'APPROVED')}>Approve</button>}
+                                  {commission.status === 'APPROVED' && <button className="btn btn-primary btn-pill" onClick={() => updateCommissionStatus(commission.id, 'PAID')}>Mark paid</button>}
+                                  {(commission.status === 'PENDING' || commission.status === 'APPROVED') && <button className="btn btn-outline-blue btn-pill" onClick={() => updateCommissionStatus(commission.id, 'REVERSED')}>Reverse</button>}
+                                  {commission.status === 'PAID' && <span style={{ color: '#64748B', fontSize: 12 }}>Payout recorded {commission.paidAt ? new Date(commission.paidAt).toLocaleDateString('en-IN') : ''}</span>}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -814,7 +1208,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>B2B Price (INR) *</label>
+                <label>Price (INR) *</label>
                 <input type="number" required value={newProdData.price} onChange={(e) => setNewProdData({ ...newProdData, price: e.target.value })} />
               </div>
 
@@ -824,10 +1218,15 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>Stock Status</label>
-                <select value={newProdData.inStock ? 'true' : 'false'} onChange={(e) => setNewProdData({ ...newProdData, inStock: e.target.value === 'true' })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
-                  <option value="true">In Stock</option>
-                  <option value="false">Out of Stock</option>
+                <label>Available stock quantity *</label>
+                <input type="number" min="0" required value={newProdData.stock} onChange={(e) => setNewProdData({ ...newProdData, stock: e.target.value })} />
+              </div>
+
+              <div className="form-group">
+                <label>Product audience *</label>
+                <select value={newProdData.audience} onChange={(e) => setNewProdData({ ...newProdData, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  <option value="PERSONAL">Premium personal skincare</option>
+                  <option value="PROFESSIONAL">Professional skincare (verified doctors)</option>
                 </select>
               </div>
 
@@ -838,7 +1237,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
               <div className="full-width" style={{ marginTop: '0.5rem' }}>
                 <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem' }}>
-                  Publish Product to Catalogue
+                  Publish Product to Products
                 </button>
               </div>
             </form>
@@ -881,10 +1280,15 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>Stock Status</label>
-                <select value={editingProduct.inStock ? 'true' : 'false'} onChange={(e) => setEditingProduct({ ...editingProduct, inStock: e.target.value === 'true' })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
-                  <option value="true">In Stock</option>
-                  <option value="false">Out of Stock</option>
+                <label>Available stock quantity *</label>
+                <input type="number" min="0" required value={editingProduct.stock ?? 0} onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })} />
+              </div>
+
+              <div className="form-group">
+                <label>Product audience *</label>
+                <select value={editingProduct.audience || 'PERSONAL'} onChange={(e) => setEditingProduct({ ...editingProduct, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  <option value="PERSONAL">Premium personal skincare</option>
+                  <option value="PROFESSIONAL">Professional skincare (verified doctors)</option>
                 </select>
               </div>
 
@@ -895,7 +1299,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
               <div className="full-width" style={{ marginTop: '0.5rem' }}>
                 <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem' }}>
-                  Save Catalogue Changes
+                  Save Products Changes
                 </button>
               </div>
             </form>
@@ -913,21 +1317,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
             </div>
 
             <form onSubmit={handleSaveProductImages} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Configure the 3 separate image types rendered in the Skincare Detail View gallery:</p>
-              
+              <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Upload up to five product images. The first image is used as the product thumbnail; additional images appear in the product gallery.</p>
               <div className="form-group">
-                <label>Image Type 1: Main Product Image URL</label>
-                <input type="text" required value={manageImages.imageUrl} onChange={(e) => setManageImages({ ...manageImages, imageUrl: e.target.value })} />
+                <label>Product images (JPEG, PNG or WebP; maximum 5 files)</label>
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setManageImages({ files: Array.from(e.target.files || []).slice(0, 5) })} />
               </div>
-
-              <div className="form-group">
-                <label>Image Type 2: Product Packaging Image URL</label>
-                <input type="text" required value={manageImages.packagingUrl} onChange={(e) => setManageImages({ ...manageImages, packagingUrl: e.target.value })} />
-              </div>
-
-              <div className="form-group">
-                <label>Image Type 3: Ingredients & Formula Image URL</label>
-                <input type="text" required value={manageImages.ingredientsUrl} onChange={(e) => setManageImages({ ...manageImages, ingredientsUrl: e.target.value })} />
+              <div style={{ color: '#334155', fontSize: 13 }}>
+                {manageImages.files?.length ? manageImages.files.map((file) => <div key={file.name + file.size}>{file.name}</div>) : 'No new images selected.'}
               </div>
 
               <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem', marginTop: '0.5rem' }}>

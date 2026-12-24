@@ -214,11 +214,11 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                 <div className="qty-picker-row">
                   <span className="qty-label">Quantity:</span>
                   <div className="qty-picker">
-                    <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">
+                    <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity" disabled={!product.inStock}>
                       <Minus size={16} />
                     </button>
                     <span>{qty}</span>
-                    <button onClick={() => setQty((q) => q + 1)} aria-label="Increase quantity">
+                    <button onClick={() => setQty((q) => q + 1)} aria-label="Increase quantity" disabled={!product.inStock}>
                       <Plus size={16} />
                     </button>
                   </div>
@@ -228,13 +228,14 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                   <button
                     onClick={handleAddToCart}
                     className={`btn-add-to-cart-lg ${inCartQty > 0 ? 'added' : ''}`}
+                    disabled={!product.inStock}
                   >
                     <ShoppingCart size={18} />
-                    {inCartQty > 0 ? `In Cart (${inCartQty}) - Add ${qty} More` : 'Add to Cart'}
+                    {!product.inStock ? 'Out of Stock' : inCartQty > 0 ? `In Cart (${inCartQty}) - Add ${qty} More` : 'Add to Cart'}
                   </button>
 
-                  <button onClick={handleBuyNow} className="btn-buy-now-lg">
-                    <Zap size={18} /> Buy Now
+                  <button onClick={handleBuyNow} className="btn-buy-now-lg" disabled={!product.inStock}>
+                    <Zap size={18} /> {product.inStock ? 'Buy Now' : 'Unavailable'}
                   </button>
                 </div>
               </div>

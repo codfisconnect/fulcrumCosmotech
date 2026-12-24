@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { X, FileText, CheckCircle, Send } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
-import { supabase, isSupabaseConfigured, localAuthStore } from '../lib/supabase';
 import { REAL_TECHNOLOGIES } from '../data/realData';
 import { apiFetch } from '../lib/api';
 
@@ -10,6 +9,7 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -48,57 +48,25 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
 
     try {
-      // POST quote request to Spring Boot backend
-      try {
-        await apiFetch('/api/quotes', {
-          method: 'POST',
-          body: JSON.stringify({
-            fullName: formData.fullName,
-            email: formData.email,
-            phone: formData.phone,
-            clinicName: formData.clinicName,
-            city: formData.city,
-            interestedDevice: formData.interestedDevice,
-            notes: formData.notes
-          })
-        });
-      } catch (err) {
-        console.error("Backend quote submission failed:", err);
-      }
-
-      if (isSupabaseConfigured) {
-        await supabase.from('quote_requests').insert([
-          {
-            user_id: user?.id || null,
-            full_name: formData.fullName,
-            email: formData.email,
-            phone: formData.phone,
-            clinic_name: formData.clinicName,
-            city: formData.city,
-            interested_device: formData.interestedDevice,
-            notes: formData.notes
-          }
-        ]);
-      }
-      
-      // Save to local store for demo persistence
-      localAuthStore.saveQuote({
-        user_id: user?.id || null,
-        full_name: formData.fullName,
-        email: formData.email,
-        phone: formData.phone,
-        clinic_name: formData.clinicName,
-        city: formData.city,
-        interested_device: formData.interestedDevice,
-        notes: formData.notes
+      await apiFetch('/api/quotes', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName: formData.fullName,
+          email: formData.email,
+          phone: formData.phone,
+          clinicName: formData.clinicName,
+          city: formData.city,
+          interestedDevice: formData.interestedDevice,
+          notes: formData.notes,
+        }),
       });
-
       confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
       setSubmitted(true);
     } catch (err) {
-      console.error(err);
+      setError(err.message || 'Unable to submit your quote request. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -261,6 +229,7 @@ export const QuoteModal = ({ isOpen, onClose, selectedDeviceName }) => {
                 />
               </div>
 
+              {error && <p role="alert" style={{ color: '#B91C1C', fontSize: 13 }}>{error}</p>}
               <button
                 type="submit"
                 disabled={loading}

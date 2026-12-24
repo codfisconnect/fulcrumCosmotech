@@ -12,7 +12,9 @@ export const CartDrawer = ({ setActivePage }) => {
     closeCart,
     updateQuantity,
     removeFromCart,
-    openCheckout
+    openCheckout,
+    cartError,
+    cartLoading
   } = useCart();
 
   if (!isCartOpen) return null;
@@ -37,13 +39,15 @@ export const CartDrawer = ({ setActivePage }) => {
 
         {/* Drawer Content */}
         <div className="cart-drawer-body">
+          {cartError && <p role="alert" style={{ color: '#991B1B', background: '#FEE2E2', borderRadius: 8, padding: '0.7rem 0.85rem', fontSize: 13 }}>{cartError}</p>}
+          {cartLoading && <p role="status" style={{ color: '#64748B', fontSize: 13 }}>Updating your cart…</p>}
           {cartItems.length === 0 ? (
             <div className="cart-empty-state">
               <div className="empty-icon-circle">
                 <ShoppingBag size={38} color="#94A3B8" />
               </div>
               <h4>Your Cart is Currently Empty</h4>
-              <p>Discover professional skincare serums, creams, and clinical formulations.</p>
+              <p>Explore skincare products selected for your needs.</p>
               <button
                 className="btn btn-primary btn-pill"
                 onClick={() => {
@@ -109,7 +113,7 @@ export const CartDrawer = ({ setActivePage }) => {
           <div className="cart-drawer-footer">
             <div className="cart-shipping-notice">
               <ShieldCheck size={16} color="#0B4DA2" />
-              <span>Complimentary Express Shipping on Clinical Formulations</span>
+              <span>Complimentary Express Shipping</span>
             </div>
 
             <div className="cart-subtotal-row">

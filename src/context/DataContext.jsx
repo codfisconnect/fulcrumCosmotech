@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { REAL_PRODUCTS, REAL_TECHNOLOGIES } from '../data/realData';
+import { REAL_TECHNOLOGIES } from '../data/realData';
 import { apiFetch } from '../lib/api';
 import { useAuth } from './AuthContext';
 
@@ -10,10 +10,24 @@ import clinicHero from "../assets/hero/hero-clinic.png";
 
 const DataContext = createContext();
 
+const mapBackendProduct = (product) => ({
+  ...product,
+  audience: product.audience || 'PERSONAL',
+  price: Number(product.pricePaise || 0) / 100,
+  formattedPrice: '₹ ' + (Number(product.pricePaise || 0) / 100).toLocaleString('en-IN'),
+  imageUrl: product.images?.[0]?.url || product.imageUrl || '/images/products/caffeine-hero.jpg',
+  galleryImages: product.images?.length ? product.images.map((image, index) => ({ id: image.id || index, label: image.altText || (index === 0 ? 'Product' : 'Gallery'), url: image.url })) : [{ id: 1, label: 'Product', url: product.imageUrl || '/images/products/caffeine-hero.jpg' }],
+  packagingUrl: product.images?.[1]?.url || product.packagingUrl || '',
+  ingredientsUrl: product.images?.[2]?.url || product.ingredientsUrl || '',
+  category: product.category?.name || product.category?.slug || product.category || 'SKINCARE',
+  categoryId: product.categoryId,
+  inStock: Number(product.stock || 0) > 0,
+});
+
 const STORAGE_KEYS = {
   PRODUCTS: 'fulcrum_products_v3',
   TECHNOLOGIES: 'fulcrum_technologies_v2',
-  HERO_SLIDES: 'fulcrum_hero_slides_v4', // Incremented version to reload defaults with 4th slide
+  HERO_SLIDES: 'fulcrum_hero_slides_v5', // Reload the updated homepage hero content
   ORDERS: 'fulcrum_orders_v2',
   QUOTES: 'fulcrum_quotes_v2',
   CUSTOMERS: 'fulcrum_customers_v2'
@@ -24,9 +38,9 @@ const defaultSlides = [
     id: "products",
     image: productsHero,
     targetPage: "products",
-    eyebrow: "PREMIUM PRODUCTS • CLINICAL FORMULATIONS",
+    eyebrow: "SKINCARE PRODUCTS",
     title: "Formulated for Superior Clinical Results.",
-    description: "Explore professional skincare solutions and medical-grade formulations engineered to complement aesthetic procedures.",
+    description: "Explore professional skincare solutions engineered to complement aesthetic procedures.",
     primaryBtn: "Explore Products",
     secondaryBtn: "Get a Quote",
     positionClass: "pos-right"
@@ -109,48 +123,11 @@ const defaultOrders = [
   }
 ];
 
-const defaultQuotes = [
-  {
-    id: 'LEAD-901',
-    name: 'Dr. Meera Kapur',
-    email: 'meera@kapurskin.com',
-    phone: '+91 98112 33445',
-    requestedDevice: 'Fulcrum Diode Master 808nm',
-    clinic: 'Kapur Skin & Laser Center, Delhi',
-    date: '2026-08-07',
-    status: 'New'
-  },
-  {
-    id: 'LEAD-902',
-    name: 'Dr. Rohan Deshmukh',
-    email: 'rohan@deshmukhaesthetics.com',
-    phone: '+91 97665 12345',
-    requestedDevice: 'Fulcrum Cosmofrax CO2 Fractional Laser',
-    clinic: 'Deshmukh Aesthetics, Mumbai',
-    date: '2026-08-06',
-    status: 'Contacted'
-  }
-];
 
-const defaultCustomers = [
-  { id: 'c_1', name: 'Dr. Rajesh Varma', email: 'user@fulcrum.com', phone: '+91 98765 43210', clinicName: 'Aura Medical Aesthetics', status: 'Active', joined: '2026-06-12' },
-  { id: 'c_2', name: 'Dr. Ananya Sen', email: 'ananya@aesthetica.in', phone: '+91 91234 56789', clinicName: 'Aesthetica Delhi', status: 'Active', joined: '2026-07-15' },
-  { id: 'c_3', name: 'Dr. Vikram Malhotra', email: 'drvikram@skinclinic.com', phone: '+91 93322 11000', clinicName: 'Malhotra Skin Clinic', status: 'Active', joined: '2026-08-01' }
-];
 export const DataProvider = ({ children }) => {
-  const [products, setProducts] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      const savedIds = new Set(parsed.map(p => p.id));
-      const newProducts = REAL_PRODUCTS.filter(p => !savedIds.has(p.id));
-      if (newProducts.length > 0) {
-        return [...parsed, ...newProducts];
-      }
-      return parsed;
-    }
-    return REAL_PRODUCTS;
-  });
+  // Product access is driven by the authenticated API, never by a local seed/cache.
+  // This prevents unverified users seeing professional inventory during initial load.
+  const [products, setProducts] = useState([]);
 
   const [technologies, setTechnologies] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.TECHNOLOGIES);
@@ -187,35 +164,40 @@ export const DataProvider = ({ children }) => {
       try {
         const fetchedOrders = await apiFetch('/api/orders');
         if (fetchedOrders && Array.isArray(fetchedOrders)) {
-          const mapped = fetchedOrders.map(ord => {
-            const shortId = ord.id ? ord.id.toString().split('-')[0].toUpperCase() : 'FC-ORD-' + Math.floor(Math.random() * 100000);
-            const fullOrderId = ord.id ? `FC-SKIN-2026-${shortId}` : 'FC-SKIN-2026-PEND';
+          const mapped = fetchedOrders.map((ord) => {
+            const shipping = ord.shippingSnapshot || {};
+            const orderNumber = ord.orderNumber || ord.id || 'Order';
+            const orderDate = ord.createdAt ? new Date(ord.createdAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+            const status = ord.orderStatus || 'PENDING_PAYMENT';
             return {
-              id: fullOrderId,
+              id: orderNumber,
               rawId: ord.id,
-              customer: ord.fullName || 'Customer',
-              email: ord.email,
-              phone: ord.phone,
-              clinicName: ord.clinicName,
-              address: ord.address,
-              city: ord.city,
-              postalCode: ord.postalCode,
-              paymentMethod: ord.paymentMethod,
-              total: ord.totalAmount || 0,
-              status: ord.status || 'Pending',
-              date: ord.createdAt ? ord.createdAt.split('T')[0] : new Date().toISOString().split('T')[0],
-              trackingNo: (ord.status?.toLowerCase() === 'shipped' || ord.status?.toLowerCase() === 'delivered') ? `EXP-BLR-${shortId}` : 'Pending Shipment',
+              orderNumber,
+              customer: shipping.fullName || ord.user?.fullName || 'Customer',
+              email: ord.user?.email || '',
+              phone: shipping.phone || ord.user?.phone || '',
+              clinicName: shipping.clinicName || ord.user?.clinicName || '',
+              address: [shipping.line1, shipping.line2, shipping.city, shipping.state, shipping.postalCode].filter(Boolean).join(', '),
+              city: shipping.city || '',
+              postalCode: shipping.postalCode || '',
+              paymentMethod: ord.paymentMethod || 'RAZORPAY',
+              paymentStatus: ord.paymentStatus || 'PENDING',
+              refundedPaise: Number(ord.refundedPaise || 0),
+              total: Number(ord.totalPaise || 0) / 100,
+              status,
+              date: orderDate,
+              trackingNo: (status === 'SHIPPED' || status === 'DELIVERED') ? orderNumber : 'Pending Shipment',
               estDelivery: ord.createdAt ? new Date(new Date(ord.createdAt).getTime() + 4 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : 'To be calculated',
-              items: (ord.items || []).map(item => {
-                const matchedProduct = products.find(p => p.id === item.productId || p.slug === item.productId);
+              items: (ord.items || []).map((item) => {
+                const matchedProduct = products.find((p) => p.id === item.productId || p.slug === item.productId);
                 return {
                   productId: item.productId,
-                  name: item.productName || 'Clinical Formulation',
+                  name: item.productName || 'Skincare product',
                   qty: item.quantity,
-                  price: item.price || 0,
-                  img: matchedProduct ? matchedProduct.imageUrl : '/images/products/caffeine-hero.jpg'
+                  price: Number(item.unitPricePaise || 0) / 100,
+                  img: matchedProduct ? matchedProduct.imageUrl : '/images/products/caffeine-hero.jpg',
                 };
-              })
+              }),
             };
           });
           setOrders(mapped);
@@ -232,35 +214,91 @@ export const DataProvider = ({ children }) => {
     refreshOrders();
   }, [user, products]);
 
-  const [quotes, setQuotes] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.QUOTES);
-    return saved ? JSON.parse(saved) : defaultQuotes;
-  });
+  const [quotes, setQuotes] = useState([]);
 
-  const [customers, setCustomers] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
-    return saved ? JSON.parse(saved) : defaultCustomers;
-  });
+  const [customers, setCustomers] = useState([]);
 
   useEffect(() => {
+    let active = true;
     const loadProducts = async () => {
       try {
-        const data = await apiFetch('/api/products');
-        if (data && Array.isArray(data)) {
-          setProducts(data);
-        }
+        const allRows = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const data = await apiFetch('/api/products?page=' + page + '&limit=50');
+          const rows = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+          allRows.push(...rows);
+          totalPages = Number(data?.pagination?.totalPages || 1);
+          page += 1;
+        } while (page <= totalPages && page <= 20);
+        if (active) setProducts(allRows.map(mapBackendProduct));
       } catch (err) {
-        console.error("Failed to load products from backend API, falling back to local data:", err);
+        console.error("Failed to load authorized products from the backend:", err);
+        if (active) setProducts([]);
       }
     };
     loadProducts();
-  }, []);
+    return () => { active = false; };
+  }, [user?.id, user?.doctorVerification?.status]);
+
+  useEffect(() => {
+    let active = true;
+    const loadQuotes = async () => {
+      if (user?.role !== 'ADMIN') {
+        setQuotes([]);
+        return;
+      }
+      try {
+        const data = await apiFetch('/api/admin/quotes');
+        if (!active) return;
+        setQuotes((Array.isArray(data) ? data : []).map((quote) => ({
+          ...quote,
+          name: quote.fullName || 'Applicant',
+          requestedDevice: quote.interestedDevice,
+          clinic: [quote.clinicName, quote.city].filter(Boolean).join(', '),
+          date: quote.createdAt ? new Date(quote.createdAt).toISOString().split('T')[0] : '',
+        })));
+      } catch (error) {
+        console.error('Failed to load quote requests from backend:', error);
+        if (active) setQuotes([]);
+      }
+    };
+    loadQuotes();
+    return () => { active = false; };
+  }, [user?.id, user?.role]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCustomers = async () => {
+      if (user?.role !== 'ADMIN') {
+        setCustomers([]);
+        return;
+      }
+      try {
+        const data = await apiFetch('/api/admin/customers');
+        if (!active) return;
+        setCustomers((Array.isArray(data) ? data : []).map((customer) => ({
+          ...customer,
+          name: customer.fullName || 'Customer',
+          status: customer.isActive ? 'Active' : 'Suspended',
+          joined: customer.createdAt ? new Date(customer.createdAt).toISOString().split('T')[0] : '',
+          totalSpent: Number(customer.totalSpentPaise || 0) / 100,
+        })));
+      } catch (error) {
+        console.error('Failed to load customer accounts from backend:', error);
+        if (active) setCustomers([]);
+      }
+    };
+    loadCustomers();
+    return () => { active = false; };
+  }, [user?.id, user?.role]);
 
   useEffect(() => {
     const loadTechnologies = async () => {
       try {
         const data = await apiFetch('/api/technologies');
-        if (data && Array.isArray(data)) {
+        if (Array.isArray(data) && data.length > 0) {
           setTechnologies(data);
         }
       } catch (err) {
@@ -286,27 +324,113 @@ export const DataProvider = ({ children }) => {
     // Orders are database persisted now
   }, [orders]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(quotes));
-  }, [quotes]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
-  }, [customers]);
-
-  // Skincare CRUD methods
-  const addProduct = (newProd) => {
-    setProducts((prev) => [newProd, ...prev]);
-  };
-
-  const updateProduct = (updatedProd) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === updatedProd.id ? updatedProd : p))
+  // Product CRUD is persisted through the backend API.
+  const resolveCategoryId = async (categoryName) => {
+    const name = String(categoryName || 'Skincare').trim();
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const categories = await apiFetch('/api/categories');
+    const existing = (Array.isArray(categories) ? categories : []).find((category) =>
+      category.slug === slug || category.name.toLowerCase() === name.toLowerCase()
     );
+    if (existing) return existing.id;
+    const created = await apiFetch('/api/categories', {
+      method: 'POST',
+      body: JSON.stringify({ slug: slug || 'skincare', name, sortOrder: 0, isActive: true }),
+    });
+    return created.id;
   };
 
-  const deleteProduct = (prodId) => {
-    setProducts((prev) => prev.filter((p) => p.id !== prodId));
+  const addProduct = async (newProd) => {
+    const categoryId = newProd.categoryId || await resolveCategoryId(newProd.category);
+    const price = Number(newProd.price ?? 0);
+    const created = await apiFetch('/api/products', {
+      method: 'POST',
+      body: JSON.stringify({
+        slug: newProd.slug || String(newProd.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        name: newProd.name,
+        description: newProd.description,
+        categoryId,
+        pricePaise: Math.round(price * 100),
+        stock: Number(newProd.stock ?? (newProd.inStock ? 1 : 0)),
+        size: newProd.size || null,
+        isFeatured: Boolean(newProd.isFeatured),
+        isActive: true,
+        audience: newProd.audience === 'PROFESSIONAL' ? 'PROFESSIONAL' : 'PERSONAL',
+      }),
+    });
+    const product = mapBackendProduct(created);
+    setProducts((prev) => [product, ...prev.filter((item) => item.id !== product.id)]);
+    return product;
+  };
+
+  const updateProduct = async (updatedProd) => {
+    const current = products.find((product) => product.id === updatedProd.id);
+    const payload = {};
+    if (updatedProd.name !== undefined) payload.name = updatedProd.name;
+    if (updatedProd.slug !== undefined) payload.slug = updatedProd.slug;
+    if (updatedProd.description !== undefined) payload.description = updatedProd.description;
+    if (updatedProd.category !== undefined && updatedProd.category !== current?.category) {
+      payload.categoryId = await resolveCategoryId(updatedProd.category);
+    } else if (updatedProd.categoryId) {
+      payload.categoryId = updatedProd.categoryId;
+    }
+    if (updatedProd.price !== undefined) payload.pricePaise = Math.round(Number(updatedProd.price) * 100);
+    if (updatedProd.size !== undefined) payload.size = updatedProd.size;
+    const requestedStock = updatedProd.stock !== undefined
+      ? Number(updatedProd.stock)
+      : updatedProd.inStock !== undefined && updatedProd.inStock !== current?.inStock
+        ? (updatedProd.inStock ? 1 : 0)
+        : undefined;
+    if (requestedStock !== undefined && (!Number.isInteger(requestedStock) || requestedStock < 0)) {
+      throw new Error('Stock quantity must be a non-negative whole number.');
+    }
+    if (updatedProd.audience !== undefined) payload.audience = updatedProd.audience;
+    if (updatedProd.isFeatured !== undefined) payload.isFeatured = updatedProd.isFeatured;
+    if (updatedProd.isActive !== undefined) payload.isActive = updatedProd.isActive;
+    let savedProduct = current;
+    if (Object.keys(payload).length > 0) {
+      savedProduct = await apiFetch('/api/products/' + updatedProd.id, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    }
+    if (requestedStock !== undefined && requestedStock !== Number(current?.stock ?? 0)) {
+      await apiFetch('/api/products/' + updatedProd.id + '/stock/adjust', {
+        method: 'POST',
+        body: JSON.stringify({
+          delta: requestedStock - Number(current?.stock ?? 0),
+          reason: 'MANUAL_ADJUSTMENT',
+          note: 'Inventory updated by administrator from the product management screen.',
+        }),
+      });
+      savedProduct = await apiFetch('/api/products/' + updatedProd.id);
+    } else if (!savedProduct) {
+      return current;
+    }
+    const product = mapBackendProduct(savedProduct);
+    setProducts((prev) => prev.map((item) => item.id === product.id ? product : item));
+    return product;
+  };
+
+  const deleteProduct = async (prodId) => {
+    const saved = await apiFetch('/api/products/' + prodId, {
+      method: 'PUT',
+      body: JSON.stringify({ isActive: false }),
+    });
+    setProducts((prev) => prev.filter((product) => product.id !== prodId));
+    return saved;
+  };
+
+  const uploadProductImages = async (productId, files) => {
+    if (!files?.length) throw new Error('Choose at least one image to upload.');
+    if (files.length > 5) throw new Error('You can upload up to five images at a time.');
+    const body = new FormData();
+    files.forEach((file) => body.append('images', file));
+    await apiFetch('/api/products/' + productId + '/images', { method: 'POST', body });
+    const updated = await apiFetch('/api/products/' + productId);
+    const product = mapBackendProduct(updated);
+    setProducts((prev) => prev.map((item) => item.id === product.id ? product : item));
+    return product;
   };
 
   // Hero content methods
@@ -321,10 +445,17 @@ export const DataProvider = ({ children }) => {
     setQuotes((prev) => [{ id: 'LEAD-' + Date.now(), date: new Date().toISOString().split('T')[0], status: 'New', ...lead }, ...prev]);
   };
 
-  const updateQuoteStatus = (leadId, newStatus) => {
-    setQuotes((prev) =>
-      prev.map((q) => (q.id === leadId ? { ...q, status: newStatus } : q))
-    );
+  const updateQuoteStatus = async (leadId, newStatus) => {
+    const updated = await apiFetch('/api/admin/quotes/' + leadId + '/status', {
+      method: 'PUT',
+      body: JSON.stringify({ status: newStatus }),
+    });
+    setQuotes((prev) => prev.map((quote) => quote.id === leadId ? {
+      ...quote,
+      ...updated,
+      status: updated.status,
+    } : quote));
+    return updated;
   };
 
   // Order methods
@@ -353,10 +484,16 @@ export const DataProvider = ({ children }) => {
     setCustomers((prev) => [...prev, { id: 'c_' + Date.now(), joined: new Date().toISOString().split('T')[0], status: 'Active', ...customer }]);
   };
 
-  const updateCustomerStatus = (custId, newStatus) => {
-    setCustomers((prev) =>
-      prev.map((c) => (c.id === custId ? { ...c, status: newStatus } : c))
-    );
+  const updateCustomerStatus = async (custId, newStatus) => {
+    const isActive = newStatus === 'Active';
+    const saved = await apiFetch('/api/admin/customers/' + custId + '/status', {
+      method: 'PUT',
+      body: JSON.stringify({ isActive }),
+    });
+    setCustomers((prev) => prev.map((customer) => (
+      customer.id === custId ? { ...customer, isActive: saved.isActive, status: saved.isActive ? 'Active' : 'Suspended' } : customer
+    )));
+    return saved;
   };
 
   return (
@@ -371,6 +508,7 @@ export const DataProvider = ({ children }) => {
         addProduct,
         updateProduct,
         deleteProduct,
+        uploadProductImages,
         updateHeroSlide,
         addQuoteLead,
         updateQuoteStatus,

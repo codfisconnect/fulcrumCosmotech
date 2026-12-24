@@ -22,6 +22,32 @@ enum Role {
   STAFF
 }
 
+enum ProductAudience {
+  PERSONAL
+  PROFESSIONAL
+}
+
+enum VerificationStatus {
+  NOT_SUBMITTED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PartnerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum CommissionStatus {
+  PENDING
+  APPROVED
+  PAID
+  REVERSED
+}
+
 enum OrderStatus {
   PENDING_PAYMENT
   PLACED
@@ -97,6 +123,9 @@ model User {
   adminActivityLogs     AdminActivityLog[]
   couponUsages          CouponUsage[]
   refundsCreated        Refund[]
+  doctorVerification    DoctorVerification?
+  partnerApplication    ChannelPartnerApplication?
+  channelPartner        ChannelPartner?
 
   @@index([role])
   @@map("users")
@@ -139,6 +168,7 @@ model Product {
   skinTypes         String[] @default([])
   usageInstructions String?
   isFeatured        Boolean  @default(false)
+  audience          ProductAudience @default(PERSONAL)
   isActive          Boolean  @default(true)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -372,6 +402,10 @@ model Order {
   items               OrderItem[]
   paymentTransactions PaymentTransaction[]
   refunds             Refund[]
+  channelPartnerId    String?
+  channelPartner      ChannelPartner? @relation(fields: [channelPartnerId], references: [id], onDelete: SetNull)
+  partnerPinCode      String?
+  partnerCommission   PartnerCommission?
   couponUsage         CouponUsage?
   statusHistory       OrderStatusHistory[]
 
@@ -540,19 +574,22 @@ model AcademyCourse {
 }
 
 model AcademyApplication {
-  id            String         @id @default(uuid())
-  userId        String?
-  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
-  courseId      String?
-  course        AcademyCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  fullName      String
-  email         String
-  phone         String
-  qualification String
-  city          String?
-  createdAt     DateTime       @default(now())
+  id                 String         @id @default(uuid())
+  userId             String?
+  user               User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  courseId           String?
+  course             AcademyCourse? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  courseTitleSnapshot String?
+  fullName           String
+  email              String
+  phone              String
+  qualification      String
+  city               String?
+  status             String         @default("NEW")
+  createdAt          DateTime       @default(now())
 
   @@index([courseId])
+  @@index([status, createdAt])
   @@map("academy_applications")
 }
 
@@ -565,10 +602,137 @@ model Enquiry {
   phone     String
   subject   String
   message   String
+  status    String   @default("NEW")
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+  @@index([status, createdAt])
   @@map("enquiries")
+}
+
+// =====================================================================
+// DOCTOR VERIFICATION & CHANNEL PARTNER PROGRAM
+// =====================================================================
+
+model DoctorVerification {
+  id            String             @id @default(uuid())
+  userId        String             @unique
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        VerificationStatus @default(NOT_SUBMITTED)
+  licenseNumber String?
+  clinicName    String?
+  submittedAt   DateTime?
+  reviewedAt    DateTime?
+  reviewedById  String?
+  reviewNote    String?
+  documents     DoctorVerificationDocument[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([status, submittedAt])
+  @@map("doctor_verifications")
+}
+
+model DoctorVerificationDocument {
+  id             String             @id @default(uuid())
+  verificationId String
+  verification   DoctorVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  documentType   String
+  storageKey     String
+  originalName   String
+  mimeType       String
+  sizeBytes      Int
+  createdAt      DateTime           @default(now())
+
+  @@index([verificationId])
+  @@map("doctor_verification_documents")
+}
+
+model ChannelPartnerApplication {
+  id           String        @id @default(uuid())
+  userId       String        @unique
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName String
+  contactName  String
+  phone        String
+  email        String
+  address      String
+  city         String
+  state        String
+  message      String?
+  status       PartnerStatus @default(PENDING)
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewNote   String?
+  partner      ChannelPartner?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@map("channel_partner_applications")
+}
+
+model ChannelPartner {
+  id                String             @id @default(uuid())
+  userId            String             @unique
+  user              User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  applicationId     String             @unique
+  application       ChannelPartnerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  status            PartnerStatus      @default(PENDING)
+  commissionRateBps Int                @default(0)
+  approvedAt        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  territories       PartnerTerritory[]
+  agreements        PartnerAgreement[]
+  orders            Order[]
+  commissions       PartnerCommission[]
+
+  @@index([status])
+  @@map("channel_partners")
+}
+
+model PartnerTerritory {
+  id         String         @id @default(uuid())
+  partnerId  String
+  partner    ChannelPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  pinCode    String         @unique
+  isActive   Boolean        @default(true)
+  assignedAt DateTime       @default(now())
+
+  @@index([partnerId, isActive])
+  @@map("partner_territories")
+}
+
+model PartnerAgreement {
+  id               String         @id @default(uuid())
+  partnerId        String
+  partner          ChannelPartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  agreementVersion String
+  acceptedAt       DateTime       @default(now())
+  acceptedIp       String?
+
+  @@unique([partnerId, agreementVersion])
+  @@map("partner_agreements")
+}
+
+model PartnerCommission {
+  id          String           @id @default(uuid())
+  partnerId   String
+  partner     ChannelPartner   @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  orderId     String           @unique
+  order       Order            @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  pinCode     String
+  rateBps     Int
+  amountPaise Int
+  status      CommissionStatus @default(PENDING)
+  approvedAt  DateTime?
+  paidAt      DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([partnerId, status, createdAt])
+  @@map("partner_commissions")
 }
 
 // =====================================================================

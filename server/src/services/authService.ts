@@ -16,6 +16,8 @@ const PUBLIC_USER_SELECT = {
   isActive: true,
   createdAt: true,
   updatedAt: true,
+  doctorVerification: { select: { status: true, submittedAt: true, reviewedAt: true, reviewNote: true } },
+  channelPartner: { select: { id: true, status: true, commissionRateBps: true } },
 } as const;
 
 export interface RegisterInput {
@@ -111,6 +113,8 @@ export async function loginUser(input: LoginInput) {
     isActive: user.isActive,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
+    doctorVerification: await prisma.doctorVerification.findUnique({ where: { userId: user.id }, select: { status: true, submittedAt: true, reviewedAt: true, reviewNote: true } }),
+    channelPartner: await prisma.channelPartner.findUnique({ where: { userId: user.id }, select: { id: true, status: true, commissionRateBps: true } }),
   };
 
   return { token, user: safeUser };

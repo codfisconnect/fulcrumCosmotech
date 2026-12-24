@@ -6,6 +6,7 @@ import './ECommerceProductsSection.css';
 
 export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) => {
   const { products } = useData();
+  const personalProducts = (products || []).filter((product) => (product.audience || 'PERSONAL') === 'PERSONAL').slice(0, 3);
   const { addToCart, buyNow, cartItems } = useCart();
 
   const getItemQuantityInCart = (productId) => {
@@ -28,15 +29,15 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
         {/* Section Header */}
         <div className="section-header">
           <span className="text-eyebrow">PREMIUM SKINCARE</span>
-          <h2 className="heading-lg">Professional Skincare, Made for Results</h2>
+          <h2 className="heading-lg">Premium Skincare for Your Daily Routine</h2>
           <p className="text-lead" style={{ marginTop: '0.5rem' }}>
-            Explore professional skincare formulations designed to complement modern aesthetic care.
+            Discover skincare products selected for everyday routines and personal care.
           </p>
         </div>
 
         {/* 3 Product Cards Grid */}
         <div className="skincare-products-grid">
-          {products.slice(0, 3).map((prod) => {
+          {personalProducts.map((prod) => {
             const inCartQty = getItemQuantityInCart(prod.id);
 
             return (
@@ -79,9 +80,12 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
                         e.stopPropagation();
                         addToCart(prod);
                       }}
+                      disabled={!prod.inStock}
                       className={`btn-add-cart ${inCartQty > 0 ? 'added' : ''}`}
                     >
-                      {inCartQty > 0 ? (
+                      {!prod.inStock ? (
+                        <>Out of Stock</>
+                      ) : inCartQty > 0 ? (
                         <>
                           <Check size={16} /> Added ({inCartQty})
                         </>
@@ -97,9 +101,10 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
                         e.stopPropagation();
                         buyNow(prod);
                       }}
+                      disabled={!prod.inStock}
                       className="btn-buy-now"
                     >
-                      <Zap size={16} /> Buy Now
+                      <Zap size={16} /> {prod.inStock ? 'Buy Now' : 'Unavailable'}
                     </button>
                   </div>
                 </div>
@@ -114,7 +119,7 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
             style={{ cursor: 'pointer' }}
           >
             <div className="explore-all-inner">
-              <span className="text-eyebrow">CATALOGUE</span>
+              <span className="text-eyebrow">SKINCARE COLLECTION</span>
               <h3>Explore All Products</h3>
               <div className="explore-all-icon-circle">
                 <ArrowRight size={20} color="#FFFFFF" />
@@ -129,7 +134,7 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
             onClick={() => setActivePage && setActivePage('products')}
             className="btn btn-outline-blue btn-pill"
           >
-            Explore Complete Skincare Catalogue <ArrowRight size={18} />
+            Explore All Skincare Products <ArrowRight size={18} />
           </button>
         </div>
 
