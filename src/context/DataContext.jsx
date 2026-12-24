@@ -439,12 +439,37 @@ export const DataProvider = ({ children }) => {
     return saved;
   };
 
-  const uploadProductImages = async (productId, files) => {
-    if (!files?.length) throw new Error('Choose at least one image to upload.');
-    if (files.length > 5) throw new Error('You can upload up to five images at a time.');
-    const body = new FormData();
-    files.forEach((file) => body.append('images', file));
-    await apiFetch('/api/products/' + productId + '/images', { method: 'POST', body });
+  const uploadProductImages = async (productId, files, imageUrl = '') => {
+    if (!files?.length && !imageUrl) throw new Error('Choose at least one image to upload, or paste an image URL.');
+    if (files?.length > 5) throw new Error('You can upload up to five images at a time.');
+    // Compress in the browser (max 1200px, JPEG) so uploads stay small,
+    // then send base64 JSON; the API stores files in Blob storage.
+    const encode = async (file) => {
+      if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error('Only JPEG, PNG, WebP or GIF images are allowed.');
+      let blob = file;
+      try {
+        const bmp = await createImageBitmap(file);
+        const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+        if (scale < 1 || file.size > 700 * 1024) {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(bmp.width * scale);
+          canvas.height = Math.round(bmp.height * scale);
+          canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+          blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85)) || file;
+        }
+      } catch (e) { /* fall back to the original file */ }
+      if (blob.size > 2 * 1024 * 1024) throw new Error('Each image must be under 2 MB. Please choose a smaller image.');
+      const dataUrl = await new Promise((res, rej) => {
+        const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob);
+      });
+      return { fileName: file.name, contentType: blob.type || file.type, dataBase64: String(dataUrl).split(',')[1] || '' };
+    };
+    const images = [];
+    for (const file of files || []) images.push(await encode(file));
+    await apiFetch('/api/products/' + productId + '/images', {
+      method: 'POST',
+      body: JSON.stringify({ images, ...(imageUrl ? { imageUrl } : {}) }),
+    });
     const updated = await apiFetch('/api/products/' + productId);
     const product = mapBackendProduct(updated);
     setProducts((prev) => prev.map((item) => item.id === product.id ? product : item));

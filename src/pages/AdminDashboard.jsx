@@ -307,7 +307,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
   // Image replacement state per product
   const [imgManageProdId, setImgManageProdId] = useState(null);
-  const [manageImages, setManageImages] = useState({ files: [] });
+  const [manageImages, setManageImages] = useState({ files: [], imageUrl: '' });
 
   const showNotification = (msg) => {
     setSuccessMsg(msg);
@@ -408,14 +408,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   // Save Product Images
   const handleSaveProductImages = async (e) => {
     e.preventDefault();
-    if (!imgManageProdId || !manageImages.files?.length) {
-      showNotification('Choose at least one product image.');
+    if (!imgManageProdId || (!manageImages.files?.length && !manageImages.imageUrl?.trim())) {
+      showNotification('Choose at least one product image, or paste an image URL.');
       return;
     }
     try {
-      await uploadProductImages(imgManageProdId, manageImages.files);
+      await uploadProductImages(imgManageProdId, manageImages.files, manageImages.imageUrl?.trim() || '');
       setImgManageProdId(null);
-      setManageImages({ files: [] });
+      setManageImages({ files: [], imageUrl: '' });
       showNotification('Product gallery images uploaded successfully.');
     } catch (error) {
       showNotification(error.message || 'Unable to upload product images.');
@@ -1644,10 +1644,23 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Upload up to five product images. The first image is used as the product thumbnail; additional images appear in the product gallery.</p>
               <div className="form-group">
                 <label>Product images (JPEG, PNG or WebP; maximum 5 files)</label>
-                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setManageImages({ files: Array.from(e.target.files || []).slice(0, 5) })} />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(e) => setManageImages((c) => ({ ...c, files: Array.from(e.target.files || []).slice(0, 5) }))} />
               </div>
               <div style={{ color: '#334155', fontSize: 13 }}>
-                {manageImages.files?.length ? manageImages.files.map((file) => <div key={file.name + file.size}>{file.name}</div>) : 'No new images selected.'}
+                {manageImages.files?.length ? (
+                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                    {manageImages.files.map((file) => (
+                      <div key={file.name + file.size} style={{ textAlign: 'center', maxWidth: 92 }}>
+                        <img src={URL.createObjectURL(file)} alt={file.name} style={{ width: 84, height: 84, objectFit: 'contain', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8 }} />
+                        <div style={{ fontSize: 11, wordBreak: 'break-all' }}>{file.name}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : 'No new images selected.'}
+              </div>
+              <div className="form-group">
+                <label>Or paste an image URL instead</label>
+                <input type="url" placeholder="https://example.com/product.jpg" value={manageImages.imageUrl || ''} onChange={(e) => setManageImages((c) => ({ ...c, imageUrl: e.target.value }))} />
               </div>
 
               <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem', marginTop: '0.5rem' }}>

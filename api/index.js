@@ -520,6 +520,16 @@ export default async function handler(req, res) {
     : (req.body || {});
 
   try {
+    if (method === 'GET' && parts[0] === 'product-images') {
+      const pathname = parts.slice(1).join('/');
+      if (!/^product-images\/[A-Za-z0-9._-]+$/.test(pathname)) return send(404, 'Image not found.');
+      const result = await get(pathname, { access: 'private' }).catch(() => null);
+      if (!result || !result.stream) return send(404, 'Image not found.');
+      const buf = Buffer.from(await new Response(result.stream).arrayBuffer());
+      res.setHeader('Content-Type', result.blob?.contentType || 'application/octet-stream');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      return res.status(200).end(buf);
+    }
     if (!JWT_SECRET) return send(500, 'Backend is not configured: JWT_SECRET missing.');
     const db = await loadDb();
     let dirty = false;
@@ -984,11 +994,36 @@ export default async function handler(req, res) {
       }
       if (method === 'GET' && parts[2] === 'stock') return send(200, { productId: p.id, stock: p.stock });
       if (method === 'POST' && parts[2] === 'images') {
-        // Multipart upload needs object storage for files; accept image URLs here.
+        // Admin image upload: files arrive as base64 JSON (the admin UI
+        // compresses them first), are stored in the private Blob store
+        // and served back through GET /api/product-images/<pathname>.
+        // Plain image URLs remain supported as an alternative.
         const urls = Array.isArray(body.imageUrls) ? body.imageUrls : (body.imageUrl ? [body.imageUrl] : []);
-        if (!urls.length) return send(400, 'Provide imageUrl(s). File upload is not enabled on this backend yet.');
-        p.images = urls.map((u, i) => ({ id: uid('img'), url: u, altText: p.name, sortOrder: i }));
-        dirty = true; return finish(200, withCategory(db, p));
+        const files = Array.isArray(body.images) ? body.images : [];
+        if (!urls.length && !files.length) return send(400, 'Choose at least one image file or provide an image URL.');
+        if (files.length > 5) return send(400, 'You can upload up to five images at a time.');
+        const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+        const magicOk = (buf, type) => (
+          (type === 'image/jpeg' && buf[0] === 0xff && buf[1] === 0xd8) ||
+          (type === 'image/png' && buf.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))) ||
+          (type === 'image/webp' && buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP') ||
+          (type === 'image/gif' && buf.subarray(0, 3).toString() === 'GIF'));
+        const uploaded = [];
+        for (let i = 0; i < files.length; i += 1) {
+          const f = files[i] || {};
+          const type = String(f.contentType || '').toLowerCase();
+          if (!TYPES[type]) return send(400, 'Only JPEG, PNG, WebP or GIF images are allowed.');
+          const buf = Buffer.from(String(f.dataBase64 || ''), 'base64');
+          if (!buf.length) return send(400, 'One of the selected images is empty.');
+          if (buf.length > 2 * 1024 * 1024) return send(400, 'Each image must be under 2 MB. Please choose a smaller image.');
+          if (!magicOk(buf, type)) return send(400, 'One of the selected files is not a valid image.');
+          const pathname = `product-images/${slugify(p.slug || p.id)}-${Date.now()}-${i}-${crypto.randomBytes(4).toString('hex')}.${TYPES[type]}`;
+          await put(pathname, buf, { access: 'private', addRandomSuffix: false, contentType: type, cacheControlMaxAge: 31536000 });
+          uploaded.push(`/api/product-images/${pathname}`);
+        }
+        const all = [...uploaded, ...urls.filter((u) => typeof u === 'string' && u.trim())];
+        p.images = all.map((u, i) => ({ id: uid('img'), url: u, altText: p.name, sortOrder: i }));
+        p.updatedAt = now(); dirty = true; return finish(200, withCategory(db, p));
       }
       if (method === 'DELETE' && parts[2] === 'images') {
         p.images = (p.images || []).filter((i) => i.id !== parts[3]); dirty = true;
