@@ -376,6 +376,10 @@ function freshDb() {
     brands: seed.brands || [], categories: seed.categories, products: seed.products, technologies: seed.technologies,
     users: [], orders: [], quotes: [], enquiries: [], academyApplications: [],
     addresses: [], carts: {}, otpChallenges: [], emailOtpChallenges: [], doctorVerifications: [], channelPartners: [], commissions: [],
+    doctorDocuments: [],
+    // Admin-editable settings. Commission default 0%: no commission is
+    // generated until admin sets a rate here or on the partner record.
+    settings: { commissionRateBps: 0 },
   };
 }
 
@@ -460,6 +464,55 @@ function cleanupFakeDefaults(db) {
   return changed;
 }
 
+// One-time security/test-data cleanup (24 Dec 2026, Salman: complete
+// everything pending). Only unambiguously-labelled test artefacts are
+// removed: example/test-domain accounts, exact test names, and leads
+// whose own text says TEST / please ignore. Demo/test accounts are
+// disabled and their password hashes cleared so no known/default
+// credential can sign in. Anything possibly real is kept.
+const TEST_EMAIL = /@(example\.(com|org|net)|test\.(com|in|org))$/i;
+const TEST_LOCAL = /^(test|qa|demo|sample)([._+-]|$)/i;
+const TEST_NAME = /^(test|qa test|test user|demo|demo user|sample user)$/i;
+const isTestAccount = (u) => {
+  const email = String(u.email || '').toLowerCase();
+  return TEST_EMAIL.test(email) || TEST_LOCAL.test(email.split('@')[0] || '')
+    || TEST_NAME.test(String(u.fullName || '').trim());
+};
+const isTestLead = (lead) => {
+  const text = [lead.subject, lead.message, lead.requirement, lead.name, lead.fullName, lead.email]
+    .filter(Boolean).join(' ');
+  return /TEST\s*-\s*QA/i.test(text)
+    || (/\btest\b/i.test(text) && /please ignore/i.test(text))
+    || TEST_EMAIL.test(String(lead.email || ''))
+    || TEST_NAME.test(String(lead.name || lead.fullName || '').trim());
+};
+function cleanupTestArtefacts(db) {
+  if (db.testCleanupV1) return false;
+  let changed = false;
+  const removedUserIds = new Set();
+  for (const u of db.users || []) {
+    if (u.email === ADMIN_EMAIL) continue;
+    if (isTestAccount(u)) {
+      // Disable rather than delete the record shape orders may reference;
+      // orders of test accounts are removed below.
+      if (u.isActive !== false || u.passwordHash) changed = true;
+      u.isActive = false; u.passwordHash = null; u.disabledReason = 'test/demo account cleanup 2026-12-24';
+      removedUserIds.add(u.id);
+    }
+  }
+  const beforeOrders = (db.orders || []).length;
+  db.orders = (db.orders || []).filter((o) => !removedUserIds.has(o.userId));
+  if (db.orders.length !== beforeOrders) changed = true;
+  for (const coll of ['enquiries', 'quotes', 'academyApplications', 'channelPartners']) {
+    if (!Array.isArray(db[coll])) continue;
+    const before = db[coll].length;
+    db[coll] = db[coll].filter((lead) => !isTestLead(lead) && !removedUserIds.has(lead.userId));
+    if (db[coll].length !== before) changed = true;
+  }
+  db.testCleanupV1 = now();
+  return true;
+}
+
 async function loadDb() {
   try {
     const result = await get(DB_PATH, { access: 'private', useCache: false });
@@ -469,7 +522,10 @@ async function loadDb() {
       if (db && Array.isArray(db.products)) {
         const merged = mergeSeedCatalogue(db);
         const cleaned = cleanupFakeDefaults(db);
-        if (merged || cleaned) await saveDb(db);
+        const testCleaned = cleanupTestArtefacts(db);
+        if (!Array.isArray(db.doctorDocuments)) db.doctorDocuments = [];
+        if (!db.settings || typeof db.settings !== 'object') db.settings = { commissionRateBps: 0 };
+        if (merged || cleaned || testCleaned) await saveDb(db);
         return db;
       }
     }
@@ -492,6 +548,60 @@ const publicUser = (u) => u && ({
   doctorVerification: u.doctorVerification || null, createdAt: u.createdAt,
 });
 const findBrand = (db, ref) => (db.brands || []).find((b) => b.id === ref || b.slug === ref) || null;
+
+// ---------- commissions ----------
+// Generated once per paid order when an APPROVED channel partner has
+// the delivery PIN in their territory. Rate: partner's own rate, else
+// the admin default in db.settings. Both default to 0, so nothing is
+// generated (no invented money) until admin configures a rate.
+function maybeGenerateCommission(db, order) {
+  if (!order || order.paymentStatus !== 'PAID') return null;
+  if (!Array.isArray(db.commissions)) db.commissions = [];
+  if (db.commissions.some((c) => c.orderId === order.id)) return null;
+  const ship = order.shippingSnapshot || {};
+  const pinCode = String(ship.pinCode || ship.pincode || ship.postalCode || '').replace(/\D/g, '');
+  if (!/^\d{6}$/.test(pinCode)) return null;
+  const partner = (db.channelPartners || []).find((p) =>
+    p.status === 'APPROVED' && Array.isArray(p.pinCodes) && p.pinCodes.includes(pinCode));
+  if (!partner) return null;
+  const rateBps = Number(partner.commissionRateBps ?? db.settings?.commissionRateBps ?? 0);
+  if (!Number.isFinite(rateBps) || rateBps <= 0 || rateBps > 10000) return null;
+  const commission = {
+    id: uid('comm'), partnerId: partner.id, userId: partner.userId || null,
+    orderId: order.id, pinCode, rateBps: Math.round(rateBps),
+    amountPaise: Math.round(order.totalPaise * rateBps / 10000),
+    status: 'PENDING', createdAt: now(),
+  };
+  db.commissions.unshift(commission);
+  return commission;
+}
+const commissionView = (db, c) => {
+  const partner = (db.channelPartners || []).find((p) => p.id === c.partnerId);
+  const partnerUser = partner?.userId ? db.users.find((u) => u.id === partner.userId) : null;
+  const order = db.orders.find((o) => o.id === c.orderId);
+  return {
+    ...c,
+    partner: partner ? {
+      id: partner.id, name: partner.name || partner.businessName || '',
+      user: partnerUser
+        ? { id: partnerUser.id, fullName: formatPersonName(partnerUser.fullName), email: partnerUser.email }
+        : { fullName: partner.name || '', email: partner.email || '' },
+    } : null,
+    order: order ? { id: order.id, orderNumber: order.orderNumber, paymentStatus: order.paymentStatus, totalPaise: order.totalPaise } : null,
+  };
+};
+const partnerView = (db, partner) => partner && ({
+  ...partner,
+  territories: (partner.pinCodes || []).map((pinCode) => ({ id: `${partner.id}-${pinCode}`, pinCode })),
+  commissions: (db.commissions || [])
+    .filter((c) => c.partnerId === partner.id || (partner.userId && c.userId === partner.userId))
+    .map((c) => commissionView(db, c)),
+  agreements: partner.agreements || [],
+});
+const docMeta = (doc) => doc && ({
+  id: doc.id, documentType: doc.documentType, originalName: doc.originalName,
+  contentType: doc.contentType, sizeBytes: doc.sizeBytes, uploadedAt: doc.uploadedAt,
+});
 const withCategory = (db, p) => {
   const brandInfo = findBrand(db, p.brandId);
   return {
@@ -1210,7 +1320,9 @@ export default async function handler(req, res) {
         if (method === 'GET') return send(200, order);
         if (method === 'PUT' && parts[2] === 'status') {
           if (!requireAdmin()) return;
-          order.orderStatus = body.status || order.orderStatus; dirty = true;
+          order.orderStatus = body.status || order.orderStatus;
+          if (['DELIVERED', 'COMPLETED'].includes(order.orderStatus)) maybeGenerateCommission(db, order);
+          dirty = true;
           return finish(200, order);
         }
         if (method === 'POST' && parts[2] === 'cancel') {
@@ -1265,6 +1377,7 @@ export default async function handler(req, res) {
           if (!ok) return send(200, { verified: false });
           order.paymentStatus = 'PAID'; order.orderStatus = 'CONFIRMED';
           order.razorpayPaymentId = body.razorpayPaymentId;
+          maybeGenerateCommission(db, order);
           dirty = true;
           await notifyByEmail(user.email, `Payment received ${order.orderNumber} - Fulcrum Cosmotech`,
             'Payment received, order confirmed',
@@ -1306,10 +1419,52 @@ export default async function handler(req, res) {
     if (parts[0] === 'doctor-verification' || parts[0] === 'channel-partners') {
       if (!requireUser()) return;
       if (parts[0] === 'doctor-verification') {
-        if (method === 'GET') return send(200, user.doctorVerification || { status: 'NOT_SUBMITTED' });
-        if (method === 'POST') {
-          user.doctorVerification = { id: uid('doc'), ...body, status: 'PENDING', submittedAt: now() };
-          dirty = true; return finish(201, user.doctorVerification);
+        const myDocs = () => (db.doctorDocuments || []).filter((d) => d.userId === user.id).map(docMeta);
+        if (method === 'GET') {
+          if (!user.doctorVerification) return send(200, { status: 'NOT_SUBMITTED', documents: myDocs() });
+          return send(200, { ...user.doctorVerification, documents: myDocs() });
+        }
+        if (method === 'POST' && parts[1] === 'documents') {
+          // File arrives as base64 JSON (same pattern as admin product
+          // images); stored in the private Blob store, never public.
+          // Admin views it through a short-lived signed URL only.
+          if (!user.doctorVerification) return send(400, 'Please submit your verification details first, then upload documents.');
+          const DOC_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+          const type = String(body.contentType || '').toLowerCase();
+          if (!DOC_TYPES[type]) return send(400, 'Only PDF, JPEG or PNG documents are allowed.');
+          const buf = Buffer.from(String(body.dataBase64 || ''), 'base64');
+          if (!buf.length) return send(400, 'The selected document is empty.');
+          if (buf.length > 5 * 1024 * 1024) return send(400, 'Document must be under 5 MB.');
+          const magicOk = (type === 'application/pdf' && buf.subarray(0, 4).toString() === '%PDF')
+            || (type === 'image/jpeg' && buf[0] === 0xff && buf[1] === 0xd8)
+            || (type === 'image/png' && buf.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])));
+          if (!magicOk) return send(400, 'The selected file is not a valid PDF, JPEG or PNG document.');
+          const documentType = ['MEDICAL_LICENSE', 'CLINIC_REGISTRATION', 'OTHER'].includes(body.documentType)
+            ? body.documentType : 'OTHER';
+          const doc = {
+            id: uid('docfile'), userId: user.id, verificationId: user.doctorVerification.id,
+            documentType,
+            originalName: String(body.fileName || `document.${DOC_TYPES[type]}`).slice(0, 150),
+            contentType: type, sizeBytes: buf.length, uploadedAt: now(),
+            pathname: '',
+          };
+          doc.pathname = `doctor-documents/${user.id}/${doc.id}.${DOC_TYPES[type]}`;
+          await put(doc.pathname, buf, {
+            access: 'private', addRandomSuffix: false, contentType: type, cacheControlMaxAge: 0,
+          });
+          if (!Array.isArray(db.doctorDocuments)) db.doctorDocuments = [];
+          db.doctorDocuments.unshift(doc); dirty = true;
+          return finish(201, docMeta(doc));
+        }
+        if (method === 'POST' && !parts[1]) {
+          const documents = myDocs();
+          user.doctorVerification = {
+            id: user.doctorVerification?.id || uid('doc'),
+            licenseNumber: String(body.licenseNumber || '').slice(0, 100),
+            clinicName: String(body.clinicName || '').slice(0, 150),
+            status: 'PENDING', submittedAt: now(),
+          };
+          dirty = true; return finish(201, { ...user.doctorVerification, documents });
         }
       }
       if (parts[0] === 'channel-partners') {
@@ -1318,17 +1473,51 @@ export default async function handler(req, res) {
           db.channelPartners.unshift(app); dirty = true; return finish(201, app);
         }
         if (method === 'GET' && parts[1] === 'me' && !parts[2]) {
-          return send(200, db.channelPartners.find((p) => p.userId === user.id) || null);
+          const partner = db.channelPartners.find((p) => p.userId === user.id) || null;
+          if (!partner) return send(200, null);
+          return send(200, { application: partner, partner: partnerView(db, partner) });
         }
-        if (method === 'GET' && parts[2] === 'commissions') {
-          return send(200, db.commissions.filter((c) => c.userId === user.id));
+        if (method === 'GET' && parts[1] === 'me' && parts[2] === 'commissions') {
+          return send(200, (db.commissions || []).filter((c) => c.userId === user.id).map((c) => commissionView(db, c)));
         }
-        if (method === 'POST' && parts[2] === 'agreement') {
+        if (method === 'POST' && parts[1] === 'me' && parts[2] === 'agreement') {
           const partner = db.channelPartners.find((p) => p.userId === user.id);
-          if (partner) { partner.agreementAcceptedAt = now(); dirty = true; }
-          return finish(200, partner || { accepted: true });
+          if (!partner) return send(404, 'Partner application not found.');
+          const agreement = {
+            id: uid('agree'), agreementVersion: String(body.agreementVersion || ''),
+            acceptedAt: now(),
+          };
+          if (!Array.isArray(partner.agreements)) partner.agreements = [];
+          partner.agreements = [agreement,
+            ...partner.agreements.filter((a) => a.agreementVersion !== agreement.agreementVersion)];
+          partner.agreementAcceptedAt = agreement.acceptedAt;
+          dirty = true; return finish(200, agreement);
         }
       }
+    }
+
+    // Signed doctor-document file access (admin opens this URL in a new
+    // tab, so it cannot carry the Authorization header; the HMAC token
+    // is issued only by the admin download endpoint and expires in
+    // 10 minutes).
+    if (parts[0] === 'admin' && parts[1] === 'doctor-verification-documents'
+      && parts[3] === 'file' && method === 'GET') {
+      const doc = (db.doctorDocuments || []).find((d) => d.id === parts[2]);
+      const [exp, sig] = String(url.searchParams.get('token') || '').split('.');
+      const expect = crypto.createHmac('sha256', JWT_SECRET)
+        .update(`docfile:${parts[2]}:${exp}`).digest('base64url');
+      if (!doc || !exp || Number(exp) < Date.now() || !sig
+        || sig.length !== expect.length
+        || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect))) {
+        return send(403, 'This document link has expired. Please open it again from the admin dashboard.');
+      }
+      const result = await get(doc.pathname, { access: 'private' }).catch(() => null);
+      if (!result || !result.stream) return send(404, 'Document not found.');
+      const buf = Buffer.from(await new Response(result.stream).arrayBuffer());
+      res.setHeader('Content-Type', doc.contentType);
+      res.setHeader('Content-Disposition', `inline; filename="${doc.originalName.replace(/"/g, '')}"`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(200).end(buf);
     }
 
     // ---------- admin ----------
@@ -1367,35 +1556,103 @@ export default async function handler(req, res) {
           return finish(200, item);
         }
       }
+      if (parts[1] === 'settings') {
+        if (method === 'GET') return send(200, db.settings || { commissionRateBps: 0 });
+        if (method === 'PUT' || method === 'POST') {
+          const rateBps = Math.round(Number(body.commissionRateBps ?? 0));
+          if (!Number.isFinite(rateBps) || rateBps < 0 || rateBps > 10000) {
+            return send(400, 'Commission rate must be between 0% and 100%.');
+          }
+          db.settings = { ...(db.settings || {}), commissionRateBps: rateBps };
+          dirty = true; return finish(200, db.settings);
+        }
+      }
       if (parts[1] === 'doctor-verifications' && method === 'GET') {
         return send(200, db.users.filter((u) => u.doctorVerification).map((u) => ({
-          id: u.doctorVerification.id, userId: u.id, fullName: formatPersonName(u.fullName), email: u.email, ...u.doctorVerification,
+          ...u.doctorVerification,
+          userId: u.id, fullName: formatPersonName(u.fullName), email: u.email,
+          user: { id: u.id, fullName: formatPersonName(u.fullName), email: u.email },
+          documents: (db.doctorDocuments || []).filter((d) => d.userId === u.id).map(docMeta),
         })));
       }
       if (parts[1] === 'doctor-verifications' && parts[3] === 'review') {
         const target = db.users.find((u) => u.doctorVerification?.id === parts[2]);
         if (!target) return send(404, 'Verification request not found.');
-        target.doctorVerification.status = body.status || body.decision || 'APPROVED';
+        const next = body.status || body.decision || 'APPROVED';
+        if (next === 'APPROVED'
+          && !(db.doctorDocuments || []).some((d) => d.userId === target.id)) {
+          return send(400, 'Cannot approve before the applicant uploads a supporting document.');
+        }
+        target.doctorVerification.status = next;
+        target.doctorVerification.reviewedAt = now();
         dirty = true; return finish(200, target.doctorVerification);
       }
+      if (parts[1] === 'doctor-verification-documents' && parts[3] === 'download' && method === 'GET') {
+        const doc = (db.doctorDocuments || []).find((d) => d.id === parts[2]);
+        if (!doc) return send(404, 'Document not found.');
+        const exp = Date.now() + 10 * 60 * 1000;
+        const sig = crypto.createHmac('sha256', JWT_SECRET)
+          .update(`docfile:${doc.id}:${exp}`).digest('base64url');
+        return send(200, {
+          url: `/api/admin/doctor-verification-documents/${doc.id}/file?token=${exp}.${sig}`,
+          originalName: doc.originalName, expiresAt: new Date(exp).toISOString(),
+        });
+      }
       if (parts[1] === 'channel-partners') {
-        if (parts[2] === 'applications' && method === 'GET') return send(200, db.channelPartners);
+        if (parts[2] === 'applications' && method === 'GET') {
+          return send(200, db.channelPartners.map((app) => {
+            const appUser = app.userId ? db.users.find((u) => u.id === app.userId) : null;
+            return {
+              ...app,
+              user: appUser ? {
+                id: appUser.id, fullName: formatPersonName(appUser.fullName), email: appUser.email,
+                channelPartner: { id: app.id, status: app.status },
+              } : null,
+            };
+          }));
+        }
         if (parts[2] === 'applications' && parts[4] === 'review') {
           const app = db.channelPartners.find((p) => p.id === parts[3]);
           if (!app) return send(404, 'Application not found.');
-          app.status = body.status || body.decision || 'APPROVED'; dirty = true;
+          app.status = body.status || body.decision || 'APPROVED';
+          if (body.commissionRateBps !== undefined && body.commissionRateBps !== null) {
+            const rateBps = Math.round(Number(body.commissionRateBps));
+            if (!Number.isFinite(rateBps) || rateBps < 0 || rateBps > 10000) {
+              return send(400, 'Commission rate must be between 0% and 100%.');
+            }
+            app.commissionRateBps = rateBps;
+          }
+          app.reviewedAt = now(); dirty = true;
           return finish(200, app);
         }
-        if (parts[2] === 'commissions' && method === 'GET') return send(200, db.commissions);
+        if (parts[2] === 'commissions' && method === 'GET') {
+          return send(200, (db.commissions || []).map((c) => commissionView(db, c)));
+        }
         if (parts[2] === 'commissions' && parts[4] === 'status') {
           const c = db.commissions.find((x) => x.id === parts[3]);
           if (!c) return send(404, 'Commission not found.');
-          c.status = body.status || c.status; dirty = true; return finish(200, c);
+          const next = body.status || c.status;
+          const allowed = { PENDING: ['APPROVED', 'REVERSED'], APPROVED: ['PAID', 'REVERSED'], PAID: [], REVERSED: [] };
+          if (next !== c.status && !(allowed[c.status] || []).includes(next)) {
+            return send(400, `Commission cannot move from ${c.status} to ${next}.`);
+          }
+          if (next === 'PAID' && !String(body.note || '').trim()) {
+            return send(400, 'A payout reference is required before marking a commission paid.');
+          }
+          c.status = next;
+          if (body.note) c.note = String(body.note).slice(0, 300);
+          if (next === 'PAID') c.paidAt = now();
+          if (next === 'REVERSED') c.reversedAt = now();
+          dirty = true; return finish(200, commissionView(db, c));
         }
         if (parts[3] === 'territories') {
           const app = db.channelPartners.find((p) => p.id === parts[2]);
           if (!app) return send(404, 'Partner not found.');
-          app.pinCodes = body.pinCodes || []; dirty = true; return finish(200, app);
+          const pinCodes = [...new Set((body.pinCodes || [])
+            .map((pin) => String(pin).replace(/\D/g, ''))
+            .filter((pin) => /^\d{6}$/.test(pin)))];
+          app.pinCodes = pinCodes; dirty = true;
+          return finish(200, { id: app.id, pinCodes, count: pinCodes.length });
         }
       }
     }
