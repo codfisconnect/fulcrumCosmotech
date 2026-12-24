@@ -499,7 +499,7 @@ export default async function handler(req, res) {
       brevoKeySet: Boolean(process.env.BREVO_API_KEY),
       emailFromSet: Boolean(String(process.env.EMAIL_FROM || '').trim()),
       emailFromValid: Boolean(parseEmailFrom()),
-      paymentsConfigured: razorpayConfigured(),
+      paymentsConfigured: paymentConfigured(),
       razorpayMode: !process.env.RAZORPAY_KEY_ID ? null
         : process.env.RAZORPAY_KEY_ID.startsWith('rzp_live_') ? 'live'
         : process.env.RAZORPAY_KEY_ID.startsWith('rzp_test_') ? 'test' : 'unknown' });
