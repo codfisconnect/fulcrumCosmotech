@@ -442,21 +442,27 @@ export const DataProvider = ({ children }) => {
   const uploadProductImages = async (productId, files, imageUrl = '') => {
     if (!files?.length && !imageUrl) throw new Error('Choose at least one image to upload, or paste an image URL.');
     if (files?.length > 5) throw new Error('You can upload up to five images at a time.');
-    // Compress in the browser (max 1200px, JPEG) so uploads stay small,
-    // then send base64 JSON; the API stores files in Blob storage.
+    // Compress in the browser (max 1000px, JPEG q0.8, recompress if
+    // still >600 KB) and upload ONE image per request: base64 inflates
+    // size by ~33%, and a single big payload previously exceeded the
+    // serverless body limit and arrived empty (24 Dec bug). First
+    // request replaces the gallery; later ones append.
     const encode = async (file) => {
       if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error('Only JPEG, PNG, WebP or GIF images are allowed.');
       let blob = file;
       try {
         const bmp = await createImageBitmap(file);
-        const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
-        if (scale < 1 || file.size > 700 * 1024) {
+        const render = async (maxPx, quality) => {
+          const scale = Math.min(1, maxPx / Math.max(bmp.width, bmp.height));
           const canvas = document.createElement('canvas');
-          canvas.width = Math.round(bmp.width * scale);
-          canvas.height = Math.round(bmp.height * scale);
+          canvas.width = Math.max(1, Math.round(bmp.width * scale));
+          canvas.height = Math.max(1, Math.round(bmp.height * scale));
           canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
-          blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85)) || file;
-        }
+          return new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
+        };
+        blob = await render(1000, 0.8) || file;
+        if (blob.size > 600 * 1024) blob = await render(800, 0.65) || blob;
+        if (blob.size > 600 * 1024) blob = await render(640, 0.55) || blob;
       } catch (e) { /* fall back to the original file */ }
       if (blob.size > 2 * 1024 * 1024) throw new Error('Each image must be under 2 MB. Please choose a smaller image.');
       const dataUrl = await new Promise((res, rej) => {
@@ -464,12 +470,24 @@ export const DataProvider = ({ children }) => {
       });
       return { fileName: file.name, contentType: blob.type || file.type, dataBase64: String(dataUrl).split(',')[1] || '' };
     };
-    const images = [];
-    for (const file of files || []) images.push(await encode(file));
-    await apiFetch('/api/products/' + productId + '/images', {
-      method: 'POST',
-      body: JSON.stringify({ images, ...(imageUrl ? { imageUrl } : {}) }),
-    });
+    const list = files || [];
+    if (!list.length) {
+      await apiFetch('/api/products/' + productId + '/images', {
+        method: 'POST',
+        body: JSON.stringify({ images: [], imageUrl }),
+      });
+    }
+    for (let i = 0; i < list.length; i += 1) {
+      const image = await encode(list[i]);
+      await apiFetch('/api/products/' + productId + '/images', {
+        method: 'POST',
+        body: JSON.stringify({
+          images: [image],
+          ...(i === 0 && imageUrl ? { imageUrl } : {}),
+          ...(i > 0 ? { append: true } : {}),
+        }),
+      });
+    }
     const updated = await apiFetch('/api/products/' + productId);
     const product = mapBackendProduct(updated);
     setProducts((prev) => prev.map((item) => item.id === product.id ? product : item));
