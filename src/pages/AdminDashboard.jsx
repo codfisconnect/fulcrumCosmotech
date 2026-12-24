@@ -10,12 +10,14 @@ import { useData } from '../context/DataContext';
 import { apiFetch } from '../lib/api';
 import './AdminDashboard.css';
 import { formatPersonName } from '../lib/formatName';
+import { MediaThumb, firstPhotoUrl, isVideoMedia } from '../components/ProductMedia';
+import { mediaKindOfFile, MAX_PRODUCT_MEDIA } from '../lib/productMedia';
 
 export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { user, signOut } = useAuth();
   const {
     products, brands, categories, technologies, heroSlides, orders, quotes, customers,
-    addProduct, updateProduct, deleteProduct, uploadProductImages, updateHeroSlide,
+    addProduct, updateProduct, deleteProduct, uploadProductImages, removeProductMedia, reorderProductMedia, updateHeroSlide,
     addBrand, updateBrand, deactivateBrand,
     updateQuoteStatus, updateOrderStatus, updateCustomerStatus, refreshOrders
   } = useData();
@@ -326,9 +328,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     secondaryBtn: ''
   });
 
-  // Image replacement state per product
+  // Product photos & videos manager state
   const [imgManageProdId, setImgManageProdId] = useState(null);
   const [manageImages, setManageImages] = useState({ files: [], imageUrl: '' });
+  const [mediaProgress, setMediaProgress] = useState({});
+  const [mediaBusy, setMediaBusy] = useState(false);
 
   const showNotification = (msg) => {
     setSuccessMsg(msg);
@@ -426,20 +430,61 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     showNotification('Homepage hero slide content updated!');
   };
 
-  // Save Product Images
+  // Product photos & videos manager
+  const managedProduct = products.find((prod) => prod.id === imgManageProdId) || null;
+  const managedMedia = managedProduct?.images?.length
+    ? managedProduct.images
+    : (managedProduct?.galleryImages || []).filter((m) => m.url);
+
   const handleSaveProductImages = async (e) => {
     e.preventDefault();
     if (!imgManageProdId || (!manageImages.files?.length && !manageImages.imageUrl?.trim())) {
-      showNotification('Choose at least one product image, or paste an image URL.');
+      showNotification('Choose at least one photo or video, or paste a media URL.');
       return;
     }
+    setMediaBusy(true);
+    setMediaProgress({});
     try {
-      await uploadProductImages(imgManageProdId, manageImages.files, manageImages.imageUrl?.trim() || '');
-      setImgManageProdId(null);
+      await uploadProductImages(
+        imgManageProdId,
+        manageImages.files,
+        manageImages.imageUrl?.trim() || '',
+        (index, pct) => setMediaProgress((prev) => ({ ...prev, [index]: pct })),
+      );
       setManageImages({ files: [], imageUrl: '' });
-      showNotification('Product gallery images uploaded successfully.');
+      setMediaProgress({});
+      showNotification('Photos and videos added. Existing media was kept.');
     } catch (error) {
-      showNotification(error.message || 'Unable to upload product images.');
+      showNotification(error.message || 'Unable to upload. Please try again.');
+    } finally {
+      setMediaBusy(false);
+    }
+  };
+
+  const handleRemoveProductMedia = async (media) => {
+    const kind = isVideoMedia(media) ? 'video' : 'photo';
+    if (!window.confirm(`Remove this ${kind} from the product?`)) return;
+    setMediaBusy(true);
+    try {
+      await removeProductMedia(imgManageProdId, media.id);
+      showNotification(`Removed the ${kind}.`);
+    } catch (error) {
+      showNotification(error.message || 'Unable to remove. Please try again.');
+    } finally {
+      setMediaBusy(false);
+    }
+  };
+
+  const handleMakeMainMedia = async (media) => {
+    const order = [media.id, ...managedMedia.filter((m) => m.id !== media.id).map((m) => m.id)];
+    setMediaBusy(true);
+    try {
+      await reorderProductMedia(imgManageProdId, order);
+      showNotification('Main photo updated.');
+    } catch (error) {
+      showNotification(error.message || 'Unable to update. Please try again.');
+    } finally {
+      setMediaBusy(false);
     }
   };
 
@@ -852,10 +897,10 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                                   <button 
                                     onClick={() => {
                                       setImgManageProdId(prod.id);
-                                      setManageImages({ files: [] });
+                                      setManageImages({ files: [], imageUrl: '' }); setMediaProgress({});
                                     }} 
                                     className="admin-action-icon-btn img" 
-                                    title="Manage gallery"
+                                    title="Manage photos and videos"
                                   >
                                     <Image size={14} />
                                   </button>
@@ -1659,40 +1704,108 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
         );
       })()}
 
-      {/* MODAL 3: SKINCARE IMAGE TYPE MANAGEMENT */}
-      {imgManageProdId && (
-        <div className="modal-overlay" onClick={() => setImgManageProdId(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '92dvh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Manage Skincare Gallery Images</h3>
-              <button onClick={() => setImgManageProdId(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+      {/* MODAL 3: PRODUCT PHOTOS & VIDEOS MANAGER */}
+      {imgManageProdId && managedProduct && (
+        <div className="modal-overlay" onClick={() => !mediaBusy && setImgManageProdId(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '1.5rem', maxWidth: '640px', width: '94%', maxHeight: '92dvh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Product Photos &amp; Videos</h3>
+              <button onClick={() => setImgManageProdId(null)} disabled={mediaBusy} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
             </div>
+            <p style={{ fontSize: '0.85rem', color: '#64748B', margin: '0 0 1rem' }}>
+              {managedProduct.name} — {managedMedia.length} of {MAX_PRODUCT_MEDIA} photos/videos.
+              Adding new files keeps the existing ones.
+            </p>
+
+            <h4 style={{ margin: '0 0 0.5rem', color: '#0F172A', fontSize: '0.95rem' }}>Current photos &amp; videos</h4>
+            {managedMedia.length ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
+                {managedMedia.map((media, idx) => (
+                  <div key={media.id || idx} style={{ border: '1px solid #E2E8F0', borderRadius: 10, padding: 6, backgroundColor: '#F8FAFC' }}>
+                    <div style={{ position: 'relative', height: 84, borderRadius: 8, overflow: 'hidden', backgroundColor: '#E2E8F0' }}>
+                      <MediaThumb item={media} poster={firstPhotoUrl(managedMedia)} alt={managedProduct.name} fill />
+                      {idx === 0 && (
+                        <span style={{ position: 'absolute', top: 4, left: 4, backgroundColor: '#0B4DA2', color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 999 }}>Main</span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 11, color: '#64748B', margin: '5px 0' }}>
+                      {isVideoMedia(media) ? 'Video' : 'Photo'}{idx === 0 ? ' · shown first' : ''}
+                    </div>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      {idx !== 0 && (
+                        <button type="button" disabled={mediaBusy} onClick={() => handleMakeMainMedia(media)}
+                          style={{ flex: 1, fontSize: 11, padding: '5px 2px', borderRadius: 6, border: '1px solid #0B4DA2', background: '#fff', color: '#0B4DA2', cursor: 'pointer', fontWeight: 600 }}>
+                          Make main
+                        </button>
+                      )}
+                      <button type="button" disabled={mediaBusy} onClick={() => handleRemoveProductMedia(media)}
+                        style={{ flex: 1, fontSize: 11, padding: '5px 2px', borderRadius: 6, border: '1px solid #DC2626', background: '#fff', color: '#DC2626', cursor: 'pointer', fontWeight: 600 }}>
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ fontSize: '0.85rem', color: '#64748B', margin: '0 0 1.25rem' }}>
+                No photos or videos yet. Add some below.
+              </p>
+            )}
 
             <form onSubmit={handleSaveProductImages} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Upload up to five product images. The first image is used as the product thumbnail; additional images appear in the product gallery.</p>
               <div className="form-group">
-                <label>Product images (JPEG, PNG or WebP; maximum 5 files)</label>
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(e) => setManageImages((c) => ({ ...c, files: Array.from(e.target.files || []).slice(0, 5) }))} />
+                <label>Add photos or videos (choose as many as you like)</label>
+                <input
+                  type="file"
+                  accept="image/*,video/mp4,video/webm,video/quicktime,.mov"
+                  multiple
+                  disabled={mediaBusy}
+                  onChange={(e) => setManageImages((c) => ({
+                    ...c,
+                    files: [...(c.files || []), ...Array.from(e.target.files || [])],
+                  }))}
+                />
+                <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+                  Photos stay clear and are compressed for fast loading. Videos up to 100 MB (MP4, WebM, MOV).
+                </div>
               </div>
-              <div style={{ color: '#334155', fontSize: 13 }}>
-                {manageImages.files?.length ? (
-                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                    {manageImages.files.map((file) => (
-                      <div key={file.name + file.size} style={{ textAlign: 'center', maxWidth: 92 }}>
-                        <img src={URL.createObjectURL(file)} alt={file.name} style={{ width: 84, height: 84, objectFit: 'contain', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8 }} />
-                        <div style={{ fontSize: 11, wordBreak: 'break-all' }}>{file.name}</div>
+              {manageImages.files?.length ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: '0.75rem' }}>
+                  {manageImages.files.map((file, idx) => (
+                    <div key={file.name + file.size + idx} style={{ border: '1px solid #E2E8F0', borderRadius: 10, padding: 6 }}>
+                      <div style={{ height: 84, borderRadius: 8, overflow: 'hidden', backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {mediaKindOfFile(file) === 'video' ? (
+                          <video src={URL.createObjectURL(file)} muted playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          <img src={URL.createObjectURL(file)} alt={file.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                        )}
                       </div>
-                    ))}
-                  </div>
-                ) : 'No new images selected.'}
-              </div>
+                      <div style={{ fontSize: 11, wordBreak: 'break-all', margin: '5px 0' }}>{file.name}</div>
+                      {mediaProgress[idx] !== undefined ? (
+                        <div style={{ height: 6, backgroundColor: '#E2E8F0', borderRadius: 999, overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${mediaProgress[idx]}%`, backgroundColor: '#0B4DA2', transition: 'width 0.2s' }} />
+                        </div>
+                      ) : (
+                        <button type="button" disabled={mediaBusy}
+                          onClick={() => setManageImages((c) => ({ ...c, files: c.files.filter((_, i) => i !== idx) }))}
+                          style={{ width: '100%', fontSize: 11, padding: '5px 2px', borderRadius: 6, border: '1px solid #DC2626', background: '#fff', color: '#DC2626', cursor: 'pointer', fontWeight: 600 }}>
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
               <div className="form-group">
-                <label>Or paste an image URL instead</label>
-                <input type="url" placeholder="https://example.com/product.jpg" value={manageImages.imageUrl || ''} onChange={(e) => setManageImages((c) => ({ ...c, imageUrl: e.target.value }))} />
+                <label>Or paste a photo/video URL</label>
+                <input type="url" placeholder="https://example.com/product.jpg or .mp4" value={manageImages.imageUrl || ''} disabled={mediaBusy} onChange={(e) => setManageImages((c) => ({ ...c, imageUrl: e.target.value }))} />
               </div>
-
-              <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem', marginTop: '0.5rem' }}>
-                Update Gallery Images
+              <button type="submit" disabled={mediaBusy} className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem', opacity: mediaBusy ? 0.6 : 1 }}>
+                {mediaBusy ? 'Uploading… please wait' : 'Add to Product'}
+              </button>
+              <button type="button" disabled={mediaBusy} onClick={() => setImgManageProdId(null)}
+                style={{ width: '100%', padding: '0.7rem', borderRadius: 999, border: '1px solid #CBD5E1', background: '#fff', color: '#334155', cursor: 'pointer', fontWeight: 600 }}>
+                Done
               </button>
             </form>
           </div>

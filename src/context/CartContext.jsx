@@ -37,7 +37,7 @@ const mapServerCart = (cart) => (cart?.items || []).map((item) => {
     category: product.category?.name || product.category?.slug || 'Skincare',
     price: unitPricePaise / 100,
     formattedPrice: '₹ ' + (unitPricePaise / 100).toLocaleString('en-IN'),
-    imageUrl: product.images?.[0]?.url || '/images/products/caffeine-hero.jpg',
+    imageUrl: product.imageUrl || (product.images || []).find((m) => m.mediaType !== 'video')?.url || '/images/products/caffeine-hero.jpg',
     size: variant?.label || product.size || '',
     audience: product.audience || 'PERSONAL',
     quantity: item.quantity,

@@ -16,7 +16,7 @@ export const toWishlistItem = (product) => {
     category: product.category?.name || product.category?.slug || product.category || 'Skincare',
     price,
     formattedPrice: product.formattedPrice || '₹ ' + price.toLocaleString('en-IN'),
-    imageUrl: product.imageUrl || product.images?.[0]?.url || product.image || '/images/products/caffeine-hero.jpg',
+    imageUrl: product.imageUrl || (product.images || []).find((m) => m.mediaType !== 'video')?.url || product.image || '/images/products/caffeine-hero.jpg',
     size: product.size || '',
     audience: product.audience || 'PERSONAL',
     inStock: product.inStock !== false && Number(product.stock ?? 1) > 0,

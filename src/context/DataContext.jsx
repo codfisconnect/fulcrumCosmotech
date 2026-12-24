@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { REAL_TECHNOLOGIES, REAL_PRODUCTS } from '../data/realData';
 import { REAL_BRANDS, REAL_CATEGORIES } from '../data/brands';
 import { apiFetch } from '../lib/api';
+import { uploadOneProductMedia, MAX_PRODUCT_MEDIA } from '../lib/productMedia';
 import { useAuth } from './AuthContext';
 
 import productsHero from "../assets/hero/hero-products.jpg";
@@ -11,15 +12,32 @@ import clinicHero from "../assets/hero/hero-clinic.png";
 
 const DataContext = createContext();
 
-const mapBackendProduct = (product) => ({
+const mediaTypeOf = (entry) => (entry?.mediaType === 'video'
+  || String(entry?.contentType || '').startsWith('video/')
+  || /\.(mp4|webm|mov)(\?|#|$)/i.test(String(entry?.url || ''))
+  ? 'video' : 'image');
+
+const mapBackendProduct = (product) => {
+  const media = (product.images || []).filter((m) => m && m.url)
+    .map((m) => ({ ...m, mediaType: mediaTypeOf(m) }));
+  const photos = media.filter((m) => m.mediaType === 'image');
+  return {
   ...product,
+  images: media,
   audience: product.audience || 'PERSONAL',
   price: Number(product.pricePaise || 0) / 100,
   formattedPrice: '₹ ' + (Number(product.pricePaise || 0) / 100).toLocaleString('en-IN'),
-  imageUrl: product.images?.[0]?.url || product.imageUrl || '/images/products/caffeine-hero.jpg',
-  galleryImages: product.images?.length ? product.images.map((image, index) => ({ id: image.id || index, label: image.altText || (index === 0 ? 'Product' : 'Gallery'), url: image.url })) : [{ id: 1, label: 'Product', url: product.imageUrl || '/images/products/caffeine-hero.jpg' }],
-  packagingUrl: product.images?.[1]?.url || product.packagingUrl || '',
-  ingredientsUrl: product.images?.[2]?.url || product.ingredientsUrl || '',
+  // Card thumbnail is always a photo, never a video file.
+  imageUrl: photos[0]?.url || product.imageUrl || '/images/products/caffeine-hero.jpg',
+  galleryImages: media.length ? media.map((image, index) => ({
+    id: image.id || index,
+    label: image.altText || (index === 0 ? 'Product' : 'Gallery'),
+    url: image.url,
+    mediaType: image.mediaType,
+    contentType: image.contentType,
+  })) : [{ id: 1, label: 'Product', url: product.imageUrl || '/images/products/caffeine-hero.jpg', mediaType: 'image' }],
+  packagingUrl: photos[1]?.url || product.packagingUrl || '',
+  ingredientsUrl: photos[2]?.url || product.ingredientsUrl || '',
   category: product.category?.name || product.category?.slug || product.category || 'SKINCARE',
   categoryId: product.categoryId,
   brandId: product.brandId || product.brandInfo?.id || null,
@@ -27,7 +45,8 @@ const mapBackendProduct = (product) => ({
   brand: product.brandInfo?.name || product.brandName || (typeof product.brand === 'string' ? product.brand : null),
   brandInfo: product.brandInfo || null,
   inStock: Number(product.stock || 0) > 0,
-});
+  };
+};
 
 const STORAGE_KEYS = {
   PRODUCTS: 'fulcrum_products_v3',
@@ -439,59 +458,51 @@ export const DataProvider = ({ children }) => {
     return saved;
   };
 
-  const uploadProductImages = async (productId, files, imageUrl = '') => {
-    if (!files?.length && !imageUrl) throw new Error('Choose at least one image to upload, or paste an image URL.');
-    if (files?.length > 5) throw new Error('You can upload up to five images at a time.');
-    // Compress in the browser (max 1000px, JPEG q0.8, recompress if
-    // still >600 KB) and upload ONE image per request: base64 inflates
-    // size by ~33%, and a single big payload previously exceeded the
-    // serverless body limit and arrived empty (24 Dec bug). First
-    // request replaces the gallery; later ones append.
-    const encode = async (file) => {
-      if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error('Only JPEG, PNG, WebP or GIF images are allowed.');
-      let blob = file;
-      try {
-        const bmp = await createImageBitmap(file);
-        const render = async (maxPx, quality) => {
-          const scale = Math.min(1, maxPx / Math.max(bmp.width, bmp.height));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(bmp.width * scale));
-          canvas.height = Math.max(1, Math.round(bmp.height * scale));
-          canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
-          return new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
-        };
-        blob = await render(1000, 0.8) || file;
-        if (blob.size > 600 * 1024) blob = await render(800, 0.65) || blob;
-        if (blob.size > 600 * 1024) blob = await render(640, 0.55) || blob;
-      } catch (e) { /* fall back to the original file */ }
-      if (blob.size > 2 * 1024 * 1024) throw new Error('Each image must be under 2 MB. Please choose a smaller image.');
-      const dataUrl = await new Promise((res, rej) => {
-        const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob);
-      });
-      return { fileName: file.name, contentType: blob.type || file.type, dataBase64: String(dataUrl).split(',')[1] || '' };
-    };
-    const list = files || [];
-    if (!list.length) {
-      await apiFetch('/api/products/' + productId + '/images', {
-        method: 'POST',
-        body: JSON.stringify({ images: [], imageUrl }),
-      });
-    }
-    for (let i = 0; i < list.length; i += 1) {
-      const image = await encode(list[i]);
-      await apiFetch('/api/products/' + productId + '/images', {
-        method: 'POST',
-        body: JSON.stringify({
-          images: [image],
-          ...(i === 0 && imageUrl ? { imageUrl } : {}),
-          ...(i > 0 ? { append: true } : {}),
-        }),
-      });
-    }
-    const updated = await apiFetch('/api/products/' + productId);
-    const product = mapBackendProduct(updated);
+  const applySavedProduct = (saved) => {
+    const product = mapBackendProduct(saved);
     setProducts((prev) => prev.map((item) => item.id === product.id ? product : item));
     return product;
+  };
+
+  // Add any number of photos/videos to a product. Existing media is
+  // always kept (append). Files upload one by one with progress:
+  // onProgress(fileIndex, percent). Returns the updated product.
+  const uploadProductImages = async (productId, files, imageUrl = '', onProgress) => {
+    const list = Array.from(files || []);
+    if (!list.length && !imageUrl) throw new Error('Choose at least one photo or video, or paste a media URL.');
+    const current = products.find((item) => item.id === productId);
+    const existingCount = current?.images?.length || 0;
+    if (existingCount + list.length + (imageUrl ? 1 : 0) > MAX_PRODUCT_MEDIA) {
+      throw new Error(`A product can have up to ${MAX_PRODUCT_MEDIA} photos and videos. It already has ${existingCount}; please remove some first.`);
+    }
+    let saved = null;
+    for (let i = 0; i < list.length; i += 1) {
+      saved = await uploadOneProductMedia(productId, list[i],
+        onProgress ? (pct) => onProgress(i, pct) : undefined);
+      if (onProgress) onProgress(i, 100);
+    }
+    if (imageUrl) {
+      saved = await apiFetch('/api/products/' + productId + '/images', {
+        method: 'POST',
+        body: JSON.stringify({ imageUrl, append: true }),
+      });
+    }
+    if (!saved) saved = await apiFetch('/api/products/' + productId);
+    return applySavedProduct(saved);
+  };
+
+  const removeProductMedia = async (productId, mediaId) => {
+    const saved = await apiFetch(`/api/products/${productId}/images/${mediaId}`, { method: 'DELETE' });
+    return applySavedProduct(saved);
+  };
+
+  // order = full list of media ids in the new order (first = main).
+  const reorderProductMedia = async (productId, order) => {
+    const saved = await apiFetch(`/api/products/${productId}/images/order`, {
+      method: 'PUT',
+      body: JSON.stringify({ order }),
+    });
+    return applySavedProduct(saved);
   };
 
   // Hero content methods
@@ -576,6 +587,8 @@ export const DataProvider = ({ children }) => {
         updateProduct,
         deleteProduct,
         uploadProductImages,
+        removeProductMedia,
+        reorderProductMedia,
         updateHeroSlide,
         addQuoteLead,
         updateQuoteStatus,

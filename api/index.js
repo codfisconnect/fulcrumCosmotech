@@ -20,6 +20,7 @@
 // Phone OTP endpoints below are dormant (UI no longer offers them);
 // their MSG91/Twilio env is documented where they are defined.
 import { put, get } from '@vercel/blob';
+import { handleUpload } from '@vercel/blob/client';
 import crypto from 'node:crypto';
 import net from 'node:net';
 import tls from 'node:tls';
@@ -399,6 +400,26 @@ function freshDb() {
 // brandId is missing — admin-assigned brands are never changed.
 const CATALOGUE_VERSION = 3;
 const slugify = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// ---------- product media (photos + videos) ----------
+// Salman, 24 Dec 2026: any number of photos/videos per product. A
+// generous safety cap stops accidents/runaway uploads only.
+const MAX_PRODUCT_MEDIA = 30;
+const VIDEO_TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
+const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+const mediaTypeOf = (entry) => {
+  if (entry?.mediaType === 'video' || entry?.mediaType === 'image') return entry.mediaType;
+  const ct = String(entry?.contentType || '').toLowerCase();
+  if (ct.startsWith('video/')) return 'video';
+  return /\.(mp4|webm|mov)(\?|#|$)/i.test(String(entry?.url || entry?.pathname || '')) ? 'video' : 'image';
+};
+const normaliseMedia = (list) => (Array.isArray(list) ? list : [])
+  .filter((m) => m && m.url)
+  .map((m, i) => ({ ...m, mediaType: mediaTypeOf(m), sortOrder: i }));
+const mediaEntry = (url, name, mediaType, contentType) => ({
+  id: uid('img'), url, altText: name, mediaType,
+  ...(contentType ? { contentType } : {}),
+});
 function mergeSeedCatalogue(db) {
   let changed = false;
   if (!Array.isArray(db.brands)) { db.brands = []; changed = true; }
@@ -636,15 +657,41 @@ export default async function handler(req, res) {
     : (req.body || {});
 
   try {
-    if (method === 'GET' && parts[0] === 'product-images') {
+    // Public media proxy for the private Blob store. Serves product
+    // photos and videos; forwards Range requests so video seeking
+    // works, and streams instead of buffering whole videos in memory.
+    if ((method === 'GET' || method === 'HEAD') && parts[0] === 'product-images') {
       const pathname = parts.slice(1).join('/');
-      if (!/^product-images\/[A-Za-z0-9._-]+$/.test(pathname)) return send(404, 'Image not found.');
-      const result = await get(pathname, { access: 'private' }).catch(() => null);
-      if (!result || !result.stream) return send(404, 'Image not found.');
-      const buf = Buffer.from(await new Response(result.stream).arrayBuffer());
+      if (!/^product-(images|media)\/[A-Za-z0-9._-]+$/.test(pathname)) return send(404, 'Media not found.');
+      const range = req.headers.range;
+      const result = await get(pathname, {
+        access: 'private',
+        ...(range ? { headers: { Range: range } } : {}),
+      }).catch(() => null);
+      if (!result || !result.stream) return send(404, 'Media not found.');
+      const contentRange = result.headers?.get?.('content-range');
+      const contentLength = result.headers?.get?.('content-length');
       res.setHeader('Content-Type', result.blob?.contentType || 'application/octet-stream');
       res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      return res.status(200).end(buf);
+      res.setHeader('Accept-Ranges', 'bytes');
+      if (contentLength) res.setHeader('Content-Length', contentLength);
+      if (range && contentRange) {
+        res.setHeader('Content-Range', contentRange);
+        res.statusCode = 206;
+      } else {
+        res.statusCode = 200;
+        if (!contentLength && result.blob?.size) res.setHeader('Content-Length', String(result.blob.size));
+      }
+      if (method === 'HEAD') return res.end();
+      const reader = result.stream.getReader();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          res.write(Buffer.from(value));
+        }
+      } catch (e) { /* client went away mid-stream */ }
+      return res.end();
     }
     if (!JWT_SECRET) return send(500, 'Backend is not configured: JWT_SECRET missing.');
     const db = await loadDb();
@@ -1079,7 +1126,7 @@ export default async function handler(req, res) {
           isFeatured: Boolean(body.isFeatured), isActive: body.isActive !== false,
           activeIngredients: body.activeIngredients || [], skinTypes: body.skinTypes || [],
           usageInstructions: body.usageInstructions || '',
-          images: body.imageUrl ? [{ id: uid('img'), url: body.imageUrl, altText: body.name, sortOrder: 0 }] : [],
+          images: body.imageUrl ? [{ id: uid('img'), url: body.imageUrl, altText: body.name, mediaType: mediaTypeOf({ url: body.imageUrl }), sortOrder: 0 }] : [],
           createdAt: now(), updatedAt: now(),
         };
         db.products.unshift(p); dirty = true; return finish(201, withCategory(db, p));
@@ -1099,7 +1146,7 @@ export default async function handler(req, res) {
         if (body.pricePaise !== undefined) p.pricePaise = Math.max(0, Math.round(Number(body.pricePaise)));
         if (body.price !== undefined) p.pricePaise = Math.max(0, Math.round(Number(body.price) * 100));
         if (body.stock !== undefined) p.stock = Math.max(0, Math.round(Number(body.stock)));
-        if (body.imageUrl) p.images = [{ id: uid('img'), url: body.imageUrl, altText: p.name, sortOrder: 0 }, ...(p.images || []).slice(1)];
+        if (body.imageUrl) p.images = normaliseMedia([{ id: uid('img'), url: body.imageUrl, altText: p.name, mediaType: mediaTypeOf({ url: body.imageUrl }) }, ...(p.images || []).slice(1)]);
         p.updatedAt = now(); dirty = true;
         return finish(200, withCategory(db, p));
       }
@@ -1110,51 +1157,89 @@ export default async function handler(req, res) {
       }
       if (method === 'GET' && parts[2] === 'stock') return send(200, { productId: p.id, stock: p.stock });
       if (method === 'POST' && parts[2] === 'images') {
-        // Admin image upload: files arrive as base64 JSON (the admin UI
-        // compresses them first), are stored in the private Blob store
-        // and served back through GET /api/product-images/<pathname>.
-        // Plain image URLs remain supported as an alternative.
-        const urls = Array.isArray(body.imageUrls) ? body.imageUrls : (body.imageUrl ? [body.imageUrl] : []);
+        // Add product photos/videos. Three ways in, all APPEND by
+        // default (existing media is kept; replace only when the
+        // caller explicitly sends replace: true):
+        //  1. media: [{ pathname, contentType }] — files already
+        //     uploaded directly to Blob via /api/admin/blob-upload
+        //     (videos and large photos).
+        //  2. images: [{ dataBase64, contentType }] — small photos
+        //     compressed in the browser.
+        //  3. imageUrl / imageUrls — external links (photo or video).
+        const urls = (Array.isArray(body.imageUrls) ? body.imageUrls
+          : (body.imageUrl ? [body.imageUrl] : []))
+          .filter((u) => typeof u === 'string' && u.trim());
         const files = Array.isArray(body.images) ? body.images : [];
-        if (!urls.length && !files.length) {
+        const registered = Array.isArray(body.media) ? body.media : [];
+        if (!urls.length && !files.length && !registered.length) {
           // A non-empty request whose body did not parse means the
           // payload was too large — say so instead of blaming the file
           // picker (this exact confusion hid the real bug on 24 Dec).
           const contentLength = Number(req.headers['content-length'] || 0);
-          if (contentLength > 0) return send(413, 'That image is too large to upload. Please choose a smaller image (under 2 MB).');
-          return send(400, 'Choose at least one image file or provide an image URL.');
+          if (contentLength > 0) return send(413, 'That file is too large to upload this way. Please try again — videos and large photos upload directly.');
+          return send(400, 'Choose at least one photo or video, or provide a media URL.');
         }
-        if (files.length > 5) return send(400, 'You can upload up to five images at a time.');
-        const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+        const existing = body.replace === true ? [] : normaliseMedia(p.images);
+        const incoming = urls.length + files.length + registered.length;
+        if (existing.length + incoming > MAX_PRODUCT_MEDIA) {
+          return send(400, `A product can have up to ${MAX_PRODUCT_MEDIA} photos and videos. It already has ${existing.length}; please remove some first.`);
+        }
+        const added = [];
+        for (const item of registered) {
+          const pathname = String(item?.pathname || '');
+          const type = String(item?.contentType || '').toLowerCase();
+          if (!/^product-media\/[A-Za-z0-9._-]+$/.test(pathname)) {
+            return send(400, 'That uploaded file could not be registered. Please upload it again.');
+          }
+          if (!IMAGE_TYPES[type] && !VIDEO_TYPES[type]) {
+            return send(400, 'Only photos (JPEG, PNG, WebP, GIF) and videos (MP4, WebM, MOV) are allowed.');
+          }
+          added.push(mediaEntry(`/api/product-images/${pathname}`, p.name,
+            VIDEO_TYPES[type] ? 'video' : 'image', type));
+        }
         const magicOk = (buf, type) => (
           (type === 'image/jpeg' && buf[0] === 0xff && buf[1] === 0xd8) ||
           (type === 'image/png' && buf.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))) ||
           (type === 'image/webp' && buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP') ||
           (type === 'image/gif' && buf.subarray(0, 3).toString() === 'GIF'));
-        const uploaded = [];
         for (let i = 0; i < files.length; i += 1) {
           const f = files[i] || {};
           const type = String(f.contentType || '').toLowerCase();
-          if (!TYPES[type]) return send(400, 'Only JPEG, PNG, WebP or GIF images are allowed.');
+          if (!IMAGE_TYPES[type]) return send(400, 'Only JPEG, PNG, WebP or GIF photos can be sent this way. Videos upload directly.');
           const buf = Buffer.from(String(f.dataBase64 || ''), 'base64');
-          if (!buf.length) return send(400, 'One of the selected images is empty.');
-          if (buf.length > 2 * 1024 * 1024) return send(400, 'Each image must be under 2 MB. Please choose a smaller image.');
-          if (!magicOk(buf, type)) return send(400, 'One of the selected files is not a valid image.');
-          const pathname = `product-images/${slugify(p.slug || p.id)}-${Date.now()}-${i}-${crypto.randomBytes(4).toString('hex')}.${TYPES[type]}`;
+          if (!buf.length) return send(400, 'One of the selected photos is empty.');
+          if (buf.length > 4 * 1024 * 1024) return send(400, 'That photo is still too large after compression. Please choose a smaller photo.');
+          if (!magicOk(buf, type)) return send(400, 'One of the selected files is not a valid photo.');
+          const pathname = `product-media/${slugify(p.slug || p.id)}-${Date.now()}-${i}-${crypto.randomBytes(4).toString('hex')}.${IMAGE_TYPES[type]}`;
           await put(pathname, buf, { access: 'private', addRandomSuffix: false, contentType: type, cacheControlMaxAge: 31536000 });
-          uploaded.push(`/api/product-images/${pathname}`);
+          added.push(mediaEntry(`/api/product-images/${pathname}`, p.name, 'image', type));
         }
-        const all = [...uploaded, ...urls.filter((u) => typeof u === 'string' && u.trim())];
-        // append=true: admin UI uploads one image per request (keeps
-        // each payload small); first request replaces the gallery,
-        // later requests append with sortOrder continuing.
-        const existing = body.append === true ? (p.images || []) : [];
-        p.images = [...existing,
-          ...all.map((u, i) => ({ id: uid('img'), url: u, altText: p.name, sortOrder: existing.length + i }))];
+        for (const u of urls) {
+          added.push(mediaEntry(u.trim(), p.name, mediaTypeOf({ url: u })));
+        }
+        p.images = normaliseMedia([...existing, ...added]);
+        p.updatedAt = now(); dirty = true; return finish(200, withCategory(db, p));
+      }
+      if (method === 'PUT' && parts[2] === 'images' && parts[3] === 'order') {
+        // Reorder gallery / make one item main (first). Body:
+        // { order: [mediaId, ...] } — must list every current item.
+        const current = normaliseMedia(p.images);
+        const order = Array.isArray(body.order) ? body.order.map(String) : [];
+        const byId = new Map(current.map((m) => [String(m.id), m]));
+        if (order.length !== current.length || order.some((id) => !byId.has(id))
+          || new Set(order).size !== order.length) {
+          return send(400, 'The new order must include every current photo and video exactly once.');
+        }
+        p.images = normaliseMedia(order.map((id) => byId.get(id)));
         p.updatedAt = now(); dirty = true; return finish(200, withCategory(db, p));
       }
       if (method === 'DELETE' && parts[2] === 'images') {
-        p.images = (p.images || []).filter((i) => i.id !== parts[3]); dirty = true;
+        const current = normaliseMedia(p.images);
+        if (!current.some((i) => String(i.id) === String(parts[3]))) {
+          return send(404, 'That photo or video is no longer on this product.');
+        }
+        p.images = normaliseMedia(current.filter((i) => String(i.id) !== String(parts[3])));
+        p.updatedAt = now(); dirty = true;
         return finish(200, withCategory(db, p));
       }
     }
@@ -1539,6 +1624,46 @@ export default async function handler(req, res) {
       res.setHeader('Content-Disposition', `inline; filename="${doc.originalName.replace(/"/g, '')}"`);
       res.setHeader('Cache-Control', 'private, no-store');
       return res.status(200).end(buf);
+    }
+
+    // ---------- direct media upload tokens (admin only) ----------
+    // Videos (and large photos) upload straight from the browser to
+    // Blob storage with a short-lived client token, bypassing the
+    // ~4.5 MB serverless payload limit. Only a signed-in admin can
+    // get a token; type + size limits are baked into the token.
+    if (parts[0] === 'admin' && parts[1] === 'blob-upload' && method === 'POST') {
+      // The upload-completed callback comes from Vercel (no admin
+      // session) and is a no-op here: the admin UI registers the
+      // finished upload itself. Token generation requires admin.
+      if (body?.type === 'blob.upload-completed') return res.status(200).json({ response: 'ok' });
+      if (!requireAdmin()) return;
+      try {
+        const result = await handleUpload({
+          request: req,
+          body,
+          onBeforeGenerateToken: async (pathname, clientPayload) => {
+            if (!/^product-media\/[A-Za-z0-9._-]+$/.test(pathname)) {
+              throw new Error('Uploads must go to the product media folder.');
+            }
+            let payload = {};
+            try { payload = JSON.parse(clientPayload || '{}'); } catch { payload = {}; }
+            const isVideo = payload.mediaType === 'video';
+            return {
+              allowedContentTypes: isVideo
+                ? Object.keys(VIDEO_TYPES)
+                : Object.keys(IMAGE_TYPES),
+              maximumSizeInBytes: isVideo ? 100 * 1024 * 1024 : 15 * 1024 * 1024,
+              addRandomSuffix: true,
+              cacheControlMaxAge: 31536000,
+              tokenPayload: JSON.stringify({ productId: payload.productId || null }),
+            };
+          },
+          onUploadCompleted: async () => {},
+        });
+        return res.status(200).json(result);
+      } catch (e) {
+        return send(400, e.message || 'Unable to start the upload.');
+      }
     }
 
     // ---------- admin ----------

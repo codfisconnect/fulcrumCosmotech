@@ -23,6 +23,7 @@ import { useCart } from '../context/CartContext';
 import { apiFetch } from '../lib/api';
 import './SkincareDetailPage.css';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
+import { GalleryMainMedia, MediaThumb, firstPhotoUrl, isVideoMedia } from '../components/ProductMedia';
 import { WishlistButton } from '../components/ProductActions';
 import { isProfessionalProduct } from '../lib/whatsapp';
 import { BrandWordmark } from '../components/BrandWordmark';
@@ -50,8 +51,11 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
             category: data.category?.name || data.category?.slug || prev?.category || 'SKINCARE',
             price: prev?.price ?? (Number(data.pricePaise || 0) / 100),
             formattedPrice: prev?.formattedPrice,
-            imageUrl: prev?.imageUrl || data.images?.[0]?.url,
-            galleryImages: prev?.galleryImages,
+            imageUrl: firstPhotoUrl(data.images) || prev?.imageUrl,
+            galleryImages: data.images?.length ? data.images.map((m, i) => ({
+              id: m.id || i, label: m.altText || 'Gallery', url: m.url,
+              mediaType: m.mediaType, contentType: m.contentType,
+            })) : prev?.galleryImages,
             inStock: Number(data.stock ?? prev?.stock ?? 0) > 0,
             audience: data.audience || prev?.audience || 'PERSONAL',
             brandId: data.brandId || prev?.brandId || null,
@@ -316,18 +320,21 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                   transition: tilt.x === 0 && tilt.y === 0 ? 'transform 0.5s ease' : 'none'
                 }}
               >
-                <img
-                  src={currentImage.url}
+                <GalleryMainMedia
+                  item={currentImage}
+                  poster={firstPhotoUrl(galleryImages)}
                   alt={`${product.name} - ${currentImage.label}`}
                   className="skincare-main-img"
                 />
 
                 <WishlistButton product={product} />
 
-                <div className="skincare-zoom-badge">
-                  <Maximize2 size={14} />
-                  <span>Click to zoom</span>
-                </div>
+                {!isVideoMedia(currentImage) && (
+                  <div className="skincare-zoom-badge">
+                    <Maximize2 size={14} />
+                    <span>Click to zoom</span>
+                  </div>
+                )}
 
                 <div className="skincare-view-tag">
                   <span>{currentImage.label}</span>
@@ -343,7 +350,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                     onClick={() => setActiveImageIdx(idx)}
                     aria-label={`View ${img.label}`}
                   >
-                    <img src={img.url} alt={img.label} />
+                    <MediaThumb item={img} poster={firstPhotoUrl(galleryImages)} alt={img.label} />
                     <span className="thumb-caption">{img.label}</span>
                   </button>
                 ))}
@@ -514,8 +521,9 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
             </button>
 
             <div className="lightbox-image-wrapper">
-              <img
-                src={currentImage.url}
+              <GalleryMainMedia
+                item={currentImage}
+                poster={firstPhotoUrl(galleryImages)}
                 alt={`${product.name} - ${currentImage.label}`}
                 className="lightbox-img"
               />
@@ -530,7 +538,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
 
             <div className="lightbox-footer">
               <div className="lightbox-counter">
-                Image {activeImageIdx + 1} of {galleryImages.length}: <strong>{currentImage.label}</strong>
+                {isVideoMedia(currentImage) ? 'Video' : 'Image'} {activeImageIdx + 1} of {galleryImages.length}: <strong>{currentImage.label}</strong>
               </div>
               <div className="lightbox-thumbs">
                 {galleryImages.map((img, idx) => (
@@ -539,7 +547,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                     className={`lightbox-thumb-item ${activeImageIdx === idx ? 'active' : ''}`}
                     onClick={() => setActiveImageIdx(idx)}
                   >
-                    <img src={img.url} alt={img.label} />
+                    <MediaThumb item={img} poster={firstPhotoUrl(galleryImages)} alt={img.label} />
                   </button>
                 ))}
               </div>
