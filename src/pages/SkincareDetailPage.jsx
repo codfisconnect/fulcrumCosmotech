@@ -22,6 +22,11 @@ import {
 import { useCart } from '../context/CartContext';
 import { apiFetch } from '../lib/api';
 import './SkincareDetailPage.css';
+import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
+import { WishlistButton } from '../components/ProductActions';
+import { isProfessionalProduct } from '../lib/whatsapp';
+import { BrandWordmark } from '../components/BrandWordmark';
+import { REAL_BRANDS } from '../data/brands';
 
 export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, setActivePage }) => {
   const { addToCart, buyNow, cartItems } = useCart();
@@ -37,7 +42,23 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
       try {
         const data = await apiFetch(`/api/products/${initialProduct.id}`);
         if (data) {
-          setProduct(data);
+          // Merge over the normalised product: raw API rows carry a category
+          // object and pricePaise, which the UI does not render directly.
+          setProduct((prev) => ({
+            ...prev,
+            ...data,
+            category: data.category?.name || data.category?.slug || prev?.category || 'SKINCARE',
+            price: prev?.price ?? (Number(data.pricePaise || 0) / 100),
+            formattedPrice: prev?.formattedPrice,
+            imageUrl: prev?.imageUrl || data.images?.[0]?.url,
+            galleryImages: prev?.galleryImages,
+            inStock: Number(data.stock ?? prev?.stock ?? 0) > 0,
+            audience: data.audience || prev?.audience || 'PERSONAL',
+            brandId: data.brandId || prev?.brandId || null,
+            brandName: data.brandName || data.brand || prev?.brandName || prev?.brand || null,
+            brand: data.brandName || data.brand || prev?.brand || null,
+            brandInfo: data.brandInfo || prev?.brandInfo || null,
+          }));
         }
       } catch (err) {
         console.error("Failed to fetch product details from backend API:", err);
@@ -102,6 +123,11 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
     setActiveImageIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
   };
 
+  const detailBrand = product?.brandInfo
+    || REAL_BRANDS.find((b) => b.id === product?.brandId || b.name === (product?.brandName || product?.brand))
+    || null;
+  const detailBrandName = product?.brandName || product?.brand || detailBrand?.name || null;
+
   return (
     <div className="skincare-detail-wrapper">
       {/* Breadcrumb Bar */}
@@ -109,7 +135,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
         <div className="container">
           <div className="breadcrumb-nav">
             <button onClick={onBackToProducts} className="back-link-btn">
-              <ArrowLeft size={16} /> Back to Skincare Products
+              <ArrowLeft size={16} /> {isProfessionalProduct(product) ? 'Back to Professional Products' : 'Back to Skincare Products'}
             </button>
             <span className="breadcrumb-divider">/</span>
             <span className="breadcrumb-category">{product.category}</span>
@@ -126,16 +152,28 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
             
             {/* LEFT COLUMN: Amazon-Style Buying Panel */}
             <div className="skincare-info-column">
+              {detailBrand && isProfessionalProduct(product) && (
+                <div style={{ marginBottom: '0.9rem' }}>
+                  <BrandWordmark brand={detailBrand} size={30} />
+                </div>
+              )}
               <div className="skincare-meta-header">
-                <span className="skincare-category-badge">{product.category}</span>
+                <span
+                  className="skincare-category-badge"
+                  style={product.accentColor ? { background: product.accentColor, color: '#ffffff', borderColor: product.accentColor, padding: '0.35rem 0.75rem', borderRadius: 999 } : undefined}
+                >
+                  {detailBrandName ? `${detailBrandName} · ${product.category}` : product.category}
+                </span>
                 <span className="skincare-stock-badge">
-                  <ShieldCheck size={14} color="#16A34A" /> In Stock • Ready for Express Dispatch
+                  <ShieldCheck size={14} color={isProfessionalProduct(product) ? '#D90429' : '#16A34A'} />
+                  {isProfessionalProduct(product) ? ' Professional use only' : ' In Stock • Ready for Express Dispatch'}
                 </span>
               </div>
 
               <h1 className="skincare-product-title">{product.name}</h1>
 
-              {/* Reviews & Star Rating */}
+              {/* Reviews & Star Rating (personal range only) */}
+              {!isProfessionalProduct(product) && (
               <div className="skincare-reviews-row">
                 <div className="stars-box">
                   {[...Array(5)].map((_, i) => (
@@ -145,6 +183,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                 <span className="rating-score">4.9 / 5.0</span>
                 <span className="rating-count">(128 Clinical Reviews)</span>
               </div>
+              )}
 
               {/* Price & Tax Box */}
               <div className="skincare-price-card">
@@ -153,7 +192,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                   <span className="price-num">{product.price ? product.price.toLocaleString('en-IN') : '1,999'}</span>
                 </div>
                 <div className="price-details-note">
-                  Inclusive of all taxes. <strong>Free Express Clinical Shipping</strong> on all orders.
+                  {isProfessionalProduct(product) ? 'Professional use only' : <>Inclusive of all taxes. <strong>Free Express Clinical Shipping</strong> on all orders.</>}
                 </div>
               </div>
 
@@ -164,7 +203,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
 
               {/* Key Formulations / Highlights */}
               <div className="skincare-highlights-box">
-                <h4>Key Clinical Benefits:</h4>
+                <h4>{isProfessionalProduct(product) ? 'Details:' : 'Key Clinical Benefits:'}</h4>
                 <ul>
                   {(product.keyBenefits || [
                     'Dermatologist Tested & Verified Active Formulation',
@@ -182,9 +221,11 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
 
               {/* Suitable Skin Types */}
               <div className="skincare-suitable-row">
-                <span className="suitable-label">Suitable For:</span>
+                <span className="suitable-label">{isProfessionalProduct(product) ? 'Use:' : 'Suitable For:'}</span>
                 <div className="suitable-pills">
-                  {(product.suitableFor || ['All Skin Types', 'Post-Procedure Skin', 'Sensitive Skin']).map((type, i) => (
+                  {(isProfessionalProduct(product)
+                    ? ['Professional use only', `${product.form || 'Gel / Liquid'} · ${product.size || '50 ml'}`]
+                    : (product.suitableFor || ['All Skin Types', 'Post-Procedure Skin', 'Sensitive Skin'])).map((type, i) => (
                     <span key={i} className="suitable-pill">{type}</span>
                   ))}
                 </div>
@@ -209,7 +250,11 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                 </div>
               </div>
 
-              {/* Quantity Selector & Action Buttons */}
+              {isProfessionalProduct(product) ? (
+                <div className="skincare-buy-box" style={{ display: 'grid', gap: '0.75rem' }}>
+                  <WhatsAppQuoteButton product={product} style={{ width: '100%', minHeight: 52, fontSize: '1rem' }} />
+                </div>
+              ) : (
               <div className="skincare-buy-box">
                 <div className="qty-picker-row">
                   <span className="qty-label">Quantity:</span>
@@ -239,6 +284,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                   </button>
                 </div>
               </div>
+              )}
 
               {/* Trust Badges */}
               <div className="skincare-trust-footer">
@@ -275,6 +321,8 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                   alt={`${product.name} - ${currentImage.label}`}
                   className="skincare-main-img"
                 />
+
+                <WishlistButton product={product} />
 
                 <div className="skincare-zoom-badge">
                   <Maximize2 size={14} />

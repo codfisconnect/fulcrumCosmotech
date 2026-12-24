@@ -75,6 +75,7 @@
 }
 
 .cart-close-btn {
+  width: 44px; height: 44px;
   background: none;
   border: none;
   color: #64748b;
@@ -222,6 +223,7 @@
 .cart-qty-control button {
   background: none;
   border: none;
+  min-width: 44px; min-height: 44px;
   padding: 0.25rem 0.5rem;
   color: #334155;
   cursor: pointer;
@@ -244,6 +246,8 @@
 }
 
 .cart-remove-btn {
+  min-width: 44px; min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
   background: none;
   border: none;
   color: #94a3b8;
@@ -305,4 +309,12 @@
   width: 100%;
   padding: 0.9rem !important;
   font-size: 1rem !important;
+}
+
+@media (max-width: 640px) {
+  .cart-drawer-container { max-width: 100%; height: 100dvh; }
+  .cart-drawer-body, .cart-drawer-header, .cart-drawer-footer { padding-left: 1rem; padding-right: 1rem; }
+  .cart-item-card { padding: 0.85rem; gap: 0.75rem; }
+  .cart-item-img-box { width: 64px; height: 64px; }
+  .cart-drawer-footer { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
 }

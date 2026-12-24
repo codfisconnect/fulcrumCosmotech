@@ -3,17 +3,14 @@ const configuredBaseUrl =
   import.meta.env.VITE_API_BASE_URL ||
   '';
 
-// Local development falls back to the Node server's default port. In a
-// production build a missing VITE_API_URL is a configuration error, so
-// fail loudly instead of silently calling the visitor's own localhost
-// or the static frontend origin.
+// Local development falls back to the Node server's default port.
+// Production defaults to the same-origin serverless backend (/api on
+// this deployment) so the single stable URL serves site + API;
+// VITE_API_URL can still point at a separate backend when set.
 const BASE_URL = (configuredBaseUrl || (import.meta.env.DEV ? 'http://localhost:8080' : ''))
   .replace(/\/$/, '');
 
 export const apiFetch = async (endpoint, options = {}) => {
-  if (!BASE_URL) {
-    throw new Error('API is not configured: set VITE_API_URL for this deployment.');
-  }
   const token = localStorage.getItem('fulcrum_jwt');
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
@@ -33,9 +30,11 @@ export const apiFetch = async (endpoint, options = {}) => {
 
     if (!response.ok) {
       let errorMsg = `API request failed (Status: ${response.status})`;
+      let errorCode = null;
       try {
         const errData = await response.json();
         errorMsg = errData.message || errData.error || errorMsg;
+        errorCode = errData.code || null;
       } catch (e) {
         if (response.status === 401) {
           errorMsg = 'Unauthorized: Please check your email and password or sign in again.';
@@ -47,7 +46,10 @@ export const apiFetch = async (endpoint, options = {}) => {
           errorMsg = 'Internal server error. Please try again in a few moments.';
         }
       }
-      throw new Error(errorMsg);
+      const apiError = new Error(errorMsg);
+      apiError.code = errorCode;
+      apiError.status = response.status;
+      throw apiError;
     }
 
     if (response.status === 204) {

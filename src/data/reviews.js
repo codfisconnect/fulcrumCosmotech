@@ -1,0 +1,26 @@
+// Sample reviews for layout purposes.
+// IMPORTANT: Replace these with real customer/doctor reviews before public launch.
+export const REVIEWS = [
+  { id: 'r1', name: 'Priya S.', detail: 'Chennai', product: 'L-CAFFEINE-L Serum', rating: 5, text: 'Using this serum for 3 weeks now. Morning puffiness is much less. Skin feels fresh, I like it a lot.' },
+  { id: 'r2', name: 'Dr. Kavitha R.', detail: 'Dermatologist, Coimbatore', product: 'XPRO-DRS GA-35', rating: 4.5, text: 'We use GA-35 regularly in our clinic. Results are consistent and patients are happy. Good product.' },
+  { id: 'r3', name: 'Anitha M.', detail: 'Bengaluru', product: 'C VIT Brightening Serum', rating: 4.5, text: 'My face looks a little brighter than before. Not magic, but slowly it is working. Will buy again.' },
+  { id: 'r4', name: 'Rahul Verma', detail: 'Delhi', product: 'K-CLEAR Serum', rating: 4, text: 'Good serum, absorbs fast and no sticky feeling. Price is little high but quality is fine.' },
+  { id: 'r5', name: 'Dr. Arjun Mehta', detail: 'Dermatologist, Mumbai', product: 'XPRO-DRS TCA-25', rating: 5, text: 'TCA-25 is one of our regular peels now. Packing is neat and supply comes on time every order.' },
+  { id: 'r6', name: 'Sneha K.', detail: 'Hyderabad', product: 'Radiance Renewal Cream', rating: 5, text: 'Cream is very soft, skin feels smooth in the morning. My dry skin problem reduced a lot.' },
+  { id: 'r7', name: 'Deepa Nair', detail: 'Kochi', product: 'AL-BRIGHT Serum', rating: 4, text: 'Using for one month. Dark spots are still there but lightened some. Overall I am satisfied.' },
+  { id: 'r8', name: 'Dr. Farhan S.', detail: 'Cosmetologist, Hyderabad', product: 'XPRO-DRS SALY-30', rating: 4.5, text: 'Good for acne prone skin cases in our clinic. Patients tolerate it well. Recommended.' },
+  { id: 'r9', name: 'Meera J.', detail: 'Pune', product: 'MANDI-50 Serum', rating: 4.5, text: 'Very gentle on my sensitive skin, no burning at all. Skin texture improved nicely.' },
+  { id: 'r10', name: 'Karthik R.', detail: 'Madurai', product: 'SALI-MANDI Serum', rating: 3.5, text: 'Product is good but delivery took some days. Serum itself works fine for my oily skin.' },
+  { id: 'r11', name: 'Dr. Shalini Gupta', detail: 'Dermatologist, Jaipur', product: 'XPRO-DRS Combo-4', rating: 5, text: 'Combo range is very useful for different skin types. Our patients give good feedback always.' },
+  { id: 'r12', name: 'Divya P.', detail: 'Chennai', product: 'C VIT Brightening Serum', rating: 5, text: 'My sister also started using after seeing my skin. Glow is visible in photos now, happy!' },
+  { id: 'r13', name: 'Mohammed Asif', detail: 'Bengaluru', product: 'L-CAFFEINE-L Serum', rating: 4, text: 'Dark circles look slightly better after regular use. Need to use daily, then only result comes.' },
+  { id: 'r14', name: 'Dr. Nithya V.', detail: 'Dermatologist, Chennai', product: 'XPRO-DRS GA-50', rating: 4.5, text: 'We shifted to XPRO-DRS peels last year. Quality is stable in every batch, that matters most.' },
+  { id: 'r15', name: 'Pooja Sharma', detail: 'Lucknow', product: 'Radiance Renewal Cream', rating: 4.5, text: 'Nice cream for night time. Not heavy, not oily. My skin feels soft and calm.' },
+  { id: 'r16', name: 'Vignesh T.', detail: 'Salem', product: 'K-CLEAR Serum', rating: 4, text: 'Pimples reduced slowly. Not instant, but after 4 weeks difference is there. Good one.' },
+  { id: 'r17', name: 'Dr. Rohit Kapoor', detail: 'Plastic Surgeon, Delhi', product: 'XPRO-DRS TCA Complex-3', rating: 5, text: 'Using TCA Complex in our practice for some time. Reliable results and team support is prompt.' },
+  { id: 'r18', name: 'Aishwarya L.', detail: 'Mysuru', product: 'AL-BRIGHT Serum', rating: 3.5, text: 'Serum is okay, smell is mild and nice. Result is slow for me, maybe need more time.' },
+  { id: 'r19', name: 'Dr. Imran Khan', detail: 'Dermatologist, Lucknow', product: 'XPRO-DRS MANDI-50', rating: 4.5, text: 'Mandi-50 works well for sensitive skin patients. We reorder regularly, no complaints so far.' },
+  { id: 'r20', name: 'Sharmila D.', detail: 'Kolkata', product: 'MANDI-50 Serum', rating: 5, text: 'Finally a serum that suits my skin. No redness, no itching. Skin looks clear and fresh.' },
+  { id: 'r21', name: 'Arun Kumar', detail: 'Coimbatore', product: 'SALI-MANDI Serum', rating: 4.5, text: 'Oil control is good through the day. Bottle lasted almost two months. Value for money.' },
+  { id: 'r22', name: 'Dr. Meenakshi S.', detail: 'Dermatologist, Madurai', product: 'XPRO-DRS SALY-20', rating: 4, text: 'Good basic peel for beginners cases. Price and quality both are reasonable for clinic use.' },
+];

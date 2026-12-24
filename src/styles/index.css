@@ -268,7 +268,7 @@ button {
 .form-input, .form-select, .form-textarea {
   width: 100%;
   padding: 0.75rem 1rem;
-  font-size: 0.95rem;
+  font-size: 16px;
   font-family: inherit;
   color: var(--text-primary);
   background-color: var(--bg-subtle);
@@ -311,3 +311,237 @@ button {
 .status-pill.shipped { background: #dbeafe; color: #1e40af; }
 .status-pill.delivered { background: #dcfce7; color: #16a34a; }
 .status-pill.pending { background: #e2e8f0; color: #475569; }
+
+/* =====================================================================
+   MOBILE-FIRST HARDENING (most users are mobile-only)
+   ===================================================================== */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; }
+img, video, iframe { max-width: 100%; }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+@media (max-width: 768px) {
+  .container { padding: 0 1rem; }
+  .heading-xl { font-size: 2rem; }
+  .heading-lg { font-size: 1.6rem; }
+  .heading-md { font-size: 1.25rem; }
+  .text-lead { font-size: 1rem; }
+  .section-header { margin-bottom: 2rem; }
+  /* 16px inputs stop iOS Safari auto-zoom on focus */
+  input, select, textarea { font-size: 16px !important; }
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; }
+  .btn { min-height: 48px; white-space: normal; text-align: center; }
+  /* Modals become bottom sheets that always fit + scroll */
+  .modal-overlay { padding: 0; align-items: flex-end; }
+  .modal-content {
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 20px 20px 0 0;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Tame oversized inline section padding on phones */
+  section[style] { padding-top: min(2.75rem, 12vw) !important; padding-bottom: min(2.75rem, 12vw) !important; }
+  /* Footer tap targets */
+  footer ul button, footer ul a { display: inline-flex; align-items: center; min-height: 40px; padding: 0.35rem 0; }
+  .footer-socials a { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
+  footer { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important; }
+}
+@media (max-width: 480px) {
+  .heading-xl { font-size: 1.8rem; }
+  .heading-lg { font-size: 1.45rem; }
+}
+
+.channel-partner-pill { min-height: 48px; }
+@media (max-width: 640px) {
+  .channel-partner-pill {
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+    padding: 0.7rem 0.95rem !important;
+    font-size: 0.78rem !important;
+    max-width: calc(100vw - 24px);
+  }
+}
+
+/* Two-column form rows collapse on phones */
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 576px) { .form-row-2 { grid-template-columns: 1fr; gap: 0; } }
+/* Bare inputs (e.g. checkout) get the same treatment as .form-input */
+.modal-content input:not([type="checkbox"]):not([type="radio"]),
+.modal-content textarea, .modal-content select {
+  width: 100%; padding: 0.75rem 1rem; font-size: 16px; font-family: inherit;
+  color: var(--text-primary); background-color: var(--bg-subtle);
+  border: 1.5px solid var(--border-light); border-radius: var(--radius-sm);
+  min-height: 48px;
+}
+.modal-close-btn {
+  position: sticky; top: 0; float: right; z-index: 5;
+  width: 44px; height: 44px; margin: -0.5rem -0.5rem 0 0.5rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; color: #64748B; background: rgba(255,255,255,0.92);
+}
+@media (max-width: 768px) {
+  .modal-content { padding: 1.25rem !important; }
+}
+
+/* Product catalogue: readable + tappable on phones (was 9-12px text, 26-28px targets) */
+@media (max-width: 768px) {
+  .products-header .products-eyebrow { font-size: 0.72rem !important; }
+  .products-header h1 { font-size: 1.65rem !important; }
+  .products-header p { font-size: 0.92rem !important; }
+  .product-search input { height: 50px !important; }
+  .search-clear { width: 44px !important; height: 44px !important; }
+  .category-btn { min-height: 42px; padding: 0.55rem 1rem !important; font-size: 0.82rem !important; }
+  .prod-card-title { font-size: 0.98rem !important; line-height: 1.35 !important; }
+  .product-category, .product-size { font-size: 0.8rem !important; }
+  .product-price { font-size: 1.15rem !important; }
+  .prod-card-description { font-size: 0.85rem !important; }
+  .product-actions { flex-direction: column !important; gap: 0.5rem !important; }
+  .product-action-btn { width: 100%; min-height: 44px; font-size: 0.85rem !important; }
+  .skincare-card-actions { flex-direction: column !important; gap: 0.5rem !important; }
+  .skincare-card-actions button, .btn-add-cart, .btn-buy-now { width: 100%; min-height: 44px; font-size: 0.85rem !important; }
+  /* Hero / review dots: invisible 44px hit area around the visual dot */
+  .hero-dot, .mobile-hero-dot { position: relative; }
+  .hero-dot::after, .mobile-hero-dot::after { content: ''; position: absolute; inset: -18px -10px; }
+}
+@media (max-width: 640px) {
+  .breadcrumb-category, .breadcrumb-divider, .breadcrumb-current { display: none !important; }
+  .back-link-btn { min-height: 44px; display: inline-flex; align-items: center; }
+  footer a[href^="tel:"], footer a[href^="mailto:"] { display: inline-flex; align-items: center; min-height: 40px; overflow-wrap: anywhere; }
+}
+
+/* Final tap-target pass (audit at 360/390/430/768) */
+.utility-phone { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 768px) {
+  body input, body select, body textarea { font-size: 16px !important; }
+  .technology-categories button { min-height: 42px; }
+  footer a[href^="tel:"], footer a[href^="mailto:"],
+  a[href^="tel:"], a[href^="mailto:"] { display: inline-flex; align-items: center; min-height: 40px; }
+}
+@media (max-width: 768px) {
+  .btn { min-height: 44px !important; }
+}
+@media (max-width: 768px) {
+  body button.btn, body a.btn { min-height: 44px !important; }
+  body .technology-search input, body .product-search input { font-size: 16px !important; }
+}
+@media (max-width: 768px) {
+  body .tech-cards-grid .glass-card button { min-height: 44px !important; }
+}
+
+/* Detail-page and carousel fixes from static audit */
+@media (max-width: 768px) {
+  .tabs-bar { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+  .tab-btn { flex: 0 0 auto; min-height: 44px; padding: 0.7rem 1rem !important; font-size: 0.9rem !important; white-space: nowrap; }
+  .skincare-main-image-box, .product-main-image-box { height: 300px !important; padding: 1rem !important; }
+  .qty-picker button { min-width: 44px; min-height: 44px; }
+  .cta-banner-card { padding: 2rem 1.25rem !important; }
+  .cta-banner-card h2 { font-size: 1.6rem !important; }
+  table { overflow-wrap: anywhere; }
+  .indicator-dot { position: relative; }
+  .indicator-dot::after { content: ''; position: absolute; inset: -18px -10px; }
+  body .product-card .product-action-btn { min-height: 44px !important; font-size: 0.85rem !important; }
+}
+
+/* =====================================================================
+   MOBILE DESIGN REWORK (Salman feedback, 23 Dec 2026)
+   Proportions of a real mobile template: tighter type scale, section
+   rhythm, centred headers, compact floating pill. Desktop untouched.
+   ===================================================================== */
+.channel-partner-pill { transition: opacity 0.25s ease, transform 0.25s ease; }
+.channel-partner-pill.pill-hidden {
+  opacity: 0; pointer-events: none; transform: translateY(12px);
+}
+@media (max-width: 768px) {
+  /* Type scale + section rhythm */
+  .heading-xl { font-size: 1.75rem; line-height: 1.2; }
+  .heading-lg { font-size: 1.5rem; line-height: 1.25; }
+  .heading-md { font-size: 1.15rem; }
+  .text-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; margin-bottom: 0.45rem; }
+  .text-lead { font-size: 0.92rem; line-height: 1.55; }
+  .section-header { margin-bottom: 1.35rem; padding: 0 0.25rem; }
+  section[style] { padding-top: 2rem !important; padding-bottom: 2rem !important; }
+  .btn { padding: 0.65rem 1.15rem; font-size: 0.9rem; }
+  /* Footer no longer needs a giant pill-clearance pad: the pill hides
+     when the footer is on screen (App.jsx IntersectionObserver). */
+  footer { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)) !important; }
+  /* Smaller floating pill so it stops covering headings/cards */
+  .channel-partner-pill {
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+    padding: 0.5rem 0.85rem !important;
+    font-size: 0.73rem !important;
+    min-height: 40px !important;
+    box-shadow: 0 6px 18px rgba(243, 111, 33, 0.35) !important;
+  }
+}
+@media (max-width: 480px) {
+  .heading-xl { font-size: 1.6rem; }
+  .heading-lg { font-size: 1.4rem; }
+}
+
+/* Same oversized-shell pattern on inner pages (about/academy/contact/
+   technology/consulting): cap page-shell and card padding on phones. */
+@media (max-width: 768px) {
+  .section-header { margin-bottom: 1.35rem !important; }
+  main > div[style] { padding-top: min(2rem, 8vw) !important; padding-bottom: min(2.5rem, 10vw) !important; }
+  .visual-display-box { padding: 1.4rem 1.2rem !important; border-radius: 16px !important; }
+  main .glass-card[style] { padding: 1.25rem !important; }
+}
+
+/* =====================================================================
+   MOBILE HOME — VISUAL-FIRST (Salman feedback, 24 Dec 2026)
+   Mobile initial page had too much dominating text. On phones the
+   home page now leads with imagery/cards/products: hero eyebrow +
+   paragraph hidden, section eyebrows + intro paragraphs hidden,
+   shorter headings, tighter section rhythm. Desktop unchanged.
+   Scoped to .home-page so inner pages keep their copy.
+   ===================================================================== */
+.home-heading-short { display: none; }
+@media (max-width: 768px) {
+  .home-page .home-heading-full { display: none; }
+  .home-page .home-heading-short { display: inline; }
+
+  /* Hero: image is the hero */
+  .home-page .mobile-hero-image-frame { height: 320px !important; }
+  .home-page .mobile-hero-eyebrow,
+  .home-page .mobile-hero-description,
+  .home-page .mobile-hero-feature-cards { display: none !important; }
+  .home-page .mobile-hero-text-section { padding: 1rem 1.25rem 0.85rem !important; }
+  .home-page .mobile-hero-title {
+    font-size: 21px !important; line-height: 1.22 !important;
+    margin-bottom: 0.8rem !important;
+  }
+  .home-page .mobile-hero-actions { margin-bottom: 0.7rem !important; }
+
+  /* Stats band: keep the numbers, tighten the band */
+  .home-page .trust-metrics-section { padding: 1rem 0 !important; }
+
+  /* Section headers: heading only, smaller, content comes sooner */
+  .home-page .section-header { margin-bottom: 0.9rem !important; }
+  .home-page .section-header .text-eyebrow,
+  .home-page .section-header .text-lead { display: none !important; }
+  .home-page .section-header .heading-lg {
+    font-size: 1.3rem !important; line-height: 1.25 !important; margin: 0 !important;
+  }
+  .home-page .ecosystem-section,
+  .home-page .featured-tech-section,
+  .home-page .skincare-ecommerce-section,
+  .home-page .testimonials-section {
+    padding-top: 1.6rem !important; padding-bottom: 1.6rem !important;
+  }
+  .home-page .testimonials-section .section-header { margin-bottom: 0.9rem !important; }
+
+  /* Premium skincare trust strip: one line on mobile */
+  .home-page .skincare-trust-strip span:nth-child(n+2) { display: none !important; }
+
+  /* CTA banner: heading + button only */
+  .home-page .cta-banner-section { padding: 1.6rem 0 !important; }
+  .home-page .cta-banner-section h2 { font-size: 1.25rem !important; margin-bottom: 0.9rem !important; }
+  .home-page .cta-banner-section p { display: none !important; }
+}
+@media (max-width: 375px) {
+  .home-page .mobile-hero-image-frame { height: 290px !important; }
+  .home-page .mobile-hero-title { font-size: 20px !important; }
+}

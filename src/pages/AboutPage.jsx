@@ -1,15 +1,19 @@
 import React from 'react';
 import { ShieldCheck, Award, Users, CheckCircle } from 'lucide-react';
+import aboutImage from '../assets/hero/hero-clinic.png';
 
+// NOTE: The founder photo/story section was hidden on 24 Dec 2026 at the
+// client's request. It can be restored from commit 23740ef when the client
+// asks to add it back.
 export const AboutPage = ({ setActivePage }) => {
   return (
     <div style={{ padding: '3.5rem 0 5rem 0', backgroundColor: '#FFFFFF' }}>
       <div className="container">
-        
+
         {/* Header */}
         <div className="section-header" style={{ marginBottom: '3.5rem' }}>
           <span className="text-eyebrow">ABOUT FULCRUM COSMOTECH</span>
-          <h1 className="heading-lg">Pioneering Aesthetic Innovation & Excellence</h1>
+          <h1 className="heading-lg">Pioneering Aesthetic Innovation &amp; Excellence</h1>
           <p className="text-lead" style={{ marginTop: '0.5rem' }}>
             Empowering aesthetic medical practitioners, plastic surgeons, and clinic directors with state-of-the-art technology, clinical education, and practice support.
           </p>
@@ -33,22 +37,22 @@ export const AboutPage = ({ setActivePage }) => {
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, color: '#1E293B' }}>
-                <CheckCircle size={18} color="#0B4DA2" /> 100% Medical-Grade Certified Systems
+                <CheckCircle size={18} color="#0B4DA2" /> Medical-Grade Certified Systems
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, color: '#1E293B' }}>
-                <CheckCircle size={18} color="#0B4DA2" /> Certified FAAAST Hands-on Practical Training
+                <CheckCircle size={18} color="#0B4DA2" /> FAAAST Hands-on Practical Training
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, color: '#1E293B' }}>
-                <CheckCircle size={18} color="#0B4DA2" /> 24/7 Clinical Technical Support & Spares
+                <CheckCircle size={18} color="#0B4DA2" /> Clinical Technical Support &amp; Spares
               </div>
             </div>
           </div>
 
           <div>
             <img
-              src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80"
-              alt="Fulcrum Headquarters"
-              style={{ width: '100%', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)' }}
+              src={aboutImage}
+              alt="Fulcrum Cosmotech aesthetic clinic"
+              style={{ width: '100%', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-lg)', display: 'block' }}
             />
           </div>
         </div>
@@ -64,7 +68,7 @@ export const AboutPage = ({ setActivePage }) => {
               <ShieldCheck size={24} color="#0B4DA2" />
             </div>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#0B4DA2', marginBottom: '0.5rem' }}>
-              Quality & Safety First
+              Quality &amp; Safety First
             </h3>
             <p style={{ fontSize: '0.875rem', color: '#64748B', lineHeight: 1.5 }}>
               All machines undergo rigorous multi-stage calibration, energy density testing, and safety protocols prior to clinical deployment.
@@ -79,7 +83,7 @@ export const AboutPage = ({ setActivePage }) => {
               Educational Excellence
             </h3>
             <p style={{ fontSize: '0.875rem', color: '#64748B', lineHeight: 1.5 }}>
-              Our FAAAST Academy instructors are practicing dermatologists and surgeons committed to delivering 80% practical hands-on coaching.
+              Our FAAAST Academy instructors are practicing dermatologists and surgeons committed to delivering practical hands-on coaching.
             </p>
           </div>
 
@@ -91,7 +95,7 @@ export const AboutPage = ({ setActivePage }) => {
               Lifetime Partnership
             </h3>
             <p style={{ fontSize: '0.875rem', color: '#64748B', lineHeight: 1.5 }}>
-              We partner with clinics throughout their growth journey, offering trade-ins, equipment upgrades, and clinical marketing blueprints.
+              We partner with clinics throughout their growth journey, offering trade-ins, equipment upgrades, and clinical marketing support.
             </p>
           </div>
         </div>

@@ -102,3 +102,31 @@ fulcrumNew/
 ## 📄 Open-Source License
 
 This project is licensed under the terms of the [MIT License](LICENSE).
+
+---
+
+## Email OTP login (live serverless backend)
+
+Account creation/sign-in is email OTP first (sign up: name + email ->
+OTP; sign in: email -> OTP, unknown email asks for a name and creates
+the account), with email + password as the secondary option. Existing
+password accounts can also sign in with an email OTP (matched by
+email, password kept).
+
+Real OTP email needs one provider configured in Vercel environment
+variables (never commit values):
+
+- Brevo (preferred): `BREVO_API_KEY` and `EMAIL_FROM`
+  (optional `EMAIL_FROM_NAME`), or
+- SMTP: `SMTP_HOST`, `SMTP_PORT` (465 implicit TLS / 587 STARTTLS),
+  `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM`
+  (optional `EMAIL_FROM_NAME`).
+
+`EMAIL_FROM` may be `Fulcrum <no-reply@example.com>` or a plain
+address, and must be a verified sender/domain with the provider.
+Without a provider, email OTP request returns
+`503 EMAIL_OTP_NOT_CONFIGURED` and the UI directs users to the
+password option (no fake send, OTP never returned). `OTP_TEST_MODE=1`
+is a local-test-only hook that returns the OTP in the response; never
+enable it in production. The old phone OTP endpoints remain in the
+API but are dormant — the UI no longer offers phone OTP.

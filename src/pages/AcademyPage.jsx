@@ -4,6 +4,7 @@ import { GraduationCap, Calendar, Clock, Award, CheckCircle, Send, X } from 'luc
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { formatPersonName } from '../lib/formatName';
 
 export const AcademyPage = () => {
   const { user } = useAuth();
@@ -13,7 +14,7 @@ export const AcademyPage = () => {
   const [error, setError] = useState('');
 
   const [formData, setFormData] = useState({
-    fullName: user?.user_metadata?.full_name || '',
+    fullName: formatPersonName(user?.user_metadata?.full_name || ''),
     email: user?.email || '',
     phone: user?.user_metadata?.phone || '',
     qualification: 'MBBS / MD Dermatology',
@@ -33,7 +34,7 @@ export const AcademyPage = () => {
       await apiFetch('/api/academy/applications', {
         method: 'POST',
         body: JSON.stringify({
-          fullName: formData.fullName,
+          fullName: formatPersonName(formData.fullName),
           email: formData.email,
           phone: formData.phone,
           qualification: formData.qualification,
@@ -92,7 +93,7 @@ export const AcademyPage = () => {
                   Eligibility: {course.eligibility}
                 </div>
                 <div style={{ color: '#F36F21', fontWeight: 700 }}>
-                  Next Batch: {course.nextBatch}
+                  Next Batch: Enquire for upcoming dates
                 </div>
               </div>
 
@@ -127,7 +128,7 @@ export const AcademyPage = () => {
                   </div>
                   <h3 className="heading-md">Application Submitted!</h3>
                   <p style={{ fontSize: '0.9rem', color: '#64748B', margin: '0.5rem 0 1.5rem 0' }}>
-                    Thank you, <strong>{formData.fullName}</strong>. Our FAAAST Academy admissions director will contact you shortly regarding seats for <strong>{activeCourseModal.title}</strong>.
+                    Thank you, <strong>{formatPersonName(formData.fullName)}</strong>. Our FAAAST Academy admissions director will contact you shortly regarding seats for <strong>{activeCourseModal.title}</strong>.
                   </p>
                   <button onClick={() => setActiveCourseModal(null)} className="btn btn-primary">Close Window</button>
                 </div>
@@ -139,10 +140,11 @@ export const AcademyPage = () => {
                   <form onSubmit={handleApply}>
                     <div className="form-group">
                       <label className="form-label">Full Name *</label>
-                      <input type="text" name="fullName" required placeholder="Dr. Ananya Sharma" value={formData.fullName} onChange={handleChange} className="form-input" />
+                      <input type="text" name="fullName" required placeholder="Your full name" value={formData.fullName} onChange={handleChange}
+                        onBlur={(e) => setFormData((p) => ({ ...p, fullName: formatPersonName(e.target.value) }))} className="form-input" />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                    <div className="form-row-2">
                       <div className="form-group">
                         <label className="form-label">Phone *</label>
                         <input type="tel" name="phone" required placeholder="+91 98765 43210" value={formData.phone} onChange={handleChange} className="form-input" />

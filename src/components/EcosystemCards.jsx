@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
 import './EcosystemCards.css';
 
 import pillarTech from '../assets/cards/pillar-tech.png';
@@ -13,7 +13,7 @@ export const EcosystemCards = ({ setActivePage }) => {
       id: 'professional-skincare',
       label: '01 • FOR MEDICAL PROFESSIONALS',
       title: 'Professional Skincare Products',
-      description: 'Exclusive access for registered medical professionals.',
+      description: 'Professional-use products for doctors and clinics.',
       image: pillarProducts,
       actionText: 'Professional Access',
       targetPage: 'professional-skincare',
@@ -64,18 +64,96 @@ export const EcosystemCards = ({ setActivePage }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  /* Desktop single-row track: 4 cards visible, 5th peeking.
+     Arrows step one card; "See More" scrolls to the end (revealing the
+     5th card) and then back to the start. */
+  const trackRef = useRef(null);
+  const [scrollState, setScrollState] = useState({ left: 0, max: 0 });
+
+  const updateScrollState = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    setScrollState({
+      left: track.scrollLeft,
+      max: Math.max(0, track.scrollWidth - track.clientWidth)
+    });
+  };
+
+  useEffect(() => {
+    updateScrollState();
+    window.addEventListener('resize', updateScrollState);
+    return () => window.removeEventListener('resize', updateScrollState);
+  }, []);
+
+  const canScrollBack = scrollState.left > 4;
+  const canScrollForward = scrollState.left < scrollState.max - 4;
+
+  const scrollTrackByCard = (direction) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const card = track.querySelector('.eco-pillar-card');
+    const step = card ? card.offsetWidth + 20 : track.clientWidth / 2;
+    track.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  const toggleSeeMore = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollTo({
+      left: canScrollForward ? track.scrollWidth : 0,
+      behavior: 'smooth'
+    });
+  };
+
   return (
     <section className="ecosystem-section">
       <div className="container">
         <div className="section-header">
           <span className="text-eyebrow">INTEGRATED AESTHETIC ECOSYSTEM</span>
-          <h2 className="heading-lg">360° Support for Modern Aesthetic Practices</h2>
+          <h2 className="heading-lg"><span className="home-heading-full">360° Support for Modern Aesthetic Practices</span><span className="home-heading-short">360° Support for Your Practice</span></h2>
           <p className="text-lead" style={{ marginTop: '0.5rem' }}>
             We combine professional and personal skincare, advanced aesthetic technology, expert training, and clinic support under one trusted partner.
           </p>
         </div>
 
-        <div className="ecosystem-grid-3">
+        <div className="ecosystem-controls">
+          <button
+            type="button"
+            className="ecosystem-nav-btn"
+            onClick={() => scrollTrackByCard(-1)}
+            disabled={!canScrollBack}
+            aria-label="Scroll ecosystem cards back"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <button
+            type="button"
+            className="ecosystem-nav-btn"
+            onClick={() => scrollTrackByCard(1)}
+            disabled={!canScrollForward}
+            aria-label="Scroll ecosystem cards forward"
+          >
+            <ArrowRight size={18} />
+          </button>
+          <button
+            type="button"
+            className="ecosystem-see-more"
+            onClick={toggleSeeMore}
+            aria-expanded={!canScrollForward}
+          >
+            <span>{canScrollForward ? 'See More' : 'Back to Start'}</span>
+            <ArrowRight
+              size={16}
+              className={canScrollForward ? '' : 'ecosystem-see-more-back'}
+            />
+          </button>
+        </div>
+
+        <div
+          className="ecosystem-grid-3"
+          ref={trackRef}
+          onScroll={updateScrollState}
+        >
           {cards.map((card) => (
             <div
               key={card.id}

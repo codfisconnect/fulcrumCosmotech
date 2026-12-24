@@ -7,21 +7,70 @@ import {
   ArrowRight,
   Search,
 } from "lucide-react";
+import { WhatsAppQuoteButton } from "../components/WhatsAppQuoteButton";
+import { QuantityStepper, WishlistButton } from "../components/ProductActions";
+import { isProfessionalProduct } from "../lib/whatsapp";
+import { BrandWordmark } from "../components/BrandWordmark";
+import { SERIES_ACCENTS, brandForAudience } from "../data/brands";
 
 export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
-  const { products } = useData();
+  const { products, brands, categories } = useData();
+  const [selectedBrand, setSelectedBrand] = useState("ALL");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
 
   const { addToCart, buyNow, cartItems } = useCart();
 
-  const categories = [
-    "All",
-    "FACIAL SERUM",
-    "BRIGHTENING SERUM",
-    "RENEWAL CREAM",
-    "PROFESSIONAL PEEL",
+  const isProfessionalPage = audience === 'PROFESSIONAL';
+
+  // Brand -> Series/Category -> Products.
+  const pageBrands = brandForAudience(brands, audience)
+    .slice()
+    .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+  const selectedBrandObj = selectedBrand === "ALL"
+    ? null
+    : pageBrands.find((b) => b.id === selectedBrand) || null;
+  // Header brand follows the selected brand chip. "All Brands" shows a
+  // neutral Professional Brands header with every brand's logo/wordmark,
+  // so adding a brand in admin automatically appears here.
+  const headerBrand = selectedBrandObj;
+  const showBrandChips = isProfessionalPage ? pageBrands.length >= 1 : pageBrands.length > 1;
+
+  const pageBrandIds = new Set(pageBrands.map((b) => b.id));
+  const categoryRows = (categories || [])
+    .filter((c) => c.isActive !== false)
+    .filter((c) => !c.brandId || pageBrandIds.has(c.brandId))
+    .filter((c) => !selectedBrandObj || !c.brandId || c.brandId === selectedBrandObj.id)
+    .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+  const seenCats = new Set();
+  const derivedCategories = [];
+  for (const row of categoryRows) {
+    if (seenCats.has(row.name)) continue;
+    seenCats.add(row.name);
+    const rowBrand = pageBrands.find((b) => b.id === row.brandId);
+    derivedCategories.push({
+      name: row.name,
+      accent: SERIES_ACCENTS[row.name] || rowBrand?.theme?.accent || "#111111",
+    });
+  }
+  // Fallback: derive series from products if category meta is unavailable.
+  if (derivedCategories.length === 0) {
+    const names = [...new Set((products || [])
+      .filter((prod) => (prod.audience || 'PERSONAL') === audience)
+      .filter((prod) => !selectedBrandObj || prod.brandId === selectedBrandObj.id)
+      .map((prod) => prod.category)
+      .filter(Boolean))];
+    names.forEach((name) => derivedCategories.push({ name, accent: SERIES_ACCENTS[name] || "#111111" }));
+  }
+  const categoryOptions = [
+    { name: "All", accent: headerBrand?.theme?.primary || "#111111" },
+    ...derivedCategories,
   ];
+
+  const selectBrand = (brandId) => {
+    setSelectedBrand(brandId);
+    setSelectedCategory("All");
+  };
 
   /* =========================================================
      FILTER PRODUCTS
@@ -29,6 +78,8 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
   const filteredProducts = (products || []).filter((product) => {
     const matchesAudience = (product.audience || 'PERSONAL') === audience;
+    const matchesBrand =
+      !selectedBrandObj || product.brandId === selectedBrandObj.id;
     const matchesCategory =
       selectedCategory === "All" ||
       product.category === selectedCategory;
@@ -39,9 +90,10 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
       query === "" ||
       product.name?.toLowerCase().includes(query) ||
       product.category?.toLowerCase().includes(query) ||
+      (product.brandName || product.brand || "").toLowerCase().includes(query) ||
       product.description?.toLowerCase().includes(query);
 
-    return matchesAudience && matchesCategory && matchesSearch;
+    return matchesAudience && matchesBrand && matchesCategory && matchesSearch;
   });
 
   /* =========================================================
@@ -92,20 +144,49 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
             HEADER
         ===================================================== */}
 
-        <section className="products-header">
-
-          <span className="products-eyebrow">
-            {audience === 'PROFESSIONAL' ? 'VERIFIED PROFESSIONALS' : 'PREMIUM SKINCARE'}
-          </span>
-
-          <h1>
-            {audience === 'PROFESSIONAL' ? 'Professional Skincare Products' : 'Premium Skincare Products'}
-          </h1>
-
-          <p>
-            {audience === 'PROFESSIONAL' ? 'Professional-use skincare products for verified medical practitioners and clinics.' : 'Explore skincare products selected for everyday routines, skin comfort, and care.'}
-          </p>
-
+        <section className={`products-header ${isProfessionalPage ? 'xpro-header' : ''}`}>
+          {isProfessionalPage ? (
+            headerBrand ? (
+              <>
+                <BrandWordmark brand={headerBrand} size={42} />
+                <h1 className="xpro-title" style={{ color: headerBrand.theme?.primary || '#111111' }}>
+                  {headerBrand.tagline || 'Professional Products'}
+                </h1>
+                <p className="xpro-subtitle">
+                  {headerBrand.slug === 'xpro-drs'
+                    ? 'Curated to dermatologist specifications · Professional use only'
+                    : 'Professional use only'}
+                </p>
+              </>
+            ) : (
+              <>
+                <span className="products-eyebrow" style={{ color: '#111111' }}>PROFESSIONAL RANGE</span>
+                <h1 className="xpro-title">Professional Brands</h1>
+                <p className="xpro-subtitle">Professional use only</p>
+                {pageBrands.length > 0 && (
+                  <div className="brand-logo-row" aria-label="Professional brands">
+                    {pageBrands.map((brand) => (
+                      <button
+                        key={brand.id}
+                        type="button"
+                        className="brand-logo-item"
+                        onClick={() => selectBrand(brand.id)}
+                        aria-label={`View ${brand.name} products`}
+                      >
+                        <BrandWordmark brand={brand} size={22} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )
+          ) : (
+            <>
+              <span className="products-eyebrow">PREMIUM SKINCARE</span>
+              <h1>Premium Skincare Products</h1>
+              <p>Explore skincare products selected for everyday routines, skin comfort, and care.</p>
+            </>
+          )}
         </section>
 
 
@@ -128,7 +209,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
               onChange={(e) =>
                 setSearchQuery(e.target.value)
               }
-              placeholder="Search products, serums, creams..."
+              placeholder={isProfessionalPage ? "Search GA, TCA, Combo..." : "Search products, serums, creams..."}
             />
 
             {searchQuery && (
@@ -147,24 +228,81 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
 
         {/* =====================================================
+            BRAND FILTER (Brand -> Series -> Products)
+        ===================================================== */}
+
+        {showBrandChips && (
+          <div className="product-brand-filter" role="tablist" aria-label="Filter by brand">
+            <button
+              type="button"
+              className={`brand-btn ${selectedBrand === "ALL" ? "active" : ""}`}
+              style={selectedBrand === "ALL"
+                ? { background: '#111111', borderColor: '#111111', color: '#ffffff' }
+                : undefined}
+              onClick={() => selectBrand("ALL")}
+            >
+              All Brands
+            </button>
+            {pageBrands.map((brand) => {
+              const active = selectedBrand === brand.id;
+              const accent = brand.theme?.accent || '#111111';
+              return (
+                <button
+                  key={brand.id}
+                  type="button"
+                  className={`brand-btn ${active ? "active" : ""}`}
+                  style={active
+                    ? { background: accent, borderColor: accent, color: '#ffffff' }
+                    : undefined}
+                  onClick={() => selectBrand(brand.id)}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      display: 'inline-block', width: 9, height: 9, borderRadius: 999,
+                      marginRight: 7, verticalAlign: 'middle',
+                      background: active ? '#ffffff' : accent,
+                    }}
+                  />
+                  {brand.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* =====================================================
             CATEGORY FILTER
         ===================================================== */}
 
         <div className="product-category-filter">
 
-          {categories.map((category) => (
+          {categoryOptions.map(({ name: category, accent }) => (
             <button
               key={category}
               type="button"
               className={
                 selectedCategory === category
-                  ? "category-btn active"
+                  ? `category-btn active ${isProfessionalPage ? 'xpro-chip-active' : ''}`
                   : "category-btn"
               }
+              style={selectedCategory === category && accent
+                ? { background: accent, borderColor: accent, color: '#ffffff' }
+                : undefined}
               onClick={() =>
                 setSelectedCategory(category)
               }
             >
+              {accent && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    display: 'inline-block', width: 9, height: 9, borderRadius: 999,
+                    marginRight: 7, verticalAlign: 'middle',
+                    background: selectedCategory === category ? '#ffffff' : accent,
+                  }}
+                />
+              )}
               {category}
             </button>
           ))}
@@ -212,6 +350,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                 <article
                   key={product.id}
                   className="product-card"
+                  style={product.accentColor ? { borderTop: `4px solid ${product.accentColor}` } : undefined}
                   onClick={() =>
                     handleProductClick(product)
                   }
@@ -233,6 +372,8 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                       {product.size ? product.size.toUpperCase() : '50 ML'}
                     </span>
 
+                    <WishlistButton product={product} />
+
                   </div>
 
 
@@ -244,22 +385,25 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
                     {/* CATEGORY */}
 
-                    <div className="product-category">
-                      {product.category}
+                    <div
+                      className="product-category"
+                      style={product.accentColor ? { color: product.accentColor } : undefined}
+                    >
+                      {(product.brandName || product.brand) ? `${product.brandName || product.brand} · ${product.category}` : product.category}
                     </div>
 
 
                     {/* PRODUCT NAME */}
 
                     <h3 className="prod-card-title">
-                      {product.name}
+                      {product.code || product.name}
                     </h3>
 
 
                     {/* SIZE */}
 
                     <div className="product-size">
-                      Size: {product.size || '50 ml'}
+                      {product.form ? `${product.form} · ` : 'Size: '}{product.size || '50 ml'}
                     </div>
 
 
@@ -303,48 +447,47 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                     ================================================= */}
 
                     <div
-                      className="product-actions"
+                      className={`product-actions ${inCartQty > 0 && !isProfessionalProduct(product) ? 'in-cart' : ''}`}
                       onClick={(e) =>
                         e.stopPropagation()
                       }
                     >
-
-                      {/* ADD TO CART */}
-
-                      <button
-                        type="button"
-                        className="product-action-btn cart-btn"
-                        onClick={(e) => handleAddToCart(e, product)}
-                        disabled={!product.inStock}
-                        aria-label={!product.inStock ? product.name + ' is out of stock' : 'Add ' + product.name + ' to cart'}
-                      >
-
-                        <ShoppingCart size={14} />
-
-                        <span>
-                          {!product.inStock ? "Out of Stock" : inCartQty > 0 ? `Added (${inCartQty})` : "Add to Cart"}
-                        </span>
-
-                      </button>
-
-
-                      {/* BUY NOW */}
-
-                      <button
-                        type="button"
-                        className="product-action-btn buy-btn"
-                        onClick={(e) => handleBuyNow(e, product)}
-                        disabled={!product.inStock}
-                      >
-
-                        <Zap size={14} />
-
-                        <span>
-                          {product.inStock ? 'Buy Now' : 'Unavailable'}
-                        </span>
-
-                      </button>
-
+                      {isProfessionalProduct(product) ? (
+                        <WhatsAppQuoteButton
+                          product={product}
+                          style={{ gridColumn: '1 / -1', width: '100%', minHeight: 44 }}
+                        />
+                      ) : (
+                        <>
+                          {inCartQty > 0 ? (
+                            <QuantityStepper product={product} quantity={inCartQty} />
+                          ) : (
+                            <button
+                              type="button"
+                              className="product-action-btn cart-btn"
+                              onClick={(e) => handleAddToCart(e, product)}
+                              disabled={!product.inStock}
+                              aria-label={!product.inStock ? product.name + ' is out of stock' : 'Add ' + product.name + ' to cart'}
+                            >
+                              <ShoppingCart size={14} />
+                              <span>
+                                {!product.inStock ? "Out of Stock" : "Add to Cart"}
+                              </span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="product-action-btn buy-btn"
+                            onClick={(e) => handleBuyNow(e, product)}
+                            disabled={!product.inStock}
+                          >
+                            <Zap size={14} />
+                            <span>
+                              {product.inStock ? 'Buy Now' : 'Unavailable'}
+                            </span>
+                          </button>
+                        </>
+                      )}
                     </div>
 
                   </div>
@@ -899,6 +1042,18 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           flex-shrink: 0;
         }
 
+        /* Two-column mobile cards are ~170px wide: icon + label does
+           not fit and "Add to Cart" clipped. Label only on phones. */
+        @media (max-width: 480px) {
+          .product-actions { gap: 0.45rem; }
+          .product-action-btn {
+            font-size: 0.7rem;
+            padding: 0.65rem 0.15rem;
+            gap: 0;
+          }
+          .product-action-btn svg { display: none; }
+        }
+
 
         /* =======================================================
            EMPTY STATE
@@ -1264,6 +1419,16 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
             height: 12px;
           }
 
+          /* In-cart: stepper needs full card width for 44px tap targets
+             in the 2-column grid; Buy Now moves to its own row below. */
+          .product-actions.in-cart .qty-stepper {
+            grid-column: 1 / -1;
+          }
+          .product-actions.in-cart .buy-btn {
+            grid-column: 1 / -1;
+            height: 40px !important;
+          }
+
         }
 
 
@@ -1316,6 +1481,67 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
         }
 
+        .xpro-header { margin-bottom: 1.75rem; }
+        .products-header h1.xpro-title {
+          margin: 1rem 0 0.35rem;
+          color: #111111;
+        }
+        .xpro-subtitle {
+          margin: 0;
+          color: #555555;
+          font-weight: 600;
+        }
+        .xpro-chip-active { color: #ffffff !important; }
+
+        .brand-logo-row {
+          display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+          gap: 0.75rem 1.75rem; margin-top: 1.1rem; padding: 0 1rem;
+        }
+        .brand-logo-item {
+          background: none; border: none; cursor: pointer; padding: 0.35rem 0.25rem;
+          min-height: 44px; display: inline-flex; align-items: center;
+        }
+        .product-brand-filter {
+          display: flex;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+          justify-content: center;
+          max-width: 900px;
+          margin: 0 auto 0.75rem;
+          padding: 0 0.25rem;
+          box-sizing: border-box;
+        }
+        .brand-btn {
+          min-height: 44px;
+          padding: 0.55rem 1.1rem;
+          border-radius: 999px;
+          border: 1.5px solid #cbd5e1;
+          background: #ffffff;
+          color: #111111;
+          font-weight: 800;
+          font-size: 0.9rem;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        @media (max-width: 768px) {
+          .brand-logo-row {
+          display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+          gap: 0.75rem 1.75rem; margin-top: 1.1rem; padding: 0 1rem;
+        }
+        .brand-logo-item {
+          background: none; border: none; cursor: pointer; padding: 0.35rem 0.25rem;
+          min-height: 44px; display: inline-flex; align-items: center;
+        }
+        .product-brand-filter {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            justify-content: flex-start;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding-bottom: 0.25rem;
+          }
+          .product-brand-filter::-webkit-scrollbar { display: none; }
+        }
       `}</style>
     </>
   );

@@ -7,6 +7,7 @@ import {
 import confetti from 'canvas-confetti';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
+import { formatPersonName } from '../lib/formatName';
 import heroClinic from '../assets/hero/hero-clinic.png';
 
 export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
@@ -16,7 +17,7 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
   const [error, setError] = useState('');
 
   const [formData, setFormData] = useState({
-    fullName: user?.user_metadata?.full_name || '',
+    fullName: formatPersonName(user?.user_metadata?.full_name || ''),
     email: user?.email || '',
     phone: user?.user_metadata?.phone || '',
     city: '',
@@ -37,7 +38,7 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
       await apiFetch('/api/enquiries', {
         method: 'POST',
         body: JSON.stringify({
-          fullName: formData.fullName,
+          fullName: formatPersonName(formData.fullName),
           email: formData.email,
           phone: formData.phone,
           subject: 'Consulting Booking: ' + formData.projectScope,
@@ -564,7 +565,7 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
                 <div style={{ borderTop: '1px solid rgba(255,255,255,0.15)', paddingTop: '1.5rem', marginTop: '2.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
                     <Phone size={14} color="var(--accent-orange)" />
-                    <span>Direct Hotline: <strong><a href="tel:+91449444301936" style={{ color: '#FFFFFF', textDecoration: 'underline' }}>+91 44 94443 01936</a></strong></span>
+                    <span>Direct Hotline: <strong><a href="tel:+919444301936" style={{ color: '#FFFFFF', textDecoration: 'underline' }}>+91 94443 01936</a></strong></span>
                   </div>
                 </div>
               </div>
@@ -588,13 +589,13 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
                     </div>
                     <h3 className="heading-md" style={{ color: 'var(--primary-blue)', marginBottom: '0.75rem' }}>Strategy Consultation Booked!</h3>
                     <p style={{ fontSize: '0.925rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '2rem' }}>
-                      Thank you, <strong>{formData.fullName}</strong>. Our senior clinic setup director will reach out within 24 hours to schedule your strategy session for <strong>{formData.projectScope}</strong>.
+                      Thank you, <strong>{formatPersonName(formData.fullName)}</strong>. Our senior clinic setup director will reach out within 24 hours to schedule your strategy session for <strong>{formData.projectScope}</strong>.
                     </p>
                     <button 
                       onClick={() => {
                         setSubmitted(false);
                         setFormData({
-                          fullName: user?.user_metadata?.full_name || '',
+                          fullName: formatPersonName(user?.user_metadata?.full_name || ''),
                           email: user?.email || '',
                           phone: user?.user_metadata?.phone || '',
                           city: '',
@@ -615,14 +616,15 @@ export const ConsultingPage = ({ setActivePage, openQuoteModalForDevice }) => {
                         type="text" 
                         name="fullName" 
                         required 
-                        placeholder="Dr. Rajesh Varma" 
+                        placeholder="Your full name" 
                         value={formData.fullName} 
                         onChange={handleChange} 
+                        onBlur={(e) => setFormData((p) => ({ ...p, fullName: formatPersonName(e.target.value) }))}
                         className="form-input" 
                       />
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }} className="form-row-2">
+                    <div className="form-row-2">
                       <div className="form-group">
                         <label className="form-label">Phone Number *</label>
                         <input 

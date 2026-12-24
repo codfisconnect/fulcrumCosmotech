@@ -42,12 +42,17 @@ export const AuthProvider = ({ children }) => {
   // ------------------------------------------
   // REAL SIGN UP
   // ------------------------------------------
+  const applySession = (response) => {
+    localStorage.setItem('fulcrum_jwt', response.token);
+    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName, phone: response.user.phone || '', clinic_name: response.user.clinicName || '' } });
+    return { user: response.user, role: response.user?.role || response.role, created: response.created };
+  };
+
   const signUp = async ({
     email,
     password,
     fullName,
     phone,
-    clinicName,
   }) => {
     const cleanEmail = (email || "").trim().toLowerCase();
 
@@ -62,18 +67,26 @@ export const AuthProvider = ({ children }) => {
         password,
         fullName,
         phone,
-        clinicName,
-        role: "Doctor"
       })
     });
 
-    localStorage.setItem('fulcrum_jwt', response.token);
-    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName, phone: response.user.phone || '', clinic_name: response.user.clinicName || '' } });
+    return applySession(response);
+  };
 
-    return {
-      user: response.user,
-      role: response.user?.role || response.role,
-    };
+  // Email OTP (primary): request a code, then verify (creates the
+  // account with the supplied name if the email is new, otherwise
+  // signs in to the existing account matched by email).
+  const requestEmailOtp = async (email) => apiFetch('/api/auth/email-otp/request', {
+    method: 'POST',
+    body: JSON.stringify({ email: (email || '').trim().toLowerCase() }),
+  });
+
+  const verifyEmailOtp = async ({ email, otp, fullName }) => {
+    const response = await apiFetch('/api/auth/email-otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({ email: (email || '').trim().toLowerCase(), otp, fullName }),
+    });
+    return applySession(response);
   };
 
   // ------------------------------------------
@@ -99,13 +112,7 @@ export const AuthProvider = ({ children }) => {
       })
     });
 
-    localStorage.setItem('fulcrum_jwt', response.token);
-    setUser({ ...response.user, user_metadata: { role: response.user.role, full_name: response.user.fullName } });
-
-    return {
-      user: response.user,
-      role: response.role,
-    };
+    return applySession(response);
   };
 
   const refreshProfile = async () => {
@@ -144,7 +151,7 @@ export const AuthProvider = ({ children }) => {
       user_metadata: {
         ...(user.user_metadata || {}),
         role: newRole,
-        full_name: newRole === "admin" ? "Administrator" : user.user_metadata?.full_name || "Doctor",
+        full_name: newRole === "admin" ? "Administrator" : user.user_metadata?.full_name || "",
       },
     };
 
@@ -168,6 +175,8 @@ export const AuthProvider = ({ children }) => {
 
         signUp,
         signIn,
+        requestEmailOtp,
+        verifyEmailOtp,
         refreshProfile,
         signOut,
         switchRole,

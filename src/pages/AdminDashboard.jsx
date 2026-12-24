@@ -9,12 +9,14 @@ import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { apiFetch } from '../lib/api';
 import './AdminDashboard.css';
+import { formatPersonName } from '../lib/formatName';
 
 export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { user, signOut } = useAuth();
-  const { 
-    products, technologies, heroSlides, orders, quotes, customers,
-    addProduct, updateProduct, deleteProduct, uploadProductImages, updateHeroSlide, 
+  const {
+    products, brands, categories, technologies, heroSlides, orders, quotes, customers,
+    addProduct, updateProduct, deleteProduct, uploadProductImages, updateHeroSlide,
+    addBrand, updateBrand, deactivateBrand,
     updateQuoteStatus, updateOrderStatus, updateCustomerStatus, refreshOrders
   } = useData();
 
@@ -31,6 +33,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const [accessLoading, setAccessLoading] = useState(false);
   const [partnerPinInputs, setPartnerPinInputs] = useState({});
   const [partnerRateInputs, setPartnerRateInputs] = useState({});
+  const [defaultCommissionRate, setDefaultCommissionRate] = useState('0');
 
   useEffect(() => {
     let active = true;
@@ -68,7 +71,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
         if (!active) return;
         if (activeTab === 'doctors') setDoctorRequests(Array.isArray(data) ? data : []);
         else if (activeTab === 'partners') setPartnerApplications(Array.isArray(data) ? data : []);
-        else setCommissionRecords(Array.isArray(data) ? data : []);
+        else {
+          setCommissionRecords(Array.isArray(data) ? data : []);
+          const settings = await apiFetch('/api/admin/settings').catch(() => null);
+          if (active && settings) setDefaultCommissionRate(String((settings.commissionRateBps || 0) / 100));
+        }
       } catch (error) {
         if (active) showNotification(error.message || 'Unable to load applications.');
       } finally {
@@ -110,10 +117,26 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     } catch (error) { showNotification(error.message || 'Review failed.'); }
   };
 
+  const saveDefaultCommissionRate = async () => {
+    const ratePercent = Number(defaultCommissionRate);
+    if (!Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 100) {
+      showNotification('Enter a default commission percentage between 0 and 100.');
+      return;
+    }
+    try {
+      await apiFetch('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ commissionRateBps: Math.round(ratePercent * 100) }),
+      });
+      showNotification('Default commission rate saved.');
+    } catch (error) { showNotification(error.message || 'Unable to save commission rate.'); }
+  };
+
   const reviewPartner = async (id, status) => {
-    const ratePercent = Number(partnerRateInputs[id]);
-    if (status === 'APPROVED' && (!Number.isFinite(ratePercent) || ratePercent <= 0 || ratePercent > 100)) {
-      showNotification('Enter a commission percentage greater than 0 and no more than 100.');
+    const rateInput = String(partnerRateInputs[id] || '').trim();
+    const ratePercent = Number(rateInput);
+    if (status === 'APPROVED' && rateInput !== '' && (!Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 100)) {
+      showNotification('Enter a commission percentage between 0 and 100, or leave blank to use the default rate.');
       return;
     }
     try {
@@ -121,7 +144,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
         method: 'POST',
         body: JSON.stringify({
           status,
-          ...(status === 'APPROVED' ? { commissionRateBps: Math.round(ratePercent * 100) } : {}),
+          ...(status === 'APPROVED' && rateInput !== '' ? { commissionRateBps: Math.round(ratePercent * 100) } : {}),
         }),
       });
       const data = await apiFetch('/api/admin/channel-partners/applications');
@@ -168,7 +191,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const handleCustomerStatusChange = async (customer, nextStatus) => {
     try {
       await updateCustomerStatus(customer.id, nextStatus);
-      showNotification('Account for ' + customer.name + ' is now ' + nextStatus.toLowerCase() + '.');
+      showNotification('Account for ' + formatPersonName(customer.name) + ' is now ' + nextStatus.toLowerCase() + '.');
     } catch (error) {
       showNotification(error.message || 'Customer account status update failed.');
     }
@@ -265,6 +288,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
   // Search & Filter State
   const [productSearch, setProductSearch] = useState('');
+  const [productAudience, setProductAudience] = useState('ALL');
+  const [productBrand, setProductBrand] = useState('ALL');
+  const [editingBrand, setEditingBrand] = useState(null);
+  const [showAddBrand, setShowAddBrand] = useState(false);
+  const [newBrandData, setNewBrandData] = useState({ name: '', tagline: '', audience: 'PROFESSIONAL', primaryColor: '#111111', accentColor: '#D90429', logoText: '', logoUrl: '', wordmarkSubtext: '', sortOrder: 100 });
   const [orderSearch, setOrderSearch] = useState('');
   const [customerSearch, setCustomerSearch] = useState('');
 
@@ -275,7 +303,9 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   // New product form state
   const [newProdData, setNewProdData] = useState({
     name: '',
+    brandId: 'brand-fulcrum',
     category: 'FACIAL SERUM',
+    newCategory: '',
     price: 1500,
     size: '50 ml',
     description: '',
@@ -298,11 +328,49 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
   // Image replacement state per product
   const [imgManageProdId, setImgManageProdId] = useState(null);
-  const [manageImages, setManageImages] = useState({ files: [] });
+  const [manageImages, setManageImages] = useState({ files: [], imageUrl: '' });
 
   const showNotification = (msg) => {
     setSuccessMsg(msg);
     setTimeout(() => setSuccessMsg(''), 3000);
+  };
+
+  const brandNameOf = (prod) => prod.brandName || prod.brand
+    || (brands || []).find((b) => b.id === prod.brandId)?.name || '—';
+  const brandsForAudience = (audience) => (brands || [])
+    .filter((b) => b.isActive !== false && (b.audience === audience || b.audience === 'BOTH'))
+    .slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+  const categoriesForBrand = (brandId) => (categories || [])
+    .filter((c) => c.isActive !== false && (!brandId || c.brandId === brandId))
+    .slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
+  const handleAddBrand = async (e) => {
+    e.preventDefault();
+    try {
+      await addBrand({ ...newBrandData, logoText: newBrandData.logoText || newBrandData.name });
+      setShowAddBrand(false);
+      setNewBrandData({ name: '', tagline: '', audience: 'PROFESSIONAL', primaryColor: '#111111', accentColor: '#D90429', logoText: '', logoUrl: '', wordmarkSubtext: '', sortOrder: 100 });
+      showNotification('Brand created. Now add products under it from Skincare Products.');
+    } catch (error) { showNotification(error.message || 'Unable to create this brand.'); }
+  };
+  const handleSaveBrandEdit = async (e) => {
+    e.preventDefault();
+    try {
+      await updateBrand(editingBrand.id, {
+        name: editingBrand.name,
+        tagline: editingBrand.tagline || '',
+        audience: editingBrand.audience || 'BOTH',
+        primaryColor: editingBrand.theme?.primary || '#111111',
+        accentColor: editingBrand.theme?.accent || '#D90429',
+        logoText: editingBrand.logoText || editingBrand.name,
+        logoUrl: editingBrand.logoUrl || '',
+        wordmarkSubtext: editingBrand.wordmark?.subtext || '',
+        sortOrder: Number(editingBrand.sortOrder ?? 100),
+        isActive: editingBrand.isActive !== false,
+      });
+      setEditingBrand(null);
+      showNotification('Brand updated.');
+    } catch (error) { showNotification(error.message || 'Unable to save brand changes.'); }
   };
 
   // Add Product Submit
@@ -311,13 +379,16 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
     try {
       await addProduct({
         ...newProdData,
+        category: newProdData.newCategory?.trim() || newProdData.category,
         slug: newProdData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
         stock: Number(newProdData.stock || 0),
       });
       setShowAddModal(false);
       setNewProdData({
         name: '',
+        brandId: 'brand-fulcrum',
         category: 'FACIAL SERUM',
+        newCategory: '',
         price: 1500,
         size: '50 ml',
         description: '',
@@ -337,7 +408,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   const handleSaveProductEdit = async (e) => {
     e.preventDefault();
     try {
-      await updateProduct(editingProduct);
+      await updateProduct({ ...editingProduct, category: editingProduct.newCategory?.trim() || editingProduct.category });
       setEditingProduct(null);
       showNotification('Product details updated successfully.');
     } catch (error) {
@@ -358,14 +429,14 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
   // Save Product Images
   const handleSaveProductImages = async (e) => {
     e.preventDefault();
-    if (!imgManageProdId || !manageImages.files?.length) {
-      showNotification('Choose at least one product image.');
+    if (!imgManageProdId || (!manageImages.files?.length && !manageImages.imageUrl?.trim())) {
+      showNotification('Choose at least one product image, or paste an image URL.');
       return;
     }
     try {
-      await uploadProductImages(imgManageProdId, manageImages.files);
+      await uploadProductImages(imgManageProdId, manageImages.files, manageImages.imageUrl?.trim() || '');
       setImgManageProdId(null);
-      setManageImages({ files: [] });
+      setManageImages({ files: [], imageUrl: '' });
       showNotification('Product gallery images uploaded successfully.');
     } catch (error) {
       showNotification(error.message || 'Unable to upload product images.');
@@ -407,6 +478,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
         <div className="admin-dashboard-layout">
           
           {/* LEFT SIDEBAR NAVIGATION */}
+          {mobileMenuOpen && <div className="sidebar-backdrop" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />}
           <aside className={`admin-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}>
             <div className="admin-profile-box">
               <div className="admin-avatar-circle">
@@ -431,6 +503,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 onClick={() => { setActiveTab('products'); setMobileMenuOpen(false); }}
               >
                 <Package size={18} /> Skincare Products ({products.length})
+              </button>
+
+              <button
+                className={`admin-nav-btn ${activeTab === 'brands' ? 'active' : ''}`}
+                onClick={() => { setActiveTab('brands'); setMobileMenuOpen(false); }}
+              >
+                <Sparkles size={18} /> Brands ({(brands || []).filter((b) => b.isActive !== false).length})
               </button>
 
               <button
@@ -519,11 +598,11 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 {/* Analytical Card Grid */}
                 <div className="admin-kpi-grid">
                   {statsLoading ? (
-                    <div style={{ gridColumn: 'span 4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', color: '#0B4DA2', gap: '0.75rem', fontWeight: 700 }}>
+                    <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', backgroundColor: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', color: '#0B4DA2', gap: '0.75rem', fontWeight: 700 }}>
                       <RefreshCw size={20} style={{ animation: 'spin 1.2s linear infinite' }} /> Loading backend statistics...
                     </div>
                   ) : statsError ? (
-                    <div style={{ gridColumn: 'span 4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', backgroundColor: '#FEF2F2', borderRadius: '16px', border: '1px solid #FCA5A5', color: '#DC2626', gap: '0.75rem', fontWeight: 700 }}>
+                    <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', backgroundColor: '#FEF2F2', borderRadius: '16px', border: '1px solid #FCA5A5', color: '#DC2626', gap: '0.75rem', fontWeight: 700 }}>
                       <AlertTriangle size={20} /> {statsError}
                       <button onClick={async () => {
                         try {
@@ -596,6 +675,77 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
             )}
 
+            {/* TAB: BRANDS (Brand -> Series/Category -> Products) */}
+            {activeTab === 'brands' && (
+              <div className="tab-pane">
+                <div className="admin-section-card">
+                  <div className="card-header-row" style={{ flexWrap: 'wrap', gap: '1rem' }}>
+                    <div>
+                      <h3>Brands</h3>
+                      <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>
+                        Catalogue structure: Brand → Series/Category → Products. Add a brand here, then add products under it.
+                      </p>
+                    </div>
+                    <button onClick={() => setShowAddBrand(true)} className="btn btn-orange btn-pill" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <PlusCircle size={16} /> Add Brand
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'grid', gap: '0.85rem', marginTop: '1.25rem' }}>
+                    {(brands || []).slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)).map((brand) => {
+                      const count = products.filter((prod) => prod.brandId === brand.id).length;
+                      const series = categoriesForBrand(brand.id).map((c) => c.name).join(' · ');
+                      return (
+                        <div key={brand.id} style={{
+                          border: '1px solid #E2E8F0', borderTop: `4px solid ${brand.theme?.accent || '#111111'}`,
+                          borderRadius: 12, padding: '1rem', background: brand.isActive === false ? '#F8FAFC' : '#ffffff',
+                          opacity: brand.isActive === false ? 0.65 : 1,
+                        }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                <strong style={{ fontSize: '1.05rem', color: brand.theme?.primary || '#111111' }}>{brand.name}</strong>
+                                <span className="cat-badge">{brand.audience === 'PROFESSIONAL' ? 'Professional' : brand.audience === 'PERSONAL' ? 'Personal' : 'Both'}</span>
+                                {brand.isActive === false && <span className="cat-badge">Inactive</span>}
+                                <span aria-hidden="true" style={{ display: 'inline-flex', gap: 4 }}>
+                                  <span style={{ width: 16, height: 16, borderRadius: 4, background: brand.theme?.primary || '#111111', border: '1px solid #E2E8F0' }} />
+                                  <span style={{ width: 16, height: 16, borderRadius: 4, background: brand.theme?.accent || '#D90429', border: '1px solid #E2E8F0' }} />
+                                </span>
+                              </div>
+                              {brand.tagline && <div style={{ color: '#475569', fontSize: '0.875rem', marginTop: 4 }}>{brand.tagline}</div>}
+                              <div style={{ color: '#64748B', fontSize: '0.8rem', marginTop: 4 }}>
+                                {count} product{count === 1 ? '' : 's'}{series ? ` · Series: ${series}` : ' · No series yet'}
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                              <button onClick={() => setEditingBrand(JSON.parse(JSON.stringify(brand)))} className="admin-action-icon-btn edit" title="Edit brand">
+                                <Edit2 size={14} />
+                              </button>
+                              {brand.isActive === false ? (
+                                <button
+                                  onClick={() => updateBrand(brand.id, { name: brand.name, audience: brand.audience, tagline: brand.tagline || '', primaryColor: brand.theme?.primary, accentColor: brand.theme?.accent, logoText: brand.logoText, logoUrl: brand.logoUrl || '', wordmarkSubtext: brand.wordmark?.subtext || '', sortOrder: brand.sortOrder, isActive: true }).then(() => showNotification('Brand reactivated.')).catch((error) => showNotification(error.message || 'Brand update failed.'))}
+                                  className="admin-action-icon-btn" title="Reactivate brand"
+                                >
+                                  <Check size={14} />
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => { if (window.confirm('Deactivate this brand? Its products stay in the catalogue.')) deactivateBrand(brand.id).then(() => showNotification('Brand deactivated.')).catch((error) => showNotification(error.message || 'Brand update failed.')); }}
+                                  className="admin-action-icon-btn delete" title="Deactivate brand"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* TAB 2: SKINCARE PRODUCTS MANAGEMENT */}
             {activeTab === 'products' && (
               <div className="tab-pane">
@@ -622,12 +772,46 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                     />
                   </div>
 
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+                    {[['ALL', `All (${products.length})`], ['PERSONAL', 'Personal'], ['PROFESSIONAL', 'Professional']].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setProductAudience(value)}
+                        style={{
+                          minHeight: 40, padding: '0.45rem 1rem', borderRadius: 999, cursor: 'pointer',
+                          fontWeight: 700, fontSize: '0.85rem',
+                          border: productAudience === value ? '1px solid #111111' : '1px solid #CBD5E1',
+                          background: productAudience === value ? '#111111' : '#ffffff',
+                          color: productAudience === value ? '#ffffff' : '#334155',
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ marginBottom: '1rem', maxWidth: 340 }}>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Brand</label>
+                    <select
+                      value={productBrand}
+                      onChange={(e) => setProductBrand(e.target.value)}
+                      style={{ width: '100%', minHeight: 44, padding: '0.6rem 0.8rem', border: '1px solid #CBD5E1', borderRadius: '10px', fontSize: '0.9rem', background: '#ffffff' }}
+                    >
+                      <option value="ALL">All Brands</option>
+                      {(brands || []).map((brand) => (
+                        <option key={brand.id} value={brand.id}>{brand.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
                   <div className="table-responsive">
                     <table className="admin-table">
                       <thead>
                         <tr>
                           <th>Thumbnail</th>
                           <th>Product Name</th>
+                          <th>Brand</th>
                           <th>Category</th>
                           <th>Price (INR)</th>
                           <th>Audience</th>
@@ -638,13 +822,16 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                       </thead>
                       <tbody>
                         {products
-                          .filter(p => p.name.toLowerCase().includes(productSearch.toLowerCase()))
+                          .filter(p => productAudience === 'ALL' || (p.audience || 'PERSONAL') === productAudience)
+                          .filter(p => productBrand === 'ALL' || p.brandId === productBrand)
+                          .filter(p => (p.name + ' ' + (p.category || '') + ' ' + brandNameOf(p)).toLowerCase().includes(productSearch.toLowerCase()))
                           .map((prod) => (
                             <tr key={prod.id}>
                               <td>
                                 <img src={prod.imageUrl} alt={prod.name} style={{ width: '42px', height: '42px', objectFit: 'contain', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px' }} />
                               </td>
                               <td className="font-bold text-blue">{prod.name}</td>
+                              <td><span className="cat-badge">{brandNameOf(prod)}</span></td>
                               <td><span className="cat-badge">{prod.category}</span></td>
                               <td className="font-bold">₹ {prod.price ? prod.price.toLocaleString('en-IN') : '1,500'}</td>
                               <td><span className="cat-badge">{prod.audience === 'PROFESSIONAL' ? 'Professional' : 'Personal'}</span></td>
@@ -724,7 +911,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                             <tr key={ord.id}>
                               <td className="font-bold text-blue">{ord.id}</td>
                               <td>
-                                <div><strong>{ord.customer}</strong></div>
+                                <div><strong>{formatPersonName(ord.customer)}</strong></div>
                                 <span style={{ fontSize: '0.75rem', color: '#64748B' }}>{ord.email}</span>
                               </td>
                               <td>{ord.date}</td>
@@ -804,7 +991,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                           .map((cust) => (
                             <tr key={cust.id}>
                               <td className="font-bold text-blue">
-                                {cust.name}
+                                {formatPersonName(cust.name)}
                                 <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 'normal' }}>{cust.email}</div>
                               </td>
                               <td>{cust.clinicName}</td>
@@ -855,7 +1042,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                       <tbody>
                         {quotes.map((q) => (
                           <tr key={q.id}>
-                            <td className="font-bold text-blue">{q.name}</td>
+                            <td className="font-bold text-blue">{formatPersonName(q.name)}</td>
                             <td>
                               <div>Email: {q.email}</div>
                               <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Phone: {q.phone}</div>
@@ -977,7 +1164,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                               <label>Description Paragraph</label>
                               <textarea rows={2} value={editSlideData.description} onChange={(e) => setEditSlideData({ ...editSlideData, description: e.target.value })} />
                             </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                            <div className="form-row-2">
                               <div className="form-group">
                                 <label>Primary Button Text</label>
                                 <input type="text" value={editSlideData.primaryBtn} onChange={(e) => setEditSlideData({ ...editSlideData, primaryBtn: e.target.value })} />
@@ -1016,7 +1203,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                         <tbody>
                           {academyApplications.map((item) => (
                             <tr key={item.id}>
-                              <td><strong>{item.fullName}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{item.email}</div></td>
+                              <td><strong>{formatPersonName(item.fullName)}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{item.email}</div></td>
                               <td>{item.courseTitleSnapshot || item.course?.title || 'Academy course'}</td>
                               <td>{item.phone}</td>
                               <td>{item.qualification}</td>
@@ -1048,7 +1235,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                         <div key={item.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                             <div>
-                              <strong>{item.fullName}</strong>
+                              <strong>{formatPersonName(item.fullName)}</strong>
                               <div style={{ fontSize: 12, color: '#64748B' }}>{item.email} · {item.phone}</div>
                               <div style={{ marginTop: 6, color: '#0B4DA2', fontWeight: 700 }}>{item.subject}</div>
                             </div>
@@ -1076,7 +1263,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                   {accessLoading ? <p>Loading verification requests...</p> : doctorRequests.length === 0 ? <p>No verification requests found.</p> : doctorRequests.map((request) => (
                     <div key={request.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', marginTop: '1rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                        <div><strong>{request.user?.fullName || 'Applicant'}</strong><div>{request.user?.email}</div><div>Licence: {request.licenseNumber}</div><div>Clinic: {request.clinicName}</div></div>
+                        <div><strong>{formatPersonName(request.user?.fullName || '') || 'Applicant'}</strong><div>{request.user?.email}</div><div>Licence: {request.licenseNumber}</div><div>Clinic: {request.clinicName}</div></div>
                         <strong>{request.status}</strong>
                       </div>
                       <div style={{ marginTop: 10 }}>
@@ -1108,13 +1295,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                   {accessLoading ? <p>Loading partner applications...</p> : partnerApplications.length === 0 ? <p>No partner applications found.</p> : partnerApplications.map((application) => (
                     <div key={application.id} style={{ border: '1px solid #E2E8F0', borderRadius: 12, padding: '1rem', marginTop: '1rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                        <div><strong>{application.businessName}</strong><div>{application.contactName} · {application.phone}</div><div>{application.email}</div><div>{application.address}, {application.city}, {application.state}</div></div>
+                        <div><strong>{formatPersonName(application.name || '') || application.businessName}</strong><div>{application.phone}</div>{application.email ? <div>{application.email}</div> : null}<div>{[application.address, application.city, application.state].filter(Boolean).join(', ')}</div></div>
                         <strong>{application.status}</strong>
                       </div>
                       {application.status !== 'APPROVED' && (
                         <div style={{ display: 'grid', gap: 8, marginTop: 12, maxWidth: 360 }}>
                           <label style={{ display: 'grid', gap: 5, color: '#334155', fontWeight: 700 }}>Commission rate (%)
-                            <input type="number" min="0.01" max="100" step="0.01" required value={partnerRateInputs[application.id] || ''} onChange={(e) => setPartnerRateInputs((current) => ({ ...current, [application.id]: e.target.value }))} placeholder="Enter agreed rate" />
+                            <input type="number" min="0" max="100" step="0.01" value={partnerRateInputs[application.id] || ''} onChange={(e) => setPartnerRateInputs((current) => ({ ...current, [application.id]: e.target.value }))} placeholder="Blank = default rate" />
                           </label>
                           <div style={{ display: 'flex', gap: 8 }}>
                             <button className="btn btn-primary btn-pill" onClick={() => reviewPartner(application.id, 'APPROVED')}>Approve</button>
@@ -1140,6 +1327,13 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                 <div className="admin-section-card">
                   <h3>Partner Commission Review & Payouts</h3>
                   <p style={{ color: '#64748B' }}>Review pending commissions, approve eligible records, and record a payout reference only after the transfer has been completed.</p>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', margin: '1rem 0' }}>
+                    <label style={{ display: 'grid', gap: 5, color: '#334155', fontWeight: 700 }}>Default commission rate (%)
+                      <input type="number" min="0" max="100" step="0.01" value={defaultCommissionRate} onChange={(e) => setDefaultCommissionRate(e.target.value)} style={{ padding: '0.6rem', borderRadius: 8, border: '1px solid #CBD5E1', width: 160 }} />
+                    </label>
+                    <button className="btn btn-primary btn-pill" onClick={saveDefaultCommissionRate}>Save default rate</button>
+                    <span style={{ color: '#64748B', fontSize: 13 }}>0% = no commission is generated. A partner-specific rate overrides this.</span>
+                  </div>
                   {accessLoading ? <p>Loading commissions...</p> : commissionRecords.length === 0 ? <p>No partner commission records found.</p> : (
                     <div className="table-responsive">
                       <table className="admin-table">
@@ -1149,7 +1343,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
                         <tbody>
                           {commissionRecords.map((commission) => (
                             <tr key={commission.id}>
-                              <td><strong>{commission.partner?.user?.fullName || 'Partner'}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{commission.partner?.user?.email}</div></td>
+                              <td><strong>{formatPersonName(commission.partner?.user?.fullName || '') || 'Partner'}</strong><div style={{ fontSize: 12, color: '#64748B' }}>{commission.partner?.user?.email}</div></td>
                               <td>{commission.order?.orderNumber || commission.orderId}</td>
                               <td>{commission.pinCode}</td>
                               <td>{(commission.rateBps / 100).toFixed(2)}%</td>
@@ -1186,7 +1380,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       {/* MODAL 1: ADD PRODUCT MODAL */}
       {showAddModal && (
         <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '92dvh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Add Skincare Product</h3>
               <button onClick={() => setShowAddModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
@@ -1199,12 +1393,38 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>Category *</label>
-                <select value={newProdData.category} onChange={(e) => setNewProdData({ ...newProdData, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
-                  <option value="FACIAL SERUM">FACIAL SERUM</option>
-                  <option value="BRIGHTENING SERUM">BRIGHTENING SERUM</option>
-                  <option value="RENEWAL CREAM">RENEWAL CREAM</option>
+                <label>Brand *</label>
+                <select
+                  value={newProdData.brandId || ''}
+                  onChange={(e) => {
+                    const brandId = e.target.value;
+                    const brand = (brands || []).find((b) => b.id === brandId);
+                    const firstCategory = categoriesForBrand(brandId)[0]?.name || newProdData.category;
+                    setNewProdData({ ...newProdData, brandId, category: firstCategory, audience: brand && brand.audience !== 'BOTH' ? brand.audience : newProdData.audience });
+                  }}
+                  style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}
+                >
+                  {brandsForAudience(newProdData.audience || 'PERSONAL').map((brand) => (
+                    <option key={brand.id} value={brand.id}>{brand.name}</option>
+                  ))}
                 </select>
+              </div>
+
+              <div className="form-group">
+                <label>Series / Category *</label>
+                <select value={newProdData.category} onChange={(e) => setNewProdData({ ...newProdData, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  {categoriesForBrand(newProdData.brandId).map((cat) => (
+                    <option key={cat.id} value={cat.name}>{cat.name}</option>
+                  ))}
+                  {categoriesForBrand(newProdData.brandId).length === 0 && (
+                    <option value={newProdData.category}>{newProdData.category || 'No series yet'}</option>
+                  )}
+                </select>
+              </div>
+
+              <div className="form-group full-width">
+                <label>New series / category (optional — creates it under this brand)</label>
+                <input type="text" value={newProdData.newCategory || ''} onChange={(e) => setNewProdData({ ...newProdData, newCategory: e.target.value })} placeholder="e.g. PEEL SERIES" />
               </div>
 
               <div className="form-group">
@@ -1224,9 +1444,9 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
               <div className="form-group">
                 <label>Product audience *</label>
-                <select value={newProdData.audience} onChange={(e) => setNewProdData({ ...newProdData, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                <select value={newProdData.audience} onChange={(e) => { const audience = e.target.value; const brand = brandsForAudience(audience)[0]; setNewProdData({ ...newProdData, audience, brandId: brand?.id || newProdData.brandId, category: categoriesForBrand(brand?.id)[0]?.name || newProdData.category }); }} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
                   <option value="PERSONAL">Premium personal skincare</option>
-                  <option value="PROFESSIONAL">Professional skincare (verified doctors)</option>
+                  <option value="PROFESSIONAL">Professional skincare (doctor-specific)</option>
                 </select>
               </div>
 
@@ -1248,7 +1468,7 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
       {/* MODAL 2: EDIT PRODUCT DETAILS */}
       {editingProduct && (
         <div className="modal-overlay" onClick={() => setEditingProduct(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '92dvh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Edit Skincare Product</h3>
               <button onClick={() => setEditingProduct(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
@@ -1261,12 +1481,38 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               </div>
 
               <div className="form-group">
-                <label>Category *</label>
-                <select value={editingProduct.category} onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
-                  <option value="FACIAL SERUM">FACIAL SERUM</option>
-                  <option value="BRIGHTENING SERUM">BRIGHTENING SERUM</option>
-                  <option value="RENEWAL CREAM">RENEWAL CREAM</option>
+                <label>Brand *</label>
+                <select
+                  value={editingProduct.brandId || ''}
+                  onChange={(e) => {
+                    const brandId = e.target.value;
+                    const brand = (brands || []).find((b) => b.id === brandId);
+                    const firstCategory = categoriesForBrand(brandId)[0]?.name || editingProduct.category;
+                    setEditingProduct({ ...editingProduct, brandId, category: firstCategory, audience: brand && brand.audience !== 'BOTH' ? brand.audience : editingProduct.audience });
+                  }}
+                  style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}
+                >
+                  {brandsForAudience(editingProduct.audience || 'PERSONAL').map((brand) => (
+                    <option key={brand.id} value={brand.id}>{brand.name}</option>
+                  ))}
                 </select>
+              </div>
+
+              <div className="form-group">
+                <label>Series / Category *</label>
+                <select value={editingProduct.category} onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                  {categoriesForBrand(editingProduct.brandId).map((cat) => (
+                    <option key={cat.id} value={cat.name}>{cat.name}</option>
+                  ))}
+                  {categoriesForBrand(editingProduct.brandId).length === 0 && (
+                    <option value={editingProduct.category}>{editingProduct.category || 'No series yet'}</option>
+                  )}
+                </select>
+              </div>
+
+              <div className="form-group full-width">
+                <label>New series / category (optional — creates it under this brand)</label>
+                <input type="text" value={editingProduct.newCategory || ''} onChange={(e) => setEditingProduct({ ...editingProduct, newCategory: e.target.value })} placeholder="e.g. PEEL SERIES" />
               </div>
 
               <div className="form-group">
@@ -1286,9 +1532,9 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
 
               <div className="form-group">
                 <label>Product audience *</label>
-                <select value={editingProduct.audience || 'PERSONAL'} onChange={(e) => setEditingProduct({ ...editingProduct, audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                <select value={editingProduct.audience || 'PERSONAL'} onChange={(e) => { const audience = e.target.value; const brand = brandsForAudience(audience)[0]; setEditingProduct({ ...editingProduct, audience, brandId: brand?.id || editingProduct.brandId, category: categoriesForBrand(brand?.id)[0]?.name || editingProduct.category }); }} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
                   <option value="PERSONAL">Premium personal skincare</option>
-                  <option value="PROFESSIONAL">Professional skincare (verified doctors)</option>
+                  <option value="PROFESSIONAL">Professional skincare (doctor-specific)</option>
                 </select>
               </div>
 
@@ -1307,10 +1553,116 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
         </div>
       )}
 
+
+      {/* MODAL: ADD / EDIT BRAND */}
+      {(showAddBrand || editingBrand) && (() => {
+        const isEdit = Boolean(editingBrand);
+        const data = isEdit
+          ? {
+              name: editingBrand.name || '',
+              tagline: editingBrand.tagline || '',
+              audience: editingBrand.audience || 'BOTH',
+              primaryColor: editingBrand.theme?.primary || '#111111',
+              accentColor: editingBrand.theme?.accent || '#D90429',
+              logoText: editingBrand.logoText || '',
+              logoUrl: editingBrand.logoUrl || '',
+              wordmarkSubtext: editingBrand.wordmark?.subtext || '',
+              sortOrder: editingBrand.sortOrder ?? 100,
+            }
+          : newBrandData;
+        const setData = (patch) => {
+          if (isEdit) {
+            setEditingBrand({
+              ...editingBrand,
+              name: patch.name ?? editingBrand.name,
+              tagline: patch.tagline ?? editingBrand.tagline,
+              audience: patch.audience ?? editingBrand.audience,
+              logoText: patch.logoText ?? editingBrand.logoText,
+              logoUrl: patch.logoUrl ?? editingBrand.logoUrl,
+              sortOrder: patch.sortOrder ?? editingBrand.sortOrder,
+              theme: {
+                primary: patch.primaryColor ?? editingBrand.theme?.primary ?? '#111111',
+                accent: patch.accentColor ?? editingBrand.theme?.accent ?? '#D90429',
+              },
+              wordmark: { ...(editingBrand.wordmark || {}), subtext: patch.wordmarkSubtext ?? editingBrand.wordmark?.subtext ?? '' },
+            });
+          } else {
+            setNewBrandData({ ...newBrandData, ...patch });
+          }
+        };
+        const close = () => { setShowAddBrand(false); setEditingBrand(null); };
+        return (
+          <div className="modal-overlay" onClick={close}>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '92dvh', overflowY: 'auto' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>{isEdit ? 'Edit Brand' : 'Add Brand'}</h3>
+                <button onClick={close} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              </div>
+              <form onSubmit={isEdit ? handleSaveBrandEdit : handleAddBrand} className="user-form-grid">
+                <div className="form-group full-width">
+                  <label>Brand Name *</label>
+                  <input type="text" required value={data.name} onChange={(e) => setData({ name: e.target.value })} placeholder="e.g. XPRO-DRS" />
+                </div>
+                <div className="form-group full-width">
+                  <label>Tagline</label>
+                  <input type="text" value={data.tagline} onChange={(e) => setData({ tagline: e.target.value })} placeholder="e.g. Professional Chemical Formulations" />
+                </div>
+                <div className="form-group">
+                  <label>Audience *</label>
+                  <select value={data.audience} onChange={(e) => setData({ audience: e.target.value })} style={{ width: '100%', padding: '0.7rem', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+                    <option value="PROFESSIONAL">Professional</option>
+                    <option value="PERSONAL">Personal</option>
+                    <option value="BOTH">Both</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Sort Order</label>
+                  <input type="number" value={data.sortOrder} onChange={(e) => setData({ sortOrder: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label>Primary Colour</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input type="color" value={data.primaryColor} onChange={(e) => setData({ primaryColor: e.target.value })} style={{ width: 48, height: 44, padding: 2, border: '1px solid #CBD5E1', borderRadius: 8 }} />
+                    <input type="text" value={data.primaryColor} onChange={(e) => setData({ primaryColor: e.target.value })} style={{ flex: 1, minWidth: 0 }} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Accent Colour</label>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input type="color" value={data.accentColor} onChange={(e) => setData({ accentColor: e.target.value })} style={{ width: 48, height: 44, padding: 2, border: '1px solid #CBD5E1', borderRadius: 8 }} />
+                    <input type="text" value={data.accentColor} onChange={(e) => setData({ accentColor: e.target.value })} style={{ flex: 1, minWidth: 0 }} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Logo Text</label>
+                  <input type="text" value={data.logoText} onChange={(e) => setData({ logoText: e.target.value })} placeholder="Defaults to brand name" />
+                </div>
+                <div className="form-group full-width">
+                  <label>Logo URL (optional)</label>
+                  <input type="url" value={data.logoUrl || ''} onChange={(e) => setData({ logoUrl: e.target.value })} placeholder="https://…/brand-logo.png — leave empty to use logo text" />
+                  {data.logoUrl && (
+                    <img src={data.logoUrl} alt="Brand logo preview" style={{ marginTop: 8, height: 44, maxWidth: '100%', objectFit: 'contain', display: 'block' }} />
+                  )}
+                </div>
+                <div className="form-group">
+                  <label>Wordmark Subtext</label>
+                  <input type="text" value={data.wordmarkSubtext} onChange={(e) => setData({ wordmarkSubtext: e.target.value })} placeholder="e.g. DERMAL REJUVENATION SYSTEM" />
+                </div>
+                <div className="full-width" style={{ marginTop: '0.5rem' }}>
+                  <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem' }}>
+                    {isEdit ? 'Save Brand Changes' : 'Create Brand'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* MODAL 3: SKINCARE IMAGE TYPE MANAGEMENT */}
       {imgManageProdId && (
         <div className="modal-overlay" onClick={() => setImgManageProdId(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ padding: '2rem', maxWidth: '520px', width: '90%', maxHeight: '92dvh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
               <h3 style={{ margin: 0, color: '#0B4DA2', fontSize: '1.3rem', fontWeight: 800 }}>Manage Skincare Gallery Images</h3>
               <button onClick={() => setImgManageProdId(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
@@ -1320,10 +1672,23 @@ export const AdminDashboard = ({ setActivePage, openSkincareDetail }) => {
               <p style={{ fontSize: '0.825rem', color: '#64748B', margin: 0 }}>Upload up to five product images. The first image is used as the product thumbnail; additional images appear in the product gallery.</p>
               <div className="form-group">
                 <label>Product images (JPEG, PNG or WebP; maximum 5 files)</label>
-                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setManageImages({ files: Array.from(e.target.files || []).slice(0, 5) })} />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(e) => setManageImages((c) => ({ ...c, files: Array.from(e.target.files || []).slice(0, 5) }))} />
               </div>
               <div style={{ color: '#334155', fontSize: 13 }}>
-                {manageImages.files?.length ? manageImages.files.map((file) => <div key={file.name + file.size}>{file.name}</div>) : 'No new images selected.'}
+                {manageImages.files?.length ? (
+                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                    {manageImages.files.map((file) => (
+                      <div key={file.name + file.size} style={{ textAlign: 'center', maxWidth: 92 }}>
+                        <img src={URL.createObjectURL(file)} alt={file.name} style={{ width: 84, height: 84, objectFit: 'contain', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8 }} />
+                        <div style={{ fontSize: 11, wordBreak: 'break-all' }}>{file.name}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : 'No new images selected.'}
+              </div>
+              <div className="form-group">
+                <label>Or paste an image URL instead</label>
+                <input type="url" placeholder="https://example.com/product.jpg" value={manageImages.imageUrl || ''} onChange={(e) => setManageImages((c) => ({ ...c, imageUrl: e.target.value }))} />
               </div>
 
               <button type="submit" className="btn btn-primary btn-pill" style={{ width: '100%', padding: '0.85rem', marginTop: '0.5rem' }}>

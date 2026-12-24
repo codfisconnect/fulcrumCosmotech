@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { WishlistProvider } from './context/WishlistContext';
 import { DataProvider, useData } from './context/DataContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -8,6 +9,7 @@ import { AuthModal } from './components/AuthModal';
 import { QuoteModal } from './components/QuoteModal';
 import { UserDashboardModal } from './components/UserDashboardModal';
 import { CartDrawer } from './components/CartDrawer';
+import { WishlistDrawer } from './components/WishlistDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -28,7 +30,7 @@ import './styles/index.css';
 
 export function AppContent({ activePage, setActivePage }) {
   const { 
-    user, role, isAdmin, authModalOpen, setAuthModalOpen, 
+    user, role, isAdmin, loading: authLoading, authModalOpen, setAuthModalOpen, 
     onLoginSuccessCallback, setOnLoginSuccessCallback 
   } = useAuth();
   const { products, technologies } = useData();
@@ -37,6 +39,22 @@ export function AppContent({ activePage, setActivePage }) {
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [dashboardModalOpen, setDashboardModalOpen] = useState(false);
   const [selectedDeviceForQuote, setSelectedDeviceForQuote] = useState('');
+  const [partnerPillHidden, setPartnerPillHidden] = useState(false);
+  const [authInitialMode, setAuthInitialMode] = useState('user');
+  const openAuthModal = (mode = 'user') => { setAuthInitialMode(mode); setAuthModalOpen(true); };
+
+  // The floating channel-partner pill must never cover footer content:
+  // fade it out as soon as the footer enters the viewport.
+  useEffect(() => {
+    const footer = document.querySelector('footer');
+    if (!footer || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => setPartnerPillHidden(entry.isIntersecting),
+      { rootMargin: '0px 0px -40px 0px' }
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [activePage]);
 
   // Handle browser URL navigation mapping on mount & popstate
   useEffect(() => {
@@ -50,6 +68,8 @@ export function AppContent({ activePage, setActivePage }) {
         setActivePage('channel-partner');
       } else if (path === '/products') {
         setActivePage('products');
+      } else if (path === '/technology') {
+        setActivePage('technology');
       } else if (path === '/dashboard') {
         setActivePage('user-dashboard');
       } else if (path === '/admin/dashboard') {
@@ -90,6 +110,7 @@ export function AppContent({ activePage, setActivePage }) {
     let expectedPath = '/';
     if (activePage === 'home') expectedPath = '/';
     else if (activePage === 'products') expectedPath = '/products';
+    else if (activePage === 'technology') expectedPath = '/technology';
     else if (activePage === 'professional-skincare') expectedPath = '/professional-skincare';
     else if (activePage === 'channel-partner') expectedPath = '/channel-partner';
     else if (activePage === 'user-dashboard' || activePage === 'dashboard') expectedPath = '/dashboard';
@@ -114,11 +135,13 @@ export function AppContent({ activePage, setActivePage }) {
   // Guard routes for unauthenticated users
   useEffect(() => {
     const isDashboard = activePage === 'user-dashboard' || activePage === 'dashboard' || activePage === 'admin-dashboard' || activePage === 'admin/dashboard';
-    if (isDashboard && !user) {
+    if (isDashboard && !authLoading && !user) {
+      // /admin/dashboard should open on the Admin Login tab.
+      setAuthInitialMode(activePage.includes('admin') ? 'admin' : 'user');
       setAuthModalOpen(true);
       setActivePage('home');
     }
-  }, [activePage, user]);
+  }, [activePage, user, authLoading]);
 
   // Enforce role-based routing/guards
   useEffect(() => {
@@ -217,9 +240,9 @@ export function AppContent({ activePage, setActivePage }) {
       case 'products':
         return <ProductsPage setActivePage={setActivePage} openSkincareDetail={openSkincareDetail} />;
       case 'professional-skincare':
-        return <AccessProgramsPage mode="doctor" openAuthModal={() => setAuthModalOpen(true)} openSkincareDetail={openSkincareDetail} />;
+        return <AccessProgramsPage mode="doctor" openAuthModal={() => openAuthModal()} openSkincareDetail={openSkincareDetail} />;
       case 'channel-partner':
-        return <AccessProgramsPage mode="partner" openAuthModal={() => setAuthModalOpen(true)} />;
+        return <AccessProgramsPage mode="partner" openAuthModal={() => openAuthModal()} />;
       case 'academy':
         return <AcademyPage />;
       case 'consulting':
@@ -303,16 +326,21 @@ export function AppContent({ activePage, setActivePage }) {
         activePage={activePage}
         setActivePage={setActivePage}
         openQuoteModal={() => openQuoteModalForDevice('')}
-        openAuthModal={() => setAuthModalOpen(true)}
+        openAuthModal={() => openAuthModal()}
         openDashboardModal={() => setActivePage(role?.toLowerCase() === 'admin' ? 'admin-dashboard' : 'user-dashboard')}
       />
 
+      {activePage !== 'channel-partner' && (
       <button
         type="button"
         onClick={() => { setActivePage('channel-partner'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
         aria-label="Become a Channel Partner"
+        className={`channel-partner-pill${partnerPillHidden ? ' pill-hidden' : ''}`}
+        aria-hidden={partnerPillHidden}
+        tabIndex={partnerPillHidden ? -1 : 0}
         style={{ position: 'fixed', right: 18, bottom: 22, zIndex: 120, border: 'none', borderRadius: 999, padding: '0.85rem 1.15rem', background: '#F36F21', color: '#FFFFFF', fontWeight: 800, fontSize: '0.82rem', boxShadow: '0 8px 24px rgba(243,111,33,0.35)', cursor: 'pointer' }}
       >Become a Channel Partner</button>
+      )}
 
       <main style={{ flex: 1 }}>
         <ErrorBoundary key={activePage} onReset={() => setActivePage('home')}>
@@ -327,12 +355,14 @@ export function AppContent({ activePage, setActivePage }) {
 
       {/* Global Modals & Cart Drawer */}
       <CartDrawer setActivePage={setActivePage} />
+      <WishlistDrawer setActivePage={setActivePage} openSkincareDetail={openSkincareDetail} />
 
       <CheckoutModal />
 
       <ErrorBoundary onReset={() => setAuthModalOpen(false)}>
         <AuthModal
           isOpen={authModalOpen}
+          initialLoginMode={authInitialMode}
           onClose={() => setAuthModalOpen(false)}
           onLoginSuccess={handleLoginSuccess}
         />
@@ -352,15 +382,26 @@ export function AppContent({ activePage, setActivePage }) {
   );
 }
 
+const PAGE_BY_PATH = {
+  '/': 'home', '/home': 'home', '/products': 'products', '/technology': 'technology',
+  '/professional-skincare': 'professional-skincare', '/channel-partner': 'channel-partner',
+  '/dashboard': 'user-dashboard', '/admin/dashboard': 'admin-dashboard',
+  '/about': 'about', '/contact': 'contact', '/academy': 'academy', '/consulting': 'consulting',
+};
+
 export default function App() {
-  const [activePage, setActivePage] = useState('home');
+  const [activePage, setActivePage] = useState(
+    () => PAGE_BY_PATH[window.location.pathname] || 'home'
+  );
 
   return (
     <ErrorBoundary onReset={() => setActivePage('home')}>
       <AuthProvider>
         <DataProvider>
           <CartProvider>
-            <AppContent activePage={activePage} setActivePage={setActivePage} />
+            <WishlistProvider>
+              <AppContent activePage={activePage} setActivePage={setActivePage} />
+            </WishlistProvider>
           </CartProvider>
         </DataProvider>
       </AuthProvider>

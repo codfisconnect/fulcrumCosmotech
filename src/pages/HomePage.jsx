@@ -3,12 +3,12 @@ import { HeroSlider } from '../components/HeroSlider';
 import { EcosystemCards } from '../components/EcosystemCards';
 import { ECommerceProductsSection } from '../components/ECommerceProductsSection';
 import { ReviewsCarousel } from '../components/ReviewsCarousel';
-import { REAL_TECHNOLOGIES, REAL_PRODUCTS, REAL_ACADEMY_COURSES, REAL_TESTIMONIALS } from '../data/realData';
+import { REAL_TECHNOLOGIES, REAL_PRODUCTS, REAL_ACADEMY_COURSES } from '../data/realData';
 import { Cpu, Sparkles, GraduationCap, Building2, ShieldCheck, ArrowRight, Star, CheckCircle, MessageSquare } from 'lucide-react';
 
 export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevice, openProductDetail, openSkincareDetail }) => {
   return (
-    <div>
+    <div className="home-page">
       {/* 1. Hero Slider Section */}
       <HeroSlider setActivePage={setActivePage} openQuoteModal={openQuoteModal} />
 
@@ -70,19 +70,23 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
           
           @media (max-width: 768px) {
             .trust-metrics-section {
-              padding: 2.25rem 0 !important;
+              padding: 1.35rem 0 !important;
             }
             .stats-grid {
-              grid-template-columns: repeat(2, 1fr) !important;
-              gap: 1.5rem !important;
+              grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+              gap: 0.5rem !important;
+            }
+            .stats-item + .stats-item {
+              border-left: 1px solid rgba(255,255,255,0.18);
             }
             .stats-number {
-              font-size: 2rem !important;
+              font-size: 1.45rem !important;
             }
             .stats-label {
-              font-size: 0.8rem !important;
-              margin-top: 0.25rem !important;
-              line-height: 1.25 !important;
+              font-size: 0.68rem !important;
+              margin-top: 0.2rem !important;
+              line-height: 1.3 !important;
+              padding: 0 0.25rem;
             }
           }
         `}</style>
@@ -96,7 +100,7 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
         <div className="container">
           <div className="section-header">
             <span className="text-eyebrow">FEATURED MEDICAL DEVICES</span>
-            <h2 className="heading-lg">Cutting-Edge Aesthetic Equipment</h2>
+            <h2 className="heading-lg"><span className="home-heading-full">Cutting-Edge Aesthetic Equipment</span><span className="home-heading-short">Aesthetic Equipment</span></h2>
             <p className="text-lead" style={{ marginTop: '0.5rem' }}>
               Clinically verified technology engineered for maximal efficacy and safety across all skin types.
             </p>
@@ -268,8 +272,8 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
       gap: 16px !important;
       width: auto !important;
       max-width: none !important;
-      margin: 0 -1.5rem !important; /* Bleed to screen edges */
-      padding: 0.5rem 1.5rem 1.5rem 1.5rem !important;
+      margin: 0 -1rem !important; /* Bleed to screen edges (container padding is 1rem on mobile) */
+      padding: 0.25rem 14% 1rem 14% !important;
       scrollbar-width: none !important;
       -webkit-overflow-scrolling: touch;
     }
@@ -279,7 +283,7 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
     }
 
     .tech-cards-grid .glass-card {
-      flex: 0 0 80% !important; /* Prominent view + preview of next */
+      flex: 0 0 72% !important; /* Centred card + peek of neighbours */
       scroll-snap-align: center !important;
       width: auto !important;
       min-width: 0 !important;
@@ -291,7 +295,7 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
     }
 
     .tech-cards-grid .glass-card > div:first-child {
-      height: 180px !important;
+      height: 152px !important;
       padding: 0 !important;
     }
 
@@ -318,13 +322,13 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
     }
 
     .tech-cards-grid .glass-card > div:nth-child(2) {
-      padding: 1rem !important;
+      padding: 0.85rem 0.9rem 0.95rem !important;
     }
 
     .tech-cards-grid h3 {
-      font-size: 0.95rem !important;
+      font-size: 0.92rem !important;
       line-height: 1.3 !important;
-      margin-bottom: 0.85rem !important;
+      margin-bottom: 0.7rem !important;
     }
 
     .tech-cards-grid .glass-card button {
@@ -344,14 +348,14 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
     /* Explore All Card for mobile scroll */
     .tech-cards-grid .explore-all-tech-card-mobile {
       display: flex !important;
-      flex: 0 0 80% !important;
+      flex: 0 0 72% !important;
       scroll-snap-align: center !important;
       background: linear-gradient(135deg, #0a192f 0%, #0b4da2 100%) !important;
       border: none !important;
       align-items: center !important;
       justify-content: center !important;
       color: #ffffff !important;
-      padding: 2rem !important;
+      padding: 1.5rem 1.25rem !important;
       text-align: center !important;
       box-sizing: border-box !important;
       border-radius: 16px !important;
@@ -375,10 +379,10 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
     }
 
     .tech-cards-grid .explore-all-tech-card-mobile h3 {
-      font-size: 1.3rem !important;
+      font-size: 1.12rem !important;
       font-weight: 800 !important;
       color: #ffffff !important;
-      margin: 0.5rem 0 1.5rem 0 !important;
+      margin: 0.4rem 0 1.1rem 0 !important;
       line-height: 1.3 !important;
       height: auto !important;
       display: block !important;
@@ -407,11 +411,11 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
       <section className="testimonials-section" style={{ padding: '5rem 0', backgroundColor: '#F0F6FF' }}>
         <div className="container">
           <div className="section-header" style={{ marginBottom: '2.5rem' }}>
-            <span className="text-eyebrow">CLIENT VERIFIED REVIEWS</span>
-            <h2 className="heading-lg">Trusted by Leading Dermatologists & Surgeons</h2>
+            <span className="text-eyebrow">CUSTOMER & DOCTOR REVIEWS</span>
+            <h2 className="heading-lg">What Our Customers Say</h2>
           </div>
 
-          <ReviewsCarousel testimonials={REAL_TESTIMONIALS} />
+          <ReviewsCarousel />
         </div>
       </section>
 
@@ -443,16 +447,16 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
       <style>{`
         @media (max-width: 768px) {
           .featured-tech-section {
-            padding: 2.5rem 0 !important;
+            padding: 2rem 0 !important;
           }
           .testimonials-section {
-            padding: 2.5rem 0 !important;
+            padding: 2rem 0 !important;
           }
           .cta-banner-section {
-            padding: 2.5rem 0 !important;
+            padding: 2rem 0 !important;
           }
           .cta-banner-section h2 {
-            font-size: 1.6rem !important;
+            font-size: 1.4rem !important;
           }
           .cta-banner-section p {
             font-size: 0.95rem !important;

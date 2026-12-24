@@ -255,7 +255,7 @@
     gap: 16px !important;
     width: auto !important;
     max-width: none !important;
-    margin: 0 -1.5rem !important; /* Bleed to screen edges */
+    margin: 0 -1rem !important; /* Bleed to screen edges (container padding is 1rem on mobile) */
     padding: 0.5rem 1.5rem 1.5rem 1.5rem !important;
     scrollbar-width: none !important;
     -webkit-overflow-scrolling: touch;
@@ -406,6 +406,12 @@
     flex-shrink: 0 !important;
   }
 
+  /* Icon + label clips "Add to Cart" in narrow mobile cards. */
+  @media (max-width: 480px) {
+    .skincare-card-actions button svg { display: none !important; }
+    .skincare-card-actions button { gap: 0 !important; font-size: 11px !important; }
+  }
+
   /* -------------------------------
      VIEW ALL BUTTON
      ------------------------------- */
@@ -473,4 +479,401 @@
 /* Hidden by default on desktop/tablet */
 .explore-all-products-card-mobile {
   display: none;
+}
+/* Mobile design rework: smaller centred carousel cards with peek both
+   sides (was 80% cards hugging the left edge with dead space right). */
+@media (max-width: 768px) {
+  .skincare-ecommerce-section { padding: 2rem 0 !important; }
+  .skincare-products-grid {
+    gap: 14px !important;
+    padding: 0.25rem 14% 1rem 14% !important;
+  }
+  .skincare-product-card, .explore-all-products-card-mobile {
+    flex: 0 0 72% !important;
+  }
+  .skincare-img-frame { height: 168px !important; min-height: 168px !important; padding: 1rem !important; }
+  .skincare-card-content { padding: 0.95rem 1rem 1rem !important; }
+  .skincare-card-actions button { height: 44px !important; font-size: 12px !important; }
+  .explore-all-products-card-mobile { padding: 1.5rem 1.25rem !important; }
+  .explore-all-products-card-mobile h3 { font-size: 1.12rem !important; margin-bottom: 1.1rem !important; }
+  .explore-all-products-card-mobile .explore-all-icon-circle { width: 42px !important; height: 42px !important; }
+}
+
+/* =========================================================
+   PREMIUM SKINCARE SHOWCASE (visual richness pass)
+   Gradient section, category chips, benefit lines, dots,
+   imagery Explore card, trust strip.
+   ========================================================= */
+.skincare-ecommerce-section {
+  background:
+    radial-gradient(560px 300px at 110% -60px, rgba(243, 111, 33, 0.10), transparent 65%),
+    radial-gradient(640px 340px at -10% 110%, rgba(11, 77, 162, 0.12), transparent 65%),
+    linear-gradient(180deg, #f4f8fd 0%, #eef4fb 55%, #f8fafc 100%);
+}
+.skincare-chips {
+  display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;
+  margin: 1.25rem 0 0.25rem;
+}
+.skincare-chip {
+  min-height: 40px; padding: 0.45rem 1rem; border-radius: 999px;
+  border: 1.5px solid #c7d8ee; background: rgba(255,255,255,0.85);
+  color: #0b4da2; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em;
+  cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+}
+.skincare-chip:hover { border-color: #0b4da2; }
+.skincare-chip.active {
+  background: linear-gradient(135deg, #0b4da2, #083b7e); color: #fff;
+  border-color: transparent; box-shadow: 0 6px 16px rgba(11,77,162,0.28);
+}
+.skincare-size-badge {
+  position: absolute; bottom: 0.75rem; right: 0.75rem;
+  background: rgba(10,25,47,0.82); color: #fff; font-size: 0.68rem; font-weight: 700;
+  padding: 0.22rem 0.55rem; border-radius: 999px; letter-spacing: 0.03em;
+}
+.skincare-card-benefit {
+  font-size: 0.83rem; line-height: 1.45; color: #64748b; margin: 0 0 0.9rem;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: 2.4em;
+}
+.skincare-dots { display: none; }
+.skincare-trust-strip {
+  display: flex; justify-content: center; gap: 0.6rem 1.75rem; flex-wrap: wrap;
+  margin-top: 2rem; color: #33506e; font-size: 0.8rem; font-weight: 700;
+}
+.skincare-trust-strip span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.skincare-trust-strip svg { color: #f36f21; flex-shrink: 0; }
+
+@media (max-width: 768px) {
+  .skincare-chips {
+    flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto;
+    margin: 0.9rem -1rem 0; padding: 0.15rem 1rem 0.4rem;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .skincare-chips::-webkit-scrollbar { display: none; }
+  .skincare-chip { min-height: 44px; font-size: 0.74rem; padding: 0.45rem 0.9rem; }
+  .skincare-card-benefit { font-size: 0.78rem; margin-bottom: 0.7rem; }
+  .skincare-dots {
+    display: flex; justify-content: center; gap: 6px; margin-top: 0.15rem;
+  }
+  .skincare-dot {
+    width: 7px; height: 7px; border-radius: 999px; background: #c3d3e8;
+    transition: all 0.25s ease;
+  }
+  .skincare-dot.active { width: 22px; background: #f36f21; }
+  .skincare-trust-strip {
+    flex-direction: column; align-items: center; gap: 0.45rem;
+    margin-top: 1.15rem; font-size: 0.76rem; text-align: center;
+  }
+  /* Explore card: real imagery + navy gradient overlay, not a plain box */
+  .explore-all-products-card-mobile {
+    position: relative !important; overflow: hidden !important;
+    background-size: cover !important; background-position: center !important;
+    padding: 0 !important;
+  }
+  .explore-all-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,25,47,0.18) 0%, rgba(10,25,47,0.55) 55%, rgba(8,45,96,0.92) 100%);
+  }
+  .explore-all-products-card-mobile .explore-all-inner {
+    position: relative; z-index: 1; padding: 1.5rem 1.25rem;
+    justify-content: flex-end !important; min-height: 100%;
+  }
+  .explore-all-products-card-mobile h3 { margin-bottom: 0.4rem !important; }
+  .explore-all-sub {
+    color: rgba(255,255,255,0.88); font-size: 0.82rem; line-height: 1.45;
+    margin: 0 0 1rem;
+  }
+}
+@media (max-width: 768px) {
+  .skincare-card-actions button { font-size: 11px !important; gap: 3px !important; padding: 0 2px !important; }
+  .skincare-card-actions button svg { width: 12px !important; height: 12px !important; }
+  .explore-all-products-card-mobile { background-position: 74% center !important; }
+  .explore-all-overlay {
+    background: linear-gradient(180deg, rgba(10,25,47,0.05) 0%, rgba(10,25,47,0.28) 42%, rgba(8,45,96,0.90) 78%, rgba(8,45,96,0.96) 100%);
+  }
+}
+@media (max-width: 768px) {
+  .explore-all-products-card-mobile { background-image: var(--explore-bg) !important; }
+}
+
+/* Add to Cart label was overflowing its pill on phones (card too narrow
+   for icon + text side by side). Widen carousel cards a touch and trim
+   card padding so both action labels sit fully inside their buttons. */
+@media (max-width: 768px) {
+  .skincare-products-grid {
+    padding-left: 10% !important;
+    padding-right: 10% !important;
+  }
+  .skincare-product-card, .explore-all-products-card-mobile {
+    flex: 0 0 80% !important;
+  }
+  .skincare-card-content { padding-left: 0.85rem !important; padding-right: 0.85rem !important; }
+  .skincare-card-actions button {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+}
+
+/* =====================================================================
+   DESKTOP (>=1024px): single horizontal row — 4 product cards fully
+   visible, next card peeking to hint scroll; arrows / "See More"
+   reveal the remaining products and the Explore All card.
+   No wrapping to a second line. Mobile carousel above is untouched.
+   ===================================================================== */
+
+/* Controls only exist for the desktop row. */
+.skincare-controls {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .skincare-ecommerce-section {
+    padding: 4.5rem 0;
+  }
+
+  .skincare-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+  }
+
+  .skincare-nav-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    border: 1px solid rgba(11, 77, 162, 0.25);
+    background: #ffffff;
+    color: #0b4da2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .skincare-nav-btn:hover:not(:disabled) {
+    background: #0b4da2;
+    color: #ffffff;
+    border-color: #0b4da2;
+  }
+
+  .skincare-nav-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .skincare-see-more {
+    height: 44px;
+    padding: 0 1.35rem;
+    border-radius: 9999px;
+    border: none;
+    background: #f36f21;
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(243, 111, 33, 0.32);
+    transition: all 0.25s ease;
+  }
+
+  .skincare-see-more:hover {
+    background: #d95d14;
+    transform: translateY(-1px);
+  }
+
+  .skincare-see-more-back {
+    transform: rotate(180deg);
+  }
+
+  /* Single row track: no wrapping, horizontal scroll with snap.
+     Card width = (track - 4 gaps - 64px peek) / 4, so exactly four
+     cards show fully and the fifth peeks in from the right edge. */
+  .skincare-products-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 1.25rem;
+    margin-top: 0.5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 0.6rem 0.25rem 1.1rem;
+  }
+
+  .skincare-products-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .skincare-product-card {
+    flex: 0 0 calc((100% - 5rem - 4rem) / 4);
+    scroll-snap-align: start;
+    min-width: 0;
+  }
+
+  /* Cards are narrower than the old 3-column grid; tighten internals
+     so title, price and both action labels stay inside the card. */
+  .skincare-img-frame {
+    height: 215px;
+    padding: 1.1rem;
+  }
+
+  .skincare-badge {
+    top: 0.7rem;
+    left: 0.7rem;
+    font-size: 0.62rem;
+    padding: 0.28rem 0.6rem;
+    white-space: nowrap;
+    max-width: calc(100% - 4rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .skincare-card-content {
+    padding: 1.15rem 1.1rem 1.2rem;
+  }
+
+  .skincare-card-title {
+    font-size: 1.02rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .skincare-card-benefit {
+    font-size: 0.79rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .skincare-card-price-row {
+    margin-bottom: 1rem;
+    padding-bottom: 0.8rem;
+    gap: 0.5rem;
+  }
+
+  .skincare-price {
+    font-size: 1.2rem;
+    white-space: nowrap;
+  }
+
+  .skincare-b2b-tax {
+    font-size: 0.68rem;
+    text-align: right;
+  }
+
+  .skincare-card-actions {
+    gap: 0.5rem;
+  }
+
+  .skincare-card-actions .btn-add-cart,
+  .skincare-card-actions .btn-buy-now {
+    min-width: 0;
+    height: 44px;
+    padding: 0 0.3rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .skincare-card-actions .btn-add-cart svg,
+  .skincare-card-actions .btn-buy-now svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  /* Stepper shares the row with Buy Now at this card width; shrink its
+     tap buttons so minus/qty/plus fit inside its half of the card. */
+  .skincare-card-actions .qty-stepper-btn {
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    min-width: 34px !important;
+  }
+
+  .skincare-card-actions .qty-stepper-value {
+    min-width: 1.2rem;
+    font-size: 0.88rem;
+  }
+
+  /* Explore All Products card: final card in the desktop row, same
+     imagery + navy overlay treatment as the mobile carousel card. */
+  .explore-all-products-card {
+    display: flex;
+    position: relative;
+    overflow: hidden;
+    border: none;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    text-align: center;
+    background-image: var(--explore-bg);
+    background-size: cover;
+    background-position: 74% center;
+  }
+
+  .explore-all-products-card .explore-all-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10,25,47,0.05) 0%, rgba(10,25,47,0.28) 42%, rgba(8,45,96,0.90) 78%, rgba(8,45,96,0.96) 100%);
+  }
+
+  .explore-all-products-card .explore-all-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 100%;
+    padding: 1.5rem 1.25rem;
+  }
+
+  .explore-all-products-card .text-eyebrow {
+    color: #f36f21;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  .explore-all-products-card h3 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 0.4rem;
+    line-height: 1.3;
+  }
+
+  .explore-all-products-card .explore-all-sub {
+    color: rgba(255,255,255,0.88);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    margin: 0 0 1rem;
+  }
+
+  .explore-all-products-card .explore-all-icon-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: #f36f21;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(243, 111, 33, 0.4);
+  }
+
+  .skincare-trust-strip {
+    margin-top: 1.25rem;
+  }
+
+  .skincare-all-btn-wrapper {
+    margin-top: 1.75rem;
+  }
 }

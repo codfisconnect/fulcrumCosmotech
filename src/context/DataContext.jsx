@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { REAL_TECHNOLOGIES } from '../data/realData';
+import { REAL_TECHNOLOGIES, REAL_PRODUCTS } from '../data/realData';
+import { REAL_BRANDS, REAL_CATEGORIES } from '../data/brands';
 import { apiFetch } from '../lib/api';
 import { useAuth } from './AuthContext';
 
@@ -21,6 +22,10 @@ const mapBackendProduct = (product) => ({
   ingredientsUrl: product.images?.[2]?.url || product.ingredientsUrl || '',
   category: product.category?.name || product.category?.slug || product.category || 'SKINCARE',
   categoryId: product.categoryId,
+  brandId: product.brandId || product.brandInfo?.id || null,
+  brandName: product.brandInfo?.name || product.brandName || (typeof product.brand === 'string' ? product.brand : null),
+  brand: product.brandInfo?.name || product.brandName || (typeof product.brand === 'string' ? product.brand : null),
+  brandInfo: product.brandInfo || null,
   inStock: Number(product.stock || 0) > 0,
 });
 
@@ -80,54 +85,16 @@ const defaultSlides = [
   }
 ];
 
-const defaultOrders = [
-  {
-    id: 'FC-SKIN-2026-894210',
-    customer: 'Dr. Rajesh Varma',
-    email: 'user@fulcrum.com',
-    date: '2026-08-05',
-    items: [
-      { name: 'Fulcrum Xfoliate L-CAFFEINE-L Serum', qty: 2, price: 1999, img: '/images/products/caffeine-hero.jpg' }
-    ],
-    total: 3998,
-    status: 'Shipped',
-    trackingNo: 'EXP-BLR-902841',
-    estDelivery: '2026-08-09'
-  },
-  {
-    id: 'FC-SKIN-2026-731904',
-    customer: 'Dr. Ananya Sen',
-    email: 'ananya@aesthetica.in',
-    date: '2026-07-28',
-    items: [
-      { name: 'Fulcrum Xfoliate C VIT Brightening Serum', qty: 1, price: 2399, img: '/images/products/cvit-hero.jpg' },
-      { name: 'Fulcrum Radiance Cellular Renewal Cream', qty: 1, price: 2199, img: '/images/products/cream-hero.jpg' }
-    ],
-    total: 4598,
-    status: 'Delivered',
-    trackingNo: 'EXP-DEL-410928',
-    estDelivery: '2026-07-31'
-  },
-  {
-    id: 'FC-SKIN-2026-512093',
-    customer: 'Dr. Vikram Malhotra',
-    email: 'drvikram@skinclinic.com',
-    date: '2026-08-08',
-    items: [
-      { name: 'Fulcrum Radiance Cellular Renewal Cream', qty: 2, price: 2199, img: '/images/products/cream-hero.jpg' }
-    ],
-    total: 4398,
-    status: 'Processing',
-    trackingNo: 'EXP-MUM-712038',
-    estDelivery: '2026-08-12'
-  }
-];
 
 
 export const DataProvider = ({ children }) => {
-  // Product access is driven by the authenticated API, never by a local seed/cache.
-  // This prevents unverified users seeing professional inventory during initial load.
-  const [products, setProducts] = useState([]);
+  // Until the API responds (or if it is unreachable), fall back to the
+  // full local catalogue. Professional products are visible to everyone
+  // (doctor-specific notice only, no purchase restriction), so the
+  // fallback matches live API behaviour.
+  const [products, setProducts] = useState(() => REAL_PRODUCTS);
+  const [brands, setBrands] = useState(() => REAL_BRANDS);
+  const [categories, setCategories] = useState(() => REAL_CATEGORIES);
 
   const [technologies, setTechnologies] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.TECHNOLOGIES);
@@ -232,15 +199,35 @@ export const DataProvider = ({ children }) => {
           totalPages = Number(data?.pagination?.totalPages || 1);
           page += 1;
         } while (page <= totalPages && page <= 20);
-        if (active) setProducts(allRows.map(mapBackendProduct));
+        if (active && allRows.length > 0) setProducts(allRows.map(mapBackendProduct));
       } catch (err) {
-        console.error("Failed to load authorized products from the backend:", err);
-        if (active) setProducts([]);
+        // Keep the local PERSONAL catalogue fallback so the storefront
+        // still renders when the API is unreachable.
+        console.error("Failed to load authorized products from the backend, using local catalogue:", err);
       }
     };
     loadProducts();
     return () => { active = false; };
   }, [user?.id, user?.doctorVerification?.status]);
+
+  useEffect(() => {
+    let active = true;
+    const loadCatalogueMeta = async () => {
+      try {
+        const [brandRows, categoryRows] = await Promise.all([
+          apiFetch('/api/brands?includeInactive=1'),
+          apiFetch('/api/categories'),
+        ]);
+        if (!active) return;
+        if (Array.isArray(brandRows) && brandRows.length > 0) setBrands(brandRows);
+        if (Array.isArray(categoryRows) && categoryRows.length > 0) setCategories(categoryRows);
+      } catch (err) {
+        console.error('Failed to load brands/categories, using local fallback:', err);
+      }
+    };
+    loadCatalogueMeta();
+    return () => { active = false; };
+  }, [user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -325,23 +312,51 @@ export const DataProvider = ({ children }) => {
   }, [orders]);
 
   // Product CRUD is persisted through the backend API.
-  const resolveCategoryId = async (categoryName) => {
+  const resolveCategoryId = async (categoryName, brandId) => {
     const name = String(categoryName || 'Skincare').trim();
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const categories = await apiFetch('/api/categories');
-    const existing = (Array.isArray(categories) ? categories : []).find((category) =>
-      category.slug === slug || category.name.toLowerCase() === name.toLowerCase()
-    );
+    const rows = await apiFetch('/api/categories');
+    const list = Array.isArray(rows) ? rows : [];
+    const existing = list.find((category) =>
+      (category.slug === slug || category.name.toLowerCase() === name.toLowerCase())
+      && (!brandId || !category.brandId || category.brandId === brandId)
+    ) || list.find((category) => category.slug === slug || category.name.toLowerCase() === name.toLowerCase());
     if (existing) return existing.id;
     const created = await apiFetch('/api/categories', {
       method: 'POST',
-      body: JSON.stringify({ slug: slug || 'skincare', name, sortOrder: 0, isActive: true }),
+      body: JSON.stringify({ slug: slug || 'skincare', name, brandId: brandId || null, sortOrder: 0, isActive: true }),
     });
+    setCategories((prev) => [...prev.filter((c) => c.id !== created.id), created]);
     return created.id;
   };
 
+  // Brand CRUD (admin). Backend is source of truth.
+  const refreshBrands = async () => {
+    const rows = await apiFetch('/api/brands?includeInactive=1');
+    if (Array.isArray(rows)) setBrands(rows);
+    return rows;
+  };
+  const addBrand = async (data) => {
+    const created = await apiFetch('/api/brands', { method: 'POST', body: JSON.stringify(data) });
+    setBrands((prev) => [...prev.filter((b) => b.id !== created.id), created]);
+    return created;
+  };
+  const updateBrand = async (id, data) => {
+    const saved = await apiFetch('/api/brands/' + id, { method: 'PUT', body: JSON.stringify(data) });
+    setBrands((prev) => prev.map((b) => (b.id === saved.id ? saved : b)));
+    setProducts((prev) => prev.map((prod) => (prod.brandId === saved.id
+      ? { ...prod, brand: saved.name, brandName: saved.name, brandInfo: saved }
+      : prod)));
+    return saved;
+  };
+  const deactivateBrand = async (id) => {
+    const saved = await apiFetch('/api/brands/' + id, { method: 'DELETE' });
+    setBrands((prev) => prev.map((b) => (b.id === saved.id ? saved : b)));
+    return saved;
+  };
+
   const addProduct = async (newProd) => {
-    const categoryId = newProd.categoryId || await resolveCategoryId(newProd.category);
+    const categoryId = newProd.categoryId || await resolveCategoryId(newProd.category, newProd.brandId);
     const price = Number(newProd.price ?? 0);
     const created = await apiFetch('/api/products', {
       method: 'POST',
@@ -356,6 +371,8 @@ export const DataProvider = ({ children }) => {
         isFeatured: Boolean(newProd.isFeatured),
         isActive: true,
         audience: newProd.audience === 'PROFESSIONAL' ? 'PROFESSIONAL' : 'PERSONAL',
+        brandId: newProd.brandId || null,
+        imageUrl: newProd.imageUrl || undefined,
       }),
     });
     const product = mapBackendProduct(created);
@@ -370,7 +387,7 @@ export const DataProvider = ({ children }) => {
     if (updatedProd.slug !== undefined) payload.slug = updatedProd.slug;
     if (updatedProd.description !== undefined) payload.description = updatedProd.description;
     if (updatedProd.category !== undefined && updatedProd.category !== current?.category) {
-      payload.categoryId = await resolveCategoryId(updatedProd.category);
+      payload.categoryId = await resolveCategoryId(updatedProd.category, updatedProd.brandId || current?.brandId);
     } else if (updatedProd.categoryId) {
       payload.categoryId = updatedProd.categoryId;
     }
@@ -385,6 +402,7 @@ export const DataProvider = ({ children }) => {
       throw new Error('Stock quantity must be a non-negative whole number.');
     }
     if (updatedProd.audience !== undefined) payload.audience = updatedProd.audience;
+    if (updatedProd.brandId !== undefined && updatedProd.brandId !== current?.brandId) payload.brandId = updatedProd.brandId;
     if (updatedProd.isFeatured !== undefined) payload.isFeatured = updatedProd.isFeatured;
     if (updatedProd.isActive !== undefined) payload.isActive = updatedProd.isActive;
     let savedProduct = current;
@@ -421,12 +439,37 @@ export const DataProvider = ({ children }) => {
     return saved;
   };
 
-  const uploadProductImages = async (productId, files) => {
-    if (!files?.length) throw new Error('Choose at least one image to upload.');
-    if (files.length > 5) throw new Error('You can upload up to five images at a time.');
-    const body = new FormData();
-    files.forEach((file) => body.append('images', file));
-    await apiFetch('/api/products/' + productId + '/images', { method: 'POST', body });
+  const uploadProductImages = async (productId, files, imageUrl = '') => {
+    if (!files?.length && !imageUrl) throw new Error('Choose at least one image to upload, or paste an image URL.');
+    if (files?.length > 5) throw new Error('You can upload up to five images at a time.');
+    // Compress in the browser (max 1200px, JPEG) so uploads stay small,
+    // then send base64 JSON; the API stores files in Blob storage.
+    const encode = async (file) => {
+      if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error('Only JPEG, PNG, WebP or GIF images are allowed.');
+      let blob = file;
+      try {
+        const bmp = await createImageBitmap(file);
+        const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+        if (scale < 1 || file.size > 700 * 1024) {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(bmp.width * scale);
+          canvas.height = Math.round(bmp.height * scale);
+          canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+          blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85)) || file;
+        }
+      } catch (e) { /* fall back to the original file */ }
+      if (blob.size > 2 * 1024 * 1024) throw new Error('Each image must be under 2 MB. Please choose a smaller image.');
+      const dataUrl = await new Promise((res, rej) => {
+        const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob);
+      });
+      return { fileName: file.name, contentType: blob.type || file.type, dataBase64: String(dataUrl).split(',')[1] || '' };
+    };
+    const images = [];
+    for (const file of files || []) images.push(await encode(file));
+    await apiFetch('/api/products/' + productId + '/images', {
+      method: 'POST',
+      body: JSON.stringify({ images, ...(imageUrl ? { imageUrl } : {}) }),
+    });
     const updated = await apiFetch('/api/products/' + productId);
     const product = mapBackendProduct(updated);
     setProducts((prev) => prev.map((item) => item.id === product.id ? product : item));
@@ -500,6 +543,12 @@ export const DataProvider = ({ children }) => {
     <DataContext.Provider
       value={{
         products,
+        brands,
+        categories,
+        addBrand,
+        updateBrand,
+        deactivateBrand,
+        refreshBrands,
         technologies,
         heroSlides,
         orders,
