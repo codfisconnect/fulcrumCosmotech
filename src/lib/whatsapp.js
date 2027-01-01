@@ -11,14 +11,15 @@ export const productPriceRupees = (product) => {
   return 0;
 };
 
-export const whatsappQuoteUrl = (product) => {
-  const price = productPriceRupees(product);
-  const details = [product?.size, price ? `₹${price.toLocaleString('en-IN')}` : null]
-    .filter(Boolean)
-    .join(', ');
+export const whatsappQuoteUrl = (product, options = {}) => {
+  // Professional order message: name, size and quantity only.
+  // Price is never included (professional prices are not shown).
+  const sizeMl = Number(options.sizeMl ?? product?.sizeMl) || 50;
+  const quantity = Math.max(1, Math.round(Number(options.quantity ?? product?.orderQuantity) || 1));
+  const details = [`${sizeMl} mL`, `Quantity: ${quantity}`].join(', ');
   const message = product?.name
-    ? `Hi Fulcrum Cosmotech, I would like to order ${product.name}${details ? ` (${details})` : ''}. Please confirm availability and supply details.`
-    : 'Hi Fulcrum Cosmotech, I would like to order from your professional skincare range. Please confirm availability and supply details.';
+    ? `Hi Fulcrum Cosmotech, I would like to order ${product.name} (${details}). Please confirm availability and supply details.`
+    : 'Hi Fulcrum Cosmotech, I would like to order from your professional range. Please confirm availability and supply details.';
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 };
 

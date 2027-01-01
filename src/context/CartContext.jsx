@@ -2,6 +2,11 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useAuth } from './AuthContext';
 import { apiFetch } from '../lib/api';
 import { isProfessionalProduct } from '../lib/whatsapp';
+import { normalizeSizeMl, sizeLabel, sizePriceRupees, cartTotals, formatRupees } from '../lib/pricing';
+
+// A cart line is one product in one size (15/30/50 mL).
+export const cartLineId = (item) =>
+  item?.cartLineId || `${item?.productId || item?.id}:${normalizeSizeMl(item?.sizeMl)}`;
 
 const CartContext = createContext(null);
 const CART_STORAGE_KEY = 'fulcrum_cosmotech_guest_cart_v2';
@@ -9,7 +14,20 @@ const CART_STORAGE_KEY = 'fulcrum_cosmotech_guest_cart_v2';
 const readGuestCart = () => {
   try {
     const saved = localStorage.getItem(CART_STORAGE_KEY);
-    return saved ? JSON.parse(saved).filter((item) => !isProfessionalProduct(item)) : [];
+    if (!saved) return [];
+    // Migrate pre-size carts: lines without sizeMl are 50 mL, and
+    // duplicate product+size lines merge into one.
+    const merged = new Map();
+    for (const raw of JSON.parse(saved)) {
+      if (!raw || isProfessionalProduct(raw)) continue;
+      const sizeMl = normalizeSizeMl(raw.sizeMl);
+      const item = { ...raw, sizeMl, size: sizeLabel(sizeMl) };
+      item.cartLineId = cartLineId(item);
+      const existing = merged.get(item.cartLineId);
+      if (existing) existing.quantity += Number(item.quantity) || 1;
+      else merged.set(item.cartLineId, { ...item, quantity: Number(item.quantity) || 1 });
+    }
+    return [...merged.values()];
   } catch {
     return [];
   }
@@ -28,17 +46,20 @@ const mapServerCart = (cart) => (cart?.items || []).map((item) => {
   const product = item.product || {};
   const variant = item.variant || null;
   const unitPricePaise = Number(item.unitPricePaise ?? product.pricePaise ?? 0);
+  const sizeMl = normalizeSizeMl(item.sizeMl);
   return {
     id: product.id,
     cartItemId: item.id,
+    cartLineId: `${product.id}:${sizeMl}`,
     productId: product.id,
     variantId: variant?.id || item.variantId || null,
     name: product.name || 'Product',
-    category: product.category?.name || product.category?.slug || 'Skincare',
+    category: product.category?.name || product.category?.slug || 'Personal Care',
     price: unitPricePaise / 100,
-    formattedPrice: '₹ ' + (unitPricePaise / 100).toLocaleString('en-IN'),
+    formattedPrice: formatRupees(unitPricePaise / 100),
     imageUrl: product.imageUrl || (product.images || []).find((m) => m.mediaType !== 'video')?.url || '/images/products/caffeine-hero.jpg',
-    size: variant?.label || product.size || '',
+    sizeMl,
+    size: sizeLabel(sizeMl),
     audience: product.audience || 'PERSONAL',
     quantity: item.quantity,
     availableStock: item.availableStock,
@@ -92,6 +113,7 @@ export const CartProvider = ({ children }) => {
             body: JSON.stringify({
               productId: item.productId || item.id,
               ...(item.variantId ? { variantId: item.variantId } : {}),
+              sizeMl: normalizeSizeMl(item.sizeMl),
               quantity: item.quantity,
             }),
           });
@@ -143,7 +165,8 @@ export const CartProvider = ({ children }) => {
     return () => { active = false; };
   }, [user?.id]);
 
-  const addToCart = async (product, qty = 1) => {
+  const addToCart = async (product, qty = 1, sizeMlOption) => {
+    const sizeMl = normalizeSizeMl(sizeMlOption ?? product?.sizeMl);
     cartGenerationRef.current += 1;
     setCartError('');
     if (isProfessionalProduct(product)) {
@@ -158,6 +181,7 @@ export const CartProvider = ({ children }) => {
           body: JSON.stringify({
             productId: product.productId || product.id,
             ...(product.variantId ? { variantId: product.variantId } : {}),
+            sizeMl,
             quantity: qty,
           }),
         });
@@ -172,21 +196,26 @@ export const CartProvider = ({ children }) => {
     }
     setGuestItems((prev) => {
       const key = product.productId || product.id;
-      const variantId = product.variantId || null;
-      const existing = prev.find((item) => item.id === key && item.variantId === variantId);
+      const lineId = `${key}:${sizeMl}`;
+      const existing = prev.find((item) => cartLineId(item) === lineId);
       if (existing) {
         return prev.map((item) => item === existing ? { ...item, quantity: item.quantity + qty } : item);
       }
+      // Guest unit price derives from the 50 mL base price; the server
+      // recomputes authoritatively at sync/order time.
+      const unitPrice = sizePriceRupees(cartItemUnitPrice(product), sizeMl);
       return [...prev, {
         id: key,
         productId: key,
-        variantId,
+        cartLineId: lineId,
+        variantId: product.variantId || null,
         name: product.name,
         category: product.category,
-        price: cartItemUnitPrice(product),
-        formattedPrice: product.formattedPrice || '₹ ' + cartItemUnitPrice(product).toLocaleString('en-IN'),
+        price: unitPrice,
+        formattedPrice: formatRupees(unitPrice),
         imageUrl: product.imageUrl || product.image,
-        size: product.size || '',
+        sizeMl,
+        size: sizeLabel(sizeMl),
         audience: product.audience || 'PERSONAL',
         quantity: qty,
       }];
@@ -198,7 +227,8 @@ export const CartProvider = ({ children }) => {
     cartGenerationRef.current += 1;
     setCartError('');
     if (user) {
-      const item = cartItems.find((entry) => entry.id === productId || entry.cartItemId === productId);
+      const item = cartItems.find((entry) => cartLineId(entry) === productId || entry.cartItemId === productId)
+        || cartItems.find((entry) => entry.id === productId);
       if (!item?.cartItemId) return;
       try {
         const data = await apiFetch('/api/cart/items/' + item.cartItemId, { method: 'DELETE' });
@@ -208,13 +238,19 @@ export const CartProvider = ({ children }) => {
       }
       return;
     }
-    setGuestItems((prev) => prev.filter((item) => item.id !== productId));
+    setGuestItems((prev) => {
+      const target = prev.find((item) => cartLineId(item) === productId)
+        || prev.find((item) => item.id === productId);
+      return target ? prev.filter((item) => item !== target) : prev;
+    });
   };
 
   const updateQuantity = async (productId, delta) => {
     cartGenerationRef.current += 1;
     setCartError('');
-    const current = (user ? cartItems : guestItems).find((item) => item.id === productId || item.cartItemId === productId);
+    const pool = user ? cartItems : guestItems;
+    const current = pool.find((item) => cartLineId(item) === productId || item.cartItemId === productId)
+      || pool.find((item) => item.id === productId);
     if (!current) return;
     const quantity = current.quantity + delta;
     if (user) {
@@ -231,7 +267,8 @@ export const CartProvider = ({ children }) => {
       return;
     }
     setGuestItems((prev) => prev
-      .map((item) => item.id === productId ? { ...item, quantity: item.quantity + delta } : item)
+      .map((item) => item === current || cartLineId(item) === cartLineId(current)
+        ? { ...item, quantity: item.quantity + delta } : item)
       .filter((item) => item.quantity > 0));
   };
 
@@ -268,8 +305,8 @@ export const CartProvider = ({ children }) => {
     }
   };
 
-  const buyNow = async (product) => {
-    const added = await addToCart(product, 1);
+  const buyNow = async (product, sizeMl) => {
+    const added = await addToCart(product, 1, sizeMl);
     if (added) triggerCheckoutFlow();
   };
 
@@ -277,7 +314,10 @@ export const CartProvider = ({ children }) => {
   // is active so add/quantity/remove reflect immediately for guests too.
   const visibleCartItems = user ? cartItems : guestItems;
   const cartCount = useMemo(() => visibleCartItems.reduce((sum, item) => sum + item.quantity, 0), [visibleCartItems]);
-  const cartSubtotal = useMemo(() => visibleCartItems.reduce((sum, item) => sum + cartItemUnitPrice(item) * (Number(item.quantity) || 0), 0), [visibleCartItems]);
+  const totals = useMemo(() => cartTotals(visibleCartItems.map((item) => ({
+    price: cartItemUnitPrice(item), quantity: item.quantity, audience: item.audience,
+  }))), [visibleCartItems]);
+  const cartSubtotal = totals.subtotal;
 
   const openCart = () => setIsCartOpen(true);
   const closeCart = () => setIsCartOpen(false);
@@ -287,7 +327,7 @@ export const CartProvider = ({ children }) => {
 
   return (
     <CartContext.Provider value={{
-      cartItems: visibleCartItems, cartCount, cartSubtotal, isCartOpen, isCheckoutOpen,
+      cartItems: visibleCartItems, cartCount, cartSubtotal, cartTotals: totals, isCartOpen, isCheckoutOpen,
       cartError, cartLoading, addToCart, removeFromCart, updateQuantity,
       clearCart, buyNow, openCart, closeCart, toggleCart, openCheckout,
       closeCheckout, refreshCart: loadServerCart,

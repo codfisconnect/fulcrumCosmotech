@@ -3,7 +3,9 @@ import { ShoppingCart, Zap, Sparkles, ArrowLeft, ArrowRight, ShieldCheck, Truck,
 import { useCart } from '../context/CartContext';
 import { useData } from '../context/DataContext';
 import heroProducts from '../assets/hero/hero-products.jpg';
-import { QuantityStepper, WishlistButton } from './ProductActions';
+import { QuantityStepper, WishlistButton, SizeSelector } from './ProductActions';
+import { normalizeSizeMl, sizePriceRupees, formatRupees } from '../lib/pricing';
+import { cartLineId } from '../context/CartContext';
 import './ECommerceProductsSection.css';
 
 export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) => {
@@ -26,8 +28,10 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
     : personalProducts.filter((p) => p.category === activeCategory)
   ).slice(0, 6);
 
-  const getItemQuantityInCart = (productId) => {
-    const found = cartItems.find((item) => item.id === productId);
+  const [selectedSizes, setSelectedSizes] = useState({});
+  const sizeFor = (productId) => normalizeSizeMl(selectedSizes[productId]);
+  const getItemQuantityInCart = (productId, sizeMl) => {
+    const found = cartItems.find((item) => cartLineId(item) === `${productId}:${normalizeSizeMl(sizeMl)}`);
     return found ? found.quantity : 0;
   };
 
@@ -161,7 +165,8 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
         {/* Product Cards — single row on desktop, swipe carousel on mobile */}
         <div className="skincare-products-grid" ref={trackRef} onScroll={handleScroll}>
           {visibleProducts.map((prod) => {
-            const inCartQty = getItemQuantityInCart(prod.id);
+            const selectedSize = sizeFor(prod.id);
+            const inCartQty = getItemQuantityInCart(prod.id, selectedSize);
             const benefit = prod.keyBenefits?.[0] || prod.activeIngredients?.[0] || '';
 
             return (
@@ -186,7 +191,7 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
                       <Sparkles size={13} color="#F36F21" /> {prod.category}
                     </span>
                   )}
-                  {prod.size && <span className="skincare-size-badge">{prod.size}</span>}
+                  <span className="skincare-size-badge">{selectedSize} mL</span>
                   <WishlistButton product={prod} />
                 </div>
 
@@ -197,19 +202,26 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
                   {benefit && <p className="skincare-card-benefit">{benefit}</p>}
 
                   <div className="skincare-card-price-row">
-                    <span className="skincare-price">{prod.formattedPrice}</span>
+                    <span className="skincare-price">{formatRupees(sizePriceRupees(prod.price, selectedSize))}</span>
                     <span className="skincare-b2b-tax">Incl. Tax & Delivery</span>
                   </div>
+
+                  <SizeSelector
+                    product={prod}
+                    sizeMl={selectedSize}
+                    compact
+                    onChange={(sizeMl) => setSelectedSizes((prev) => ({ ...prev, [prod.id]: sizeMl }))}
+                  />
 
                   {/* Dual E-Commerce Action Buttons */}
                   <div className="skincare-card-actions" onClick={(e) => e.stopPropagation()}>
                     {inCartQty > 0 ? (
-                      <QuantityStepper product={prod} quantity={inCartQty} />
+                      <QuantityStepper product={{ ...prod, cartLineId: `${prod.id}:${selectedSize}` }} quantity={inCartQty} />
                     ) : (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          addToCart(prod);
+                          addToCart(prod, 1, selectedSize);
                         }}
                         disabled={!prod.inStock}
                         className="btn-add-cart"
@@ -227,7 +239,7 @@ export const ECommerceProductsSection = ({ setActivePage, openSkincareDetail }) 
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        buyNow(prod);
+                        buyNow(prod, selectedSize);
                       }}
                       disabled={!prod.inStock}
                       className="btn-buy-now"

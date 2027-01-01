@@ -99,3 +99,48 @@
   padding: 0 !important;
   border-radius: 0 !important;
 }
+
+/* 15 / 30 / 50 mL size chips (personal + professional cards/detail). */
+.size-selector {
+  display: flex;
+  margin: 0.55rem 0;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.size-chip {
+  flex: 1 1 0;
+  min-height: 36px;
+  padding: 0.3rem 0.25rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.size-chip small {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #64748b;
+}
+.size-chip.active {
+  border-color: #0b4da2;
+  background: #eff6ff;
+  color: #0b4da2;
+}
+.size-chip.active small { color: #0b4da2; }
+.size-selector.compact .size-chip { min-height: 32px; font-size: 0.72rem; }
+
+/* Professional quantity stepper: same shape, neutral outline (no cart). */
+.qty-stepper.professional-qty {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: none;
+}
+.qty-stepper.professional-qty .qty-stepper-btn { color: #0f172a; }
+.qty-stepper.professional-qty .qty-stepper-value { color: #0f172a; }
+.qty-stepper.professional-qty .qty-stepper-btn:hover:not(:disabled) { background: #f1f5f9; }

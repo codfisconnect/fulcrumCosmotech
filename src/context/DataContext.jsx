@@ -25,8 +25,13 @@ const mapBackendProduct = (product) => {
   ...product,
   images: media,
   audience: product.audience || 'PERSONAL',
-  price: Number(product.pricePaise || 0) / 100,
-  formattedPrice: '₹ ' + (Number(product.pricePaise || 0) / 100).toLocaleString('en-IN'),
+  // Professional prices are hidden publicly (API strips pricePaise for
+  // non-admin viewers); admin still receives and edits the base price.
+  price: product.pricePaise == null ? null : Number(product.pricePaise || 0) / 100,
+  priceHidden: product.pricePaise == null,
+  formattedPrice: product.pricePaise == null
+    ? ''
+    : '₹ ' + (Number(product.pricePaise || 0) / 100).toLocaleString('en-IN'),
   // Card thumbnail is always a photo, never a video file.
   imageUrl: photos[0]?.url || product.imageUrl || '/images/products/caffeine-hero.jpg',
   galleryImages: media.length ? media.map((image, index) => ({
@@ -111,7 +116,11 @@ export const DataProvider = ({ children }) => {
   // full local catalogue. Professional products are visible to everyone
   // (doctor-specific notice only, no purchase restriction), so the
   // fallback matches live API behaviour.
-  const [products, setProducts] = useState(() => REAL_PRODUCTS);
+  const [products, setProducts] = useState(() => REAL_PRODUCTS.map((prod) => (
+    (prod.audience || 'PERSONAL') === 'PROFESSIONAL'
+      ? { ...prod, price: null, pricePaise: null, priceHidden: true, formattedPrice: '' }
+      : prod
+  )));
   const [brands, setBrands] = useState(() => REAL_BRANDS);
   const [categories, setCategories] = useState(() => REAL_CATEGORIES);
 
@@ -170,6 +179,9 @@ export const DataProvider = ({ children }) => {
               paymentStatus: ord.paymentStatus || 'PENDING',
               refundedPaise: Number(ord.refundedPaise || 0),
               total: Number(ord.totalPaise || 0) / 100,
+              subtotal: Number(ord.subtotalPaise ?? ord.totalPaise ?? 0) / 100,
+              bundleDiscount: Number(ord.bundleDiscountPaise || 0) / 100,
+              bundleRate: Number(ord.bundleRate || 0),
               status,
               date: orderDate,
               trackingNo: (status === 'SHIPPED' || status === 'DELIVERED') ? orderNumber : 'Pending Shipment',
@@ -180,6 +192,7 @@ export const DataProvider = ({ children }) => {
                   productId: item.productId,
                   name: item.productName || 'Skincare product',
                   qty: item.quantity,
+                  size: item.size || (item.sizeMl ? `${item.sizeMl} mL` : ''),
                   price: Number(item.unitPricePaise || 0) / 100,
                   img: matchedProduct ? matchedProduct.imageUrl : '/images/products/caffeine-hero.jpg',
                 };

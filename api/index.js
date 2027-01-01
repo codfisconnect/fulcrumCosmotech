@@ -343,6 +343,30 @@ async function sendOtpEmail(to, otp) {
 // failure must never break an order or form submission: log only.
 const NOTIFY_EMAIL = () => normalizeEmail(process.env.NOTIFY_EMAIL)
   || parseEmailFrom()?.email || 'fcosmotech@gmail.com';
+// ---------- size + bundle pricing (Salman, 1 Jan 2027) ----------
+// Products come in 15 / 30 / 50 mL. Stored pricePaise is the 50 mL
+// price; 30 mL = 75%, 15 mL = 50%, rounded to the nearest rupee.
+// Bundle offer on personal items: 2 items = 5% off, 3+ = 10% off
+// (total quantity). Server computes all money; client prices are
+// never trusted. Keep in sync with src/lib/pricing.js.
+const SIZE_OPTIONS_ML = [15, 30, 50];
+const SIZE_PRICE_FACTOR = { 15: 0.5, 30: 0.75, 50: 1 };
+const normalizeSizeMl = (value) => {
+  const n = Number(String(value ?? '').replace(/[^\d.]/g, ''));
+  return SIZE_OPTIONS_ML.includes(n) ? n : 50;
+};
+const sizeLabel = (sizeMl) => `${normalizeSizeMl(sizeMl)} mL`;
+const sizePricePaise = (basePricePaise, sizeMl) =>
+  Math.round((Number(basePricePaise) || 0) / 100 * SIZE_PRICE_FACTOR[normalizeSizeMl(sizeMl)]) * 100;
+const bundleRateForQuantity = (qty) => (qty >= 3 ? 0.10 : qty >= 2 ? 0.05 : 0);
+// lines: [{ unitPricePaise, quantity }] (personal only)
+const bundleTotalsPaise = (lines) => {
+  const subtotalPaise = lines.reduce((sum, i) => sum + i.unitPricePaise * i.quantity, 0);
+  const quantity = lines.reduce((sum, i) => sum + i.quantity, 0);
+  const bundleRate = bundleRateForQuantity(quantity);
+  const bundleDiscountPaise = Math.round(subtotalPaise / 100 * bundleRate) * 100;
+  return { subtotalPaise, bundleRate, bundleDiscountPaise, totalPaise: subtotalPaise - bundleDiscountPaise };
+};
 const inr = (paise) => `\u20B9${(Number(paise || 0) / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 function notificationContent(heading, lines) {
   const text = ['Fulcrum Cosmotech', '', heading, '', ...lines, '',
@@ -629,7 +653,10 @@ const docMeta = (doc) => doc && ({
   id: doc.id, documentType: doc.documentType, originalName: doc.originalName,
   contentType: doc.contentType, sizeBytes: doc.sizeBytes, uploadedAt: doc.uploadedAt,
 });
-const withCategory = (db, p) => {
+// Salman, 1 Jan 2027: professional prices are not shown publicly.
+// Public product views strip pricePaise for professional products;
+// admin/staff views keep it so admin can still see and edit prices.
+const withCategory = (db, p, viewer = null) => {
   const brandInfo = findBrand(db, p.brandId);
   return {
     ...p,
@@ -638,6 +665,9 @@ const withCategory = (db, p) => {
     brandName: brandInfo?.name || p.brand || null,
     brand: brandInfo?.name || p.brand || null,
     brandInfo,
+    ...(((p.audience || 'PERSONAL') === 'PROFESSIONAL'
+      && !['ADMIN', 'STAFF'].includes(viewer?.role))
+      ? { pricePaise: null, priceHidden: true } : {}),
   };
 };
 // Professional products are visible and purchasable by everyone (Salman,
@@ -1096,18 +1126,18 @@ export default async function handler(req, res) {
           rows = cat ? rows.filter((p) => p.categoryId === cat.id) : [];
         }
         const total = rows.length;
-        rows = rows.slice((page - 1) * limit, page * limit).map((p) => withCategory(db, p));
+        rows = rows.slice((page - 1) * limit, page * limit).map((p) => withCategory(db, p, user));
         return send(200, { items: rows, pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } });
       }
       if (method === 'GET' && parts[1] === 'slug') {
         const p = db.products.find((x) => x.slug === parts[2] && x.isActive !== false);
         if (!p) return send(404, 'Product not found.');
-        return send(200, withCategory(db, p));
+        return send(200, withCategory(db, p, user));
       }
       if (method === 'GET') {
         const p = db.products.find((x) => (x.id === parts[1] || x.slug === parts[1]) && x.isActive !== false);
         if (!p) return send(404, 'Product not found.');
-        return send(200, withCategory(db, p));
+        return send(200, withCategory(db, p, user));
       }
       if (!requireAdmin()) return;
       if (method === 'POST' && !parts[1]) {
@@ -1293,7 +1323,7 @@ export default async function handler(req, res) {
       const wishlistView = () => user.wishlistIds
         .map((id) => db.products.find((p) => p.id === id && p.isActive !== false))
         .filter(Boolean)
-        .map((p) => withCategory(db, p));
+        .map((p) => withCategory(db, p, user));
       if (method === 'GET') return send(200, wishlistView());
       if (method === 'PUT' && !parts[1]) {
         const ids = Array.isArray(body.productIds) ? body.productIds : [];
@@ -1324,13 +1354,22 @@ export default async function handler(req, res) {
     if (parts[0] === 'cart' || parts[0] === 'addresses' || parts[0] === 'orders' || parts[0] === 'payments') {
       if (!requireUser()) return;
       const cart = db.carts[user.id] || (db.carts[user.id] = { items: [] });
-      const cartView = () => ({
-        items: cart.items.map((i) => {
-          const p = db.products.find((x) => x.id === i.productId);
-          return { ...i, product: p ? withCategory(db, p) : null, unitPricePaise: p?.pricePaise || 0 };
-        }),
-        totalPaise: cart.items.reduce((s, i) => s + (db.products.find((x) => x.id === i.productId)?.pricePaise || 0) * i.quantity, 0),
-      });
+      // Cart lines are product + size (15/30/50 mL). Legacy lines
+      // without sizeMl are 50 mL. Prices/discount computed here only.
+      const cartLineView = (i) => {
+        const prod = db.products.find((x) => x.id === i.productId);
+        const sizeMl = normalizeSizeMl(i.sizeMl);
+        return {
+          ...i, sizeMl, size: sizeLabel(sizeMl),
+          product: prod ? withCategory(db, prod, user) : null,
+          unitPricePaise: prod ? sizePricePaise(prod.pricePaise, sizeMl) : 0,
+        };
+      };
+      const cartView = () => {
+        const items = cart.items.map(cartLineView);
+        const totals = bundleTotalsPaise(items);
+        return { items, ...totals };
+      };
       if (parts[0] === 'cart') {
         if (method === 'GET') return send(200, cartView());
         if (method === 'POST' && parts[1] === 'items') {
@@ -1339,9 +1378,11 @@ export default async function handler(req, res) {
           if ((p.audience || 'PERSONAL') === 'PROFESSIONAL') {
             return send(403, 'Professional products are available to order directly from our team.');
           }
-          const existing = cart.items.find((i) => i.productId === p.id);
-          if (existing) existing.quantity += Number(body.quantity || 1);
-          else cart.items.push({ id: uid('cart'), productId: p.id, quantity: Number(body.quantity || 1) });
+          const sizeMl = normalizeSizeMl(body.sizeMl ?? body.size);
+          const quantity = Math.max(1, Math.round(Number(body.quantity || 1)) || 1);
+          const existing = cart.items.find((i) => i.productId === p.id && normalizeSizeMl(i.sizeMl) === sizeMl);
+          if (existing) existing.quantity += quantity;
+          else cart.items.push({ id: uid('cart'), productId: p.id, sizeMl, quantity });
           dirty = true; return finish(201, cartView());
         }
         if (method === 'PUT' && parts[1] === 'items') {
@@ -1376,20 +1417,29 @@ export default async function handler(req, res) {
         if (method === 'POST' && !parts[1]) {
           const items = (body.items?.length ? body.items : cart.items).map((i) => {
             const p = db.products.find((x) => x.id === i.productId || x.slug === i.productId);
-            return p && { productId: p.id, productName: p.name, quantity: Number(i.quantity || 1), unitPricePaise: p.pricePaise };
+            if (!p) return null;
+            const sizeMl = normalizeSizeMl(i.sizeMl ?? i.size);
+            return {
+              productId: p.id, productName: p.name, sizeMl, size: sizeLabel(sizeMl),
+              quantity: Math.max(1, Math.round(Number(i.quantity || 1)) || 1),
+              // Server-side size price; any client-sent price is ignored.
+              unitPricePaise: sizePricePaise(p.pricePaise, sizeMl),
+            };
           }).filter(Boolean);
           if (!items.length) return send(400, 'Order has no items.');
           if (items.some((i) => (db.products.find((x) => x.id === i.productId)?.audience || 'PERSONAL') === 'PROFESSIONAL')) {
             return send(403, 'Professional products are available to order directly from our team.');
           }
-          for (const i of items) {
-            const p = db.products.find((x) => x.id === i.productId);
-            if (p.stock < i.quantity) return send(409, `Insufficient stock for ${p.name}.`);
+          const qtyByProduct = {};
+          items.forEach((i) => { qtyByProduct[i.productId] = (qtyByProduct[i.productId] || 0) + i.quantity; });
+          for (const [productId, qty] of Object.entries(qtyByProduct)) {
+            const p = db.products.find((x) => x.id === productId);
+            if (p.stock < qty) return send(409, `Insufficient stock for ${p.name}.`);
           }
           items.forEach((i) => { db.products.find((x) => x.id === i.productId).stock -= i.quantity; });
           const order = {
             id: uid('ord'), orderNumber: `FC-${Date.now().toString(36).toUpperCase()}`,
-            userId: user.id, items, totalPaise: items.reduce((s, i) => s + i.unitPricePaise * i.quantity, 0),
+            userId: user.id, items, ...bundleTotalsPaise(items),
             orderStatus: 'PENDING_PAYMENT', paymentStatus: 'PENDING', paymentMethod: body.paymentMethod || 'RAZORPAY',
             shippingSnapshot: body.shippingAddress || body.address
               || db.addresses.find((a) => a.id === body.addressId && a.userId === user.id) || {},
@@ -1397,22 +1447,28 @@ export default async function handler(req, res) {
           };
           db.orders.unshift(order); cart.items = []; dirty = true;
           const itemLines = order.items.map((i) =>
-            `${i.productName} x ${i.quantity} - ${inr(i.unitPricePaise * i.quantity)}`);
+            `${i.productName} (${i.size || sizeLabel(i.sizeMl)}) x ${i.quantity} - ${inr(i.unitPricePaise * i.quantity)}`);
+          const totalLines = [
+            ...(order.bundleDiscountPaise > 0 ? [
+              `Subtotal: ${inr(order.subtotalPaise)}`,
+              `Bundle discount (${Math.round(order.bundleRate * 100)}%): -${inr(order.bundleDiscountPaise)}`,
+            ] : []),
+            `Total: ${inr(order.totalPaise)}`,
+          ];
           const ship = order.shippingSnapshot || {};
           const shipLine = [ship.fullName, ship.addressLine1 || ship.address, ship.city, ship.state, ship.pinCode || ship.pincode]
             .filter(Boolean).join(', ');
           await Promise.all([
             notifyByEmail(user.email, `Order placed ${order.orderNumber} - Fulcrum Cosmotech`,
               'Thank you, your order is placed',
-              [`Order reference: ${order.orderNumber}`, ...itemLines,
-               `Total: ${inr(order.totalPaise)}`,
+              [`Order reference: ${order.orderNumber}`, ...itemLines, ...totalLines,
                'Payment is pending. Our team will contact you to complete payment and confirm delivery.']),
             notifyByEmail(NOTIFY_EMAIL(), `New order ${order.orderNumber} - Fulcrum Cosmotech`,
               'New order received',
               [`Order reference: ${order.orderNumber}`,
                `Customer: ${formatPersonName(user.fullName) || user.email} (${user.email})`,
                ...(user.phone ? [`Phone: ${user.phone}`] : []),
-               ...itemLines, `Total: ${inr(order.totalPaise)}`,
+               ...itemLines, ...totalLines,
                'Payment status: pending',
                ...(shipLine ? [`Delivery address: ${shipLine}`] : [])]),
           ]);
@@ -1485,7 +1541,8 @@ export default async function handler(req, res) {
           await notifyByEmail(user.email, `Payment received ${order.orderNumber} - Fulcrum Cosmotech`,
             'Payment received, order confirmed',
             [`Order reference: ${order.orderNumber}`,
-             ...order.items.map((i) => `${i.productName} x ${i.quantity} - ${inr(i.unitPricePaise * i.quantity)}`),
+             ...order.items.map((i) => `${i.productName} (${i.size || sizeLabel(i.sizeMl)}) x ${i.quantity} - ${inr(i.unitPricePaise * i.quantity)}`),
+             ...(order.bundleDiscountPaise > 0 ? [`Bundle discount (${Math.round(order.bundleRate * 100)}%): -${inr(order.bundleDiscountPaise)}`] : []),
              `Total paid: ${inr(order.totalPaise)}`]);
           return finish(200, { verified: true, order });
         }

@@ -8,14 +8,17 @@ const WISHLIST_STORAGE_KEY = 'fulcrum_wishlist_v1';
 // Normalise any product shape (local catalogue, backend, cart snapshot)
 // into the small snapshot the wishlist stores and renders.
 export const toWishlistItem = (product) => {
-  const price = Number(product.price ?? (product.pricePaise ? product.pricePaise / 100 : 0)) || 0;
+  // Professional prices are never shown or stored in the wishlist.
+  const isProfessional = (product.audience || 'PERSONAL') === 'PROFESSIONAL';
+  const price = isProfessional ? null
+    : Number(product.price ?? (product.pricePaise ? product.pricePaise / 100 : 0)) || 0;
   return {
     id: product.productId || product.id,
     slug: product.slug || product.productId || product.id,
     name: product.name || 'Product',
     category: product.category?.name || product.category?.slug || product.category || 'Skincare',
     price,
-    formattedPrice: product.formattedPrice || '₹ ' + price.toLocaleString('en-IN'),
+    formattedPrice: isProfessional ? '' : (product.formattedPrice || '₹ ' + price.toLocaleString('en-IN')),
     imageUrl: product.imageUrl || (product.images || []).find((m) => m.mediaType !== 'video')?.url || product.image || '/images/products/caffeine-hero.jpg',
     size: product.size || '',
     audience: product.audience || 'PERSONAL',
@@ -27,7 +30,11 @@ export const toWishlistItem = (product) => {
 const readGuestWishlist = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || '[]');
-    return Array.isArray(saved) ? saved.filter((item) => item && item.id) : [];
+    return Array.isArray(saved)
+      ? saved.filter((item) => item && item.id).map((item) => (
+        (item.audience || 'PERSONAL') === 'PROFESSIONAL'
+          ? { ...item, price: null, formattedPrice: '' } : item))
+      : [];
   } catch {
     return [];
   }

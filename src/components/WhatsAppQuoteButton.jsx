@@ -4,13 +4,13 @@ import { whatsappQuoteUrl } from '../lib/whatsapp';
 
 // Professional products are not sold on the website: ordering happens
 // directly with the client's team, where genuine doctors are verified.
-export const WhatsAppQuoteButton = ({ product, label = 'Order Now', style, className }) => {
+export const WhatsAppQuoteButton = ({ product, label = 'Order Now', style, className, sizeMl, quantity }) => {
   // XPRO-DRS professional range carries its red/black brand accent;
   // other professional items keep the dark leaf-green button.
   const isXpro = product?.brand === 'XPRO-DRS' || String(product?.id || '').startsWith('xpro-');
   return (
   <a
-    href={whatsappQuoteUrl(product)}
+    href={whatsappQuoteUrl(product, { sizeMl, quantity })}
     target="_blank"
     rel="noopener noreferrer"
     className={className}

@@ -4,7 +4,9 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { isProfessionalProduct } from '../lib/whatsapp';
 import { WhatsAppQuoteButton } from './WhatsAppQuoteButton';
-import { QuantityStepper } from './ProductActions';
+import { QuantityStepper, SizeSelector, ProfessionalQtyStepper } from './ProductActions';
+import { normalizeSizeMl, sizePriceRupees, formatRupees } from '../lib/pricing';
+import { cartLineId } from '../context/CartContext';
 import './CartDrawer.css';
 import './WishlistDrawer.css';
 
@@ -12,18 +14,22 @@ export const WishlistDrawer = ({ setActivePage, openSkincareDetail }) => {
   const { wishlistItems, wishlistCount, isWishlistOpen, closeWishlist, removeFromWishlist } = useWishlist();
   const { cartItems, addToCart, openCheckout } = useCart();
   const [movingAll, setMovingAll] = useState(false);
+  const [selectedSizes, setSelectedSizes] = useState({});
+  const [professionalQuantities, setProfessionalQuantities] = useState({});
+  const sizeFor = (id) => normalizeSizeMl(selectedSizes[id]);
 
   if (!isWishlistOpen) return null;
 
   const personalItems = wishlistItems.filter((item) => !isProfessionalProduct(item) && item.inStock !== false);
-  const cartQtyFor = (id) => cartItems.find((item) => item.id === id)?.quantity || 0;
+  const cartQtyFor = (id, sizeMl) =>
+    cartItems.find((item) => cartLineId(item) === `${id}:${normalizeSizeMl(sizeMl)}`)?.quantity || 0;
 
   const moveAllToCartAndCheckout = async () => {
     if (!personalItems.length || movingAll) return;
     setMovingAll(true);
     try {
       for (const item of personalItems) {
-        if (cartQtyFor(item.id) === 0) await addToCart(item, 1);
+        if (cartQtyFor(item.id, 50) === 0) await addToCart(item, 1, 50);
       }
       closeWishlist();
       openCheckout();
@@ -75,7 +81,9 @@ export const WishlistDrawer = ({ setActivePage, openSkincareDetail }) => {
           ) : (
             <div className="cart-items-list">
               {wishlistItems.map((item) => {
-                const inCartQty = cartQtyFor(item.id);
+                const selectedSize = sizeFor(item.id);
+                const professionalQty = professionalQuantities[item.id] || 1;
+                const inCartQty = cartQtyFor(item.id, selectedSize);
                 return (
                   <div key={item.id} className="cart-item-card">
                     <div
@@ -96,24 +104,35 @@ export const WishlistDrawer = ({ setActivePage, openSkincareDetail }) => {
                       >
                         {item.name}
                       </h4>
-                      {item.size && (
-                        <div className="cart-item-size" style={{ fontSize: '0.8rem', color: '#64748B', margin: '0.15rem 0', fontWeight: 500 }}>
-                          Size: {item.size}
-                        </div>
+                      <SizeSelector
+                        product={item}
+                        sizeMl={selectedSize}
+                        compact
+                        showPrice={!isProfessionalProduct(item)}
+                        onChange={(sizeMl) => setSelectedSizes((prev) => ({ ...prev, [item.id]: sizeMl }))}
+                      />
+                      {!isProfessionalProduct(item) && (
+                        <div className="cart-item-price">{formatRupees(sizePriceRupees(item.price, selectedSize))}</div>
                       )}
-                      <div className="cart-item-price">{item.formattedPrice}</div>
 
                       <div className="wishlist-item-actions">
                         {isProfessionalProduct(item) ? (
-                          <WhatsAppQuoteButton product={item} style={{ flex: 1, minHeight: 44 }} />
+                          <>
+                            <ProfessionalQtyStepper
+                              product={item}
+                              quantity={professionalQty}
+                              onChange={(qty) => setProfessionalQuantities((prev) => ({ ...prev, [item.id]: qty }))}
+                            />
+                            <WhatsAppQuoteButton product={item} sizeMl={selectedSize} quantity={professionalQty} style={{ flex: 1, minHeight: 44 }} />
+                          </>
                         ) : inCartQty > 0 ? (
-                          <QuantityStepper product={item} quantity={inCartQty} className="wishlist-stepper" />
+                          <QuantityStepper product={{ ...item, cartLineId: `${item.id}:${selectedSize}` }} quantity={inCartQty} className="wishlist-stepper" />
                         ) : (
                           <button
                             type="button"
                             className="wishlist-add-btn"
                             disabled={item.inStock === false}
-                            onClick={() => addToCart(item, 1)}
+                            onClick={() => addToCart(item, 1, selectedSize)}
                           >
                             <ShoppingCart size={15} />
                             {item.inStock === false ? 'Out of Stock' : 'Add to Cart'}

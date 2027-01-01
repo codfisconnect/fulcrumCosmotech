@@ -8,7 +8,9 @@ import {
   Search,
 } from "lucide-react";
 import { WhatsAppQuoteButton } from "../components/WhatsAppQuoteButton";
-import { QuantityStepper, WishlistButton } from "../components/ProductActions";
+import { QuantityStepper, WishlistButton, SizeSelector, ProfessionalQtyStepper } from "../components/ProductActions";
+import { normalizeSizeMl, sizePriceRupees, formatRupees } from "../lib/pricing";
+import { cartLineId } from "../context/CartContext";
 import { isProfessionalProduct } from "../lib/whatsapp";
 import { BrandWordmark } from "../components/BrandWordmark";
 import { SERIES_ACCENTS, brandForAudience } from "../data/brands";
@@ -100,11 +102,13 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
      CART QUANTITY
   ========================================================= */
 
-  const getItemQuantityInCart = (productId) => {
+  const [selectedSizes, setSelectedSizes] = useState({});
+  const [professionalQuantities, setProfessionalQuantities] = useState({});
+  const sizeFor = (productId) => normalizeSizeMl(selectedSizes[productId]);
+  const getItemQuantityInCart = (productId, sizeMl) => {
     const found = cartItems?.find(
-      (item) => item.id === productId
+      (item) => cartLineId(item) === `${productId}:${normalizeSizeMl(sizeMl)}`
     );
-
     return found ? found.quantity : 0;
   };
 
@@ -124,7 +128,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
   const handleAddToCart = (e, product) => {
     e.stopPropagation();
-    addToCart(product);
+    addToCart(product, 1, sizeFor(product.id));
   };
 
   /* =========================================================
@@ -133,7 +137,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
   const handleBuyNow = (e, product) => {
     e.stopPropagation();
-    buyNow(product);
+    buyNow(product, sizeFor(product.id));
   };
 
   return (
@@ -183,7 +187,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           ) : (
             <>
               <span className="products-eyebrow">PREMIUM SKINCARE</span>
-              <h1>Premium Skincare Products</h1>
+              <h1>Personal Care Products</h1>
               <p>Explore skincare products selected for everyday routines, skin comfort, and care.</p>
             </>
           )}
@@ -342,8 +346,10 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
             filteredProducts.map((product) => {
 
+              const selectedSize = sizeFor(product.id);
+              const professionalQty = professionalQuantities[product.id] || 1;
               const inCartQty =
-                getItemQuantityInCart(product.id);
+                getItemQuantityInCart(product.id, selectedSize);
 
               return (
 
@@ -369,7 +375,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                     />
 
                     <span className="product-size-badge">
-                      {product.size ? product.size.toUpperCase() : '50 ML'}
+                      {selectedSize} ML
                     </span>
 
                     <WishlistButton product={product} />
@@ -403,20 +409,27 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                     {/* SIZE */}
 
                     <div className="product-size">
-                      {product.form ? `${product.form} · ` : 'Size: '}{product.size || '50 ml'}
+                      {product.form ? `${product.form} · ` : 'Size: '}{selectedSize} mL
                     </div>
+
+                    <SizeSelector
+                      product={product}
+                      sizeMl={selectedSize}
+                      compact
+                      showPrice={!isProfessionalProduct(product)}
+                      onChange={(sizeMl) => setSelectedSizes((prev) => ({ ...prev, [product.id]: sizeMl }))}
+                    />
 
 
                     {/* PRICE */}
 
                     <div className="product-price-row">
 
+                      {!isProfessionalProduct(product) && (
                       <div className="product-price">
-                        {product.formattedPrice ||
-                          `₹ ${product.price?.toLocaleString(
-                            "en-IN"
-                          )}`}
+                        {formatRupees(sizePriceRupees(product.price, selectedSize))}
                       </div>
+                      )}
 
 
                       {/* DESKTOP ONLY */}
@@ -453,14 +466,23 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
                       }
                     >
                       {isProfessionalProduct(product) ? (
-                        <WhatsAppQuoteButton
-                          product={product}
-                          style={{ gridColumn: '1 / -1', width: '100%', minHeight: 44 }}
-                        />
+                        <>
+                          <ProfessionalQtyStepper
+                            product={product}
+                            quantity={professionalQty}
+                            onChange={(qty) => setProfessionalQuantities((prev) => ({ ...prev, [product.id]: qty }))}
+                          />
+                          <WhatsAppQuoteButton
+                            product={product}
+                            sizeMl={selectedSize}
+                            quantity={professionalQty}
+                            style={{ width: '100%', minHeight: 44 }}
+                          />
+                        </>
                       ) : (
                         <>
                           {inCartQty > 0 ? (
-                            <QuantityStepper product={product} quantity={inCartQty} />
+                            <QuantityStepper product={{ ...product, cartLineId: `${product.id}:${selectedSize}` }} quantity={inCartQty} />
                           ) : (
                             <button
                               type="button"
