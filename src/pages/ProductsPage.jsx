@@ -408,9 +408,9 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
                     {/* SIZE */}
 
-                    <div className="product-size">
-                      {product.form ? `${product.form} · ` : 'Size: '}{selectedSize} mL
-                    </div>
+                    {product.form && (
+                      <div className="product-size">{product.form}</div>
+                    )}
 
                     <SizeSelector
                       product={product}
@@ -995,7 +995,7 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           display: grid;
 
           grid-template-columns:
-            1fr 1fr;
+            minmax(0, 1fr) minmax(0, 1fr);
 
           gap: 0.65rem;
 
@@ -1407,12 +1407,19 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
 
           /* BUTTON AREA */
 
+          /* Narrow 2-column cards: stack actions full-width so
+             "Add to Cart" / "Buy Now" and the qty stepper never
+             clip or overlap. */
           .product-actions {
             padding-top: 0.5rem;
 
             display: grid !important;
-            grid-template-columns: 1fr 1fr !important;
+            grid-template-columns: minmax(0, 1fr) !important;
             gap: 6px !important;
+          }
+          .product-actions .qty-stepper {
+            width: 100%;
+            min-width: 0;
           }
 
 
@@ -1421,15 +1428,17 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           .product-action-btn {
             min-width: 0;
 
-            height: 36px !important;
-            padding: 0 !important;
+            width: 100%;
+            height: 40px !important;
+            padding: 0 0.5rem !important;
 
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
             gap: 4px !important;
 
-            font-size: 0.72rem !important;
+            font-size: 0.8rem !important;
+            white-space: nowrap;
 
             line-height: 1;
 
@@ -1492,8 +1501,8 @@ export const ProductsPage = ({ openSkincareDetail, audience = 'PERSONAL' }) => {
           }
 
           .product-action-btn {
-            font-size: 0.68rem !important;
-            height: 32px !important;
+            font-size: 0.78rem !important;
+            height: 38px !important;
           }
 
           .product-action-btn svg {
