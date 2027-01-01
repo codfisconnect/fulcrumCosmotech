@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { apiFetch } from '../lib/api';
 import { formatPersonName } from '../lib/formatName';
+import { cartTotals as computeCartTotals, formatRupees } from '../lib/pricing';
 
 const loadRazorpayCheckout = () => new Promise((resolve, reject) => {
   if (window.Razorpay) return resolve(true);
@@ -79,7 +80,7 @@ export const CheckoutModal = () => {
   const pendingCartSignatureRef = useRef('');
 
   const cartSignature = (items) => items
-    .map((item) => `${item.productId || item.id}:${item.variantId || ''}:${item.quantity}:${cartItemUnitPrice(item)}`)
+    .map((item) => `${item.productId || item.id}:${item.sizeMl || 50}:${item.quantity}:${cartItemUnitPrice(item)}`)
     .sort()
     .join('|');
 
@@ -105,10 +106,10 @@ export const CheckoutModal = () => {
 
   // Order total is always derived live from the cart items themselves,
   // so it can never drift from what is actually in the cart.
-  const orderTotal = useMemo(
-    () => cartItems.reduce((sum, item) => sum + cartItemUnitPrice(item) * (Number(item.quantity) || 0), 0),
-    [cartItems]
-  );
+  const totals = useMemo(() => computeCartTotals(cartItems.map((item) => ({
+    price: cartItemUnitPrice(item), quantity: item.quantity, audience: item.audience,
+  }))), [cartItems]);
+  const orderTotal = totals.total;
 
   // Every open starts fresh: never resurrect a previous order/payment
   // step, and re-sync the cart from the server so items/total are current.
@@ -520,11 +521,23 @@ export const CheckoutModal = () => {
                     {cartItems.length > 0 ? (
                       <div style={{ display: 'grid', gap: 6, marginBottom: 10 }}>
                         {cartItems.map((item) => (
-                          <div key={item.cartItemId || item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#334155' }}>
-                            <span>{item.name} × {item.quantity}</span>
-                            <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>₹ {(cartItemUnitPrice(item) * (Number(item.quantity) || 0)).toLocaleString('en-IN')}</span>
+                          <div key={item.cartLineId || item.cartItemId || item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#334155' }}>
+                            <span>{item.name} ({item.size || `${item.sizeMl || 50} mL`}) × {item.quantity}</span>
+                            <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{formatRupees(cartItemUnitPrice(item) * (Number(item.quantity) || 0))}</span>
                           </div>
                         ))}
+                        {totals.bundleDiscount > 0 && (
+                          <>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#334155' }}>
+                              <span>Subtotal</span>
+                              <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{formatRupees(totals.subtotal)}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#166534' }}>
+                              <span>Bundle discount ({Math.round(totals.bundleRate * 100)}%)</span>
+                              <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>− {formatRupees(totals.bundleDiscount)}</span>
+                            </div>
+                          </>
+                        )}
                       </div>
                     ) : (
                       <div style={{ color: '#991B1B', fontSize: 13, marginBottom: 10 }}>Your cart is empty. Add a product before checkout.</div>

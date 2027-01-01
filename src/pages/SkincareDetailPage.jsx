@@ -24,7 +24,9 @@ import { apiFetch } from '../lib/api';
 import './SkincareDetailPage.css';
 import { WhatsAppQuoteButton } from '../components/WhatsAppQuoteButton';
 import { GalleryMainMedia, MediaThumb, firstPhotoUrl, isVideoMedia } from '../components/ProductMedia';
-import { WishlistButton } from '../components/ProductActions';
+import { WishlistButton, SizeSelector } from '../components/ProductActions';
+import { normalizeSizeMl, sizePriceRupees, formatRupees } from '../lib/pricing';
+import { cartLineId } from '../context/CartContext';
 import { isProfessionalProduct } from '../lib/whatsapp';
 import { BrandWordmark } from '../components/BrandWordmark';
 import { REAL_BRANDS } from '../data/brands';
@@ -49,8 +51,9 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
             ...prev,
             ...data,
             category: data.category?.name || data.category?.slug || prev?.category || 'SKINCARE',
-            price: prev?.price ?? (Number(data.pricePaise || 0) / 100),
-            formattedPrice: prev?.formattedPrice,
+            price: data.pricePaise == null ? null : Number(data.pricePaise || 0) / 100,
+            priceHidden: data.pricePaise == null,
+            formattedPrice: data.pricePaise == null ? '' : prev?.formattedPrice,
             imageUrl: firstPhotoUrl(data.images) || prev?.imageUrl,
             galleryImages: data.images?.length ? data.images.map((m, i) => ({
               id: m.id || i, label: m.altText || 'Gallery', url: m.url,
@@ -73,6 +76,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [qty, setQty] = useState(1);
+  const [selectedSize, setSelectedSize] = useState(50);
   const [activeTab, setActiveTab] = useState('description');
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -108,15 +112,15 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
 
   const currentImage = galleryImages[activeImageIdx] || galleryImages[0];
 
-  const inCartItem = cartItems.find((i) => i.id === product.id);
+  const inCartItem = cartItems.find((i) => cartLineId(i) === `${product.id}:${normalizeSizeMl(selectedSize)}`);
   const inCartQty = inCartItem ? inCartItem.quantity : 0;
 
   const handleAddToCart = () => {
-    addToCart(product, qty);
+    addToCart(product, qty, selectedSize);
   };
 
   const handleBuyNow = () => {
-    buyNow(product);
+    buyNow(product, selectedSize);
   };
 
   const nextLightboxImage = () => {
@@ -189,16 +193,23 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
               </div>
               )}
 
-              {/* Price & Tax Box */}
+              {/* Price & Tax Box (professional: no price shown) */}
+              {isProfessionalProduct(product) ? (
+                <div className="skincare-price-card">
+                  <div className="price-details-note">Professional use only</div>
+                </div>
+              ) : (
               <div className="skincare-price-card">
                 <div className="price-value-box">
                   <span className="currency-symbol">₹</span>
-                  <span className="price-num">{product.price ? product.price.toLocaleString('en-IN') : '1,999'}</span>
+                  <span className="price-num">{sizePriceRupees(product.price, selectedSize).toLocaleString('en-IN')}</span>
                 </div>
                 <div className="price-details-note">
-                  {isProfessionalProduct(product) ? 'Professional use only' : <>Inclusive of all taxes. <strong>Free Express Clinical Shipping</strong> on all orders.</>}
+                  Inclusive of all taxes. <strong>Free Express Clinical Shipping</strong> on all orders.
+                  {' '}Add 2 items for 5% bundle discount, 3 or more for 10% off.
                 </div>
               </div>
+              )}
 
               {/* Short Summary */}
               <div className="skincare-summary-text">
@@ -228,35 +239,41 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                 <span className="suitable-label">{isProfessionalProduct(product) ? 'Use:' : 'Suitable For:'}</span>
                 <div className="suitable-pills">
                   {(isProfessionalProduct(product)
-                    ? ['Professional use only', `${product.form || 'Gel / Liquid'} · ${product.size || '50 ml'}`]
+                    ? ['Professional use only', `${product.form || 'Gel / Liquid'} · ${selectedSize} mL`]
                     : (product.suitableFor || ['All Skin Types', 'Post-Procedure Skin', 'Sensitive Skin'])).map((type, i) => (
                     <span key={i} className="suitable-pill">{type}</span>
                   ))}
                 </div>
               </div>
 
-              {/* Size Selector (Single default selected option) */}
+              {/* Size Selector: 15 / 30 / 50 mL (same for personal and professional) */}
               <div className="skincare-size-row" style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                 <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#475569', minWidth: '80px' }}>Size:</span>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <span style={{
-                    padding: '0.4rem 1rem',
-                    border: '2px solid #0B4DA2',
-                    borderRadius: '4px',
-                    fontSize: '0.875rem',
-                    fontWeight: 700,
-                    color: '#0B4DA2',
-                    backgroundColor: '#F0F6FF',
-                    cursor: 'default'
-                  }}>
-                    {product.size || '50 ml'}
-                  </span>
+                <div style={{ flex: 1, maxWidth: 360 }}>
+                  <SizeSelector
+                    product={product}
+                    sizeMl={selectedSize}
+                    showPrice={!isProfessionalProduct(product)}
+                    onChange={setSelectedSize}
+                  />
                 </div>
               </div>
 
               {isProfessionalProduct(product) ? (
                 <div className="skincare-buy-box" style={{ display: 'grid', gap: '0.75rem' }}>
-                  <WhatsAppQuoteButton product={product} style={{ width: '100%', minHeight: 52, fontSize: '1rem' }} />
+                  <div className="qty-picker-row">
+                    <span className="qty-label">Quantity:</span>
+                    <div className="qty-picker">
+                      <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">
+                        <Minus size={16} />
+                      </button>
+                      <span>{qty}</span>
+                      <button onClick={() => setQty((q) => q + 1)} aria-label="Increase quantity">
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  </div>
+                  <WhatsAppQuoteButton product={product} sizeMl={selectedSize} quantity={qty} style={{ width: '100%', minHeight: 52, fontSize: '1rem' }} />
                 </div>
               ) : (
               <div className="skincare-buy-box">
@@ -485,7 +502,7 @@ export const SkincareDetailPage = ({ product: initialProduct, onBackToProducts, 
                     </tr>
                     <tr>
                       <th>Net Quantity / Size</th>
-                      <td>{product.size || '50 ml'}</td>
+                      <td>15 mL / 30 mL / 50 mL</td>
                     </tr>
                     <tr>
                       <th>Formulation Type</th>

@@ -16,7 +16,7 @@ import { formatPersonName } from '../lib/formatName';
 
 export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
   const { user, signOut, role, refreshProfile } = useAuth();
-  const { cartItems, cartCount, cartSubtotal, addToCart, buyNow } = useCart();
+  const { cartItems, cartCount, cartSubtotal, cartTotals, addToCart, buyNow } = useCart();
   const { orders, products } = useData();
 
   // Tab state: matches requested tabs
@@ -504,7 +504,7 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                                 <div>
                                   <h4 className="order-item-name">{item.name}</h4>
                                   <div className="order-item-price">
-                                    Quantity: {item.qty} × ₹ {item.price.toLocaleString('en-IN')}
+                                    {item.size ? `${item.size} · ` : ''}Quantity: {item.qty} × ₹ {item.price.toLocaleString('en-IN')}
                                   </div>
                                 </div>
                               </div>
@@ -620,11 +620,11 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
                           </thead>
                           <tbody>
                             {cartItems.map((item) => (
-                              <tr key={item.id}>
+                              <tr key={item.cartLineId || item.id}>
                                 <td>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                     <img src={item.imageUrl} alt={item.name} style={{ width: '45px', height: '45px', objectFit: 'contain', backgroundColor: '#F8FAFC', padding: '2px', borderRadius: '6px' }} />
-                                    <span style={{ fontWeight: 700, color: '#0B4DA2' }}>{item.name}</span>
+                                    <span style={{ fontWeight: 700, color: '#0B4DA2' }}>{item.name}{item.size ? ` (${item.size})` : ''}</span>
                                   </div>
                                 </td>
                                 <td>₹ {item.price.toLocaleString('en-IN')}</td>
@@ -638,8 +638,14 @@ export const UserDashboard = ({ setActivePage, openSkincareDetail }) => {
 
                       <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                         <div>
-                          <span style={{ fontSize: '1rem', color: '#64748B' }}>B2B Subtotal: </span>
+                          <span style={{ fontSize: '1rem', color: '#64748B' }}>Subtotal: </span>
                           <strong style={{ fontSize: '1.4rem', color: '#0B4DA2' }}>₹ {cartSubtotal.toLocaleString('en-IN')}</strong>
+                          {cartTotals?.bundleDiscount > 0 && (
+                            <div style={{ color: '#166534', fontWeight: 700, marginTop: 4 }}>
+                              Bundle discount ({Math.round(cartTotals.bundleRate * 100)}%): − ₹ {cartTotals.bundleDiscount.toLocaleString('en-IN')}
+                              {' · '}Total: ₹ {cartTotals.total.toLocaleString('en-IN')}
+                            </div>
+                          )}
                         </div>
                         <button onClick={() => setActivePage('products')} className="btn btn-orange btn-pill">
                           Proceed to Checkout
