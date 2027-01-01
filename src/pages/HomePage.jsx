@@ -1,6 +1,7 @@
 import React from 'react';
 import { HeroSlider } from '../components/HeroSlider';
 import { EcosystemCards } from '../components/EcosystemCards';
+import { OurBrands } from '../components/OurBrands';
 import { ECommerceProductsSection } from '../components/ECommerceProductsSection';
 import { ReviewsCarousel } from '../components/ReviewsCarousel';
 import { REAL_TECHNOLOGIES, REAL_PRODUCTS, REAL_ACADEMY_COURSES } from '../data/realData';
@@ -93,6 +94,9 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
       </section>
 
       {/* 3. Complete Image-Led 2x2 Ecosystem Section */}
+      {/* Our Brands: six registered brand logos, one moving row */}
+      <OurBrands />
+
       <EcosystemCards setActivePage={setActivePage} />
 
       {/* 4. Featured Technology Showcase */}
