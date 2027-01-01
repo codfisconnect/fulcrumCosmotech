@@ -51,10 +51,18 @@
 }
 
 .our-brands-tile img {
+  /* Logo assets are trimmed to an even 12px pad on all sides, so the
+     image centre is the logo's optical centre; flex centring on the
+     tile then centres every logo exactly. One consistent max-height
+     keeps the six logos visually even. */
   max-width: 100%;
-  max-height: 100%;
+  max-height: 68px;
+  width: auto;
+  height: auto;
   object-fit: contain;
+  object-position: center;
   display: block;
+  margin: auto;
 }
 
 @keyframes our-brands-scroll {
@@ -65,6 +73,7 @@
 @media (max-width: 768px) {
   .our-brands-section { padding: 1.75rem 0 2rem; }
   .our-brands-tile { width: 168px; height: 92px; padding: 0.8rem 1rem; }
+  .our-brands-tile img { max-height: 56px; }
   .our-brands-track { animation-duration: 22s; }
 }
 
