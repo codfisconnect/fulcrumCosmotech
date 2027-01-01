@@ -545,3 +545,42 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   .home-page .mobile-hero-image-frame { height: 290px !important; }
   .home-page .mobile-hero-title { font-size: 20px !important; }
 }
+
+/* Mobile product cards (personal + professional): stack actions
+   full-width. Overrides leaked row rules that clipped
+   "Add to Cart"/"Buy Now", overlapped the qty stepper, and hid
+   the professional stepper's qty/+ beside a wrapping Order Now. */
+@media (max-width: 768px) {
+  .product-card .product-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .product-card .product-actions > button {
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 0.5rem !important;
+    font-size: 0.8rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+  .product-card .product-actions .qty-stepper {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 44px !important;
+  }
+  .product-card .product-actions .qty-stepper-btn {
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+  }
+  .product-card .product-actions .qty-stepper-value {
+    flex: 1 1 auto !important;
+    min-width: 1.6rem !important;
+  }
+}
