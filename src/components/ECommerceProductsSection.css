@@ -408,9 +408,12 @@
     flex-shrink: 0 !important;
   }
 
-  /* Icon + label clips "Add to Cart" in narrow mobile cards. */
+  /* Icon + label clips "Add to Cart" in narrow mobile cards.
+     Hide only the Add/Buy icons — never the qty stepper − / + icons
+     (hiding those left a lone "1" with no visible + or −). */
   @media (max-width: 480px) {
-    .skincare-card-actions button svg { display: none !important; }
+    .skincare-card-actions .btn-add-cart svg,
+    .skincare-card-actions .btn-buy-now svg { display: none !important; }
     .skincare-card-actions button { gap: 0 !important; font-size: 11px !important; }
   }
 

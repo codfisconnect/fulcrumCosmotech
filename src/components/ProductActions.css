@@ -89,15 +89,28 @@
 
 /* Card action rows style every <button> as a full pill; keep stepper
    buttons at their fixed tap size instead of stretching. */
+.qty-stepper .qty-stepper-btn,
 .skincare-card-actions .qty-stepper-btn,
 .product-actions .qty-stepper-btn,
 .wishlist-item-actions .qty-stepper-btn {
   flex: 0 0 44px !important;
   width: 44px !important;
   min-width: 44px !important;
+  max-width: 44px !important;
   height: 44px !important;
   padding: 0 !important;
   border-radius: 0 !important;
+}
+
+/* The − / + icons must always be visible: card rules that hide
+   decorative button icons on narrow phones must never hide these. */
+.qty-stepper .qty-stepper-btn svg {
+  display: block !important;
+  width: 18px !important;
+  height: 18px !important;
+  flex-shrink: 0 !important;
+  color: inherit !important;
+  stroke: currentColor !important;
 }
 
 /* 15 / 30 / 50 mL size chips (personal + professional cards/detail). */
