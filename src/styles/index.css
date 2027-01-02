@@ -584,3 +584,96 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
     min-width: 1.6rem !important;
   }
 }
+
+/* ============================================================
+   DYNAMIC PAGE (Salman, 2 Jan 2027): active movement everywhere
+   Hero glow orbs, Ken Burns slides, scroll reveal, card lift,
+   button shine, animated stats strip. Reduced-motion safe.
+   ============================================================ */
+.fulcrum-hero::before,
+.fulcrum-hero::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  filter: blur(10px);
+}
+.fulcrum-hero::before {
+  width: 420px; height: 420px;
+  left: -140px; top: -160px;
+  background: radial-gradient(circle, rgba(0,150,255,0.35) 0%, rgba(0,150,255,0) 65%);
+  animation: hero-orb-drift 9s ease-in-out infinite alternate;
+}
+.fulcrum-hero::after {
+  width: 340px; height: 340px;
+  right: -100px; bottom: -150px;
+  background: radial-gradient(circle, rgba(243,111,33,0.30) 0%, rgba(243,111,33,0) 65%);
+  animation: hero-orb-drift 11s ease-in-out infinite alternate-reverse;
+}
+@keyframes hero-orb-drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(70px, 46px) scale(1.18); }
+}
+.hero-slide.active .hero-slide-img {
+  animation: hero-kenburns 7.5s ease-out both;
+}
+@keyframes hero-kenburns {
+  from { transform: scale(1.07); }
+  to { transform: scale(1); }
+}
+.reveal-init {
+  opacity: 0;
+  transform: translateY(34px);
+  transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+.reveal-init.revealed { opacity: 1; transform: translateY(0); }
+.home-page .glass-card { transition: transform 0.35s cubic-bezier(0.16,1,0.3,1), box-shadow 0.35s ease, border-color 0.35s ease; }
+.home-page .glass-card:hover,
+.home-page .glass-card:active {
+  transform: translateY(-7px);
+  box-shadow: 0 20px 44px rgba(11,77,162,0.18);
+}
+.home-page .glass-card img { transition: transform 0.6s cubic-bezier(0.16,1,0.3,1); }
+.home-page .glass-card:hover img { transform: scale(1.045); }
+.btn { position: relative; overflow: hidden; }
+.btn::after {
+  content: '';
+  position: absolute; top: 0; bottom: 0; left: -70%;
+  width: 45%;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,0.45), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+.btn:hover::after, .btn:active::after { left: 130%; }
+.trust-metrics-section {
+  background: linear-gradient(110deg, #041A42, #063970 45%, #0B4DA2 70%, #041A42);
+  background-size: 220% 100%;
+  animation: stats-gradient-move 10s ease-in-out infinite alternate;
+}
+@keyframes stats-gradient-move {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+.section-header .heading-lg { position: relative; display: inline-block; }
+.section-header .heading-lg::after {
+  content: '';
+  position: absolute; left: 50%; bottom: -10px;
+  width: 64px; height: 4px; border-radius: 999px;
+  background: linear-gradient(90deg, #0B4DA2, #F36F21);
+  transform: translateX(-50%) scaleX(0.35);
+  animation: heading-underline 3.2s ease-in-out infinite alternate;
+}
+@keyframes heading-underline {
+  from { transform: translateX(-50%) scaleX(0.35); opacity: 0.65; }
+  to { transform: translateX(-50%) scaleX(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fulcrum-hero::before, .fulcrum-hero::after,
+  .hero-slide.active .hero-slide-img,
+  .trust-metrics-section,
+  .section-header .heading-lg::after { animation: none !important; }
+  .reveal-init { opacity: 1; transform: none; transition: none; }
+}
