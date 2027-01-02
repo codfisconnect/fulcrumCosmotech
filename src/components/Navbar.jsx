@@ -68,7 +68,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
   const navLinkStyle = (isActive) => ({
     fontSize: '0.925rem',
     fontWeight: isActive ? 700 : 600,
-    color: isActive ? '#0B4DA2' : '#334155',
+    color: isActive ? '#FFFFFF' : '#CBD5E1',
     borderBottom: isActive ? '2px solid #F36F21' : '2px solid transparent',
     padding: '0.5rem 0',
     whiteSpace: 'nowrap',
@@ -80,21 +80,21 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
       position: 'sticky',
       top: 0,
       zIndex: 100,
-      backgroundColor: 'rgba(255, 255, 255, 0.94)',
+      background: 'linear-gradient(90deg, #020D24 0%, #041A42 55%, #06265C 100%)',
       backdropFilter: 'blur(12px)',
       WebkitBackdropFilter: 'blur(12px)',
-      boxShadow: '0 2px 14px rgba(10, 25, 47, 0.05)',
-      borderBottom: '1px solid rgba(226, 232, 240, 0.8)'
+      boxShadow: '0 4px 24px rgba(2, 13, 36, 0.45)',
+      borderBottom: '1px solid rgba(56, 150, 255, 0.35)'
     }}>
       {/* Main Navbar */}
-      <div className="container navbar-main" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '68px', paddingTop: '0.35rem', paddingBottom: '0.35rem', gap: '2rem' }}>
+      <div className="container navbar-main" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '76px', paddingTop: '0.35rem', paddingBottom: '0.35rem', gap: '2rem' }}>
         {/* Brand Logo */}
         <div
           className="navbar-logo"
           onClick={() => handleNavClick('home')}
           style={{ cursor: 'pointer', flexShrink: 0, lineHeight: 0 }}
         >
-          <FulcrumLogo height={56} variant="light" />
+          <FulcrumLogo height={64} />
         </div>
 
         {/* Navigation Links - Desktop */}
@@ -331,7 +331,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                   border: '1px solid var(--border-light)',
                   zIndex: 200
                 }}>
-                  <div style={{ padding: '0.65rem 0.85rem', borderBottom: '1px solid var(--border-light)', marginBottom: '0.5rem' }}>
+                  <div style={{ padding: '0.65rem 0.85rem', borderBottom: '1px solid rgba(148,163,184,0.25)', marginBottom: '0.5rem' }}>
                     <div style={{ fontSize: '0.725rem', fontWeight: 800, color: role?.toLowerCase() === 'admin' ? '#F36F21' : '#0B4DA2', letterSpacing: '0.05em', marginBottom: '0.25rem' }}>
                       {role?.toLowerCase() === 'admin' ? 'ADMINISTRATOR' : 'CUSTOMER ACCOUNT'}
                     </div>
@@ -434,8 +434,8 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
           ) : (
             <button
               onClick={openAuthModal}
-              className="btn btn-outline-blue btn-pill navbar-signin"
-              style={{ padding: '0.45rem 1.2rem', fontSize: '0.875rem', whiteSpace: 'nowrap' }}
+              className="btn btn-pill navbar-signin"
+              style={{ padding: '0.45rem 1.2rem', fontSize: '0.875rem', whiteSpace: 'nowrap', color: '#FFFFFF', border: '2px solid rgba(125, 211, 252, 0.85)', backgroundColor: 'rgba(11, 77, 162, 0.35)' }}
             >
               Sign In<span className="navbar-signin-extra"> / Sign Up</span>
             </button>
@@ -448,7 +448,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
             style={{ display: 'none', padding: '0.5rem', width: '44px', height: '44px', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
             aria-label="Toggle menu"
           >
-            {mobileMenuOpen ? <X size={24} color="#0B4DA2" /> : <Menu size={24} color="#0B4DA2" />}
+            {mobileMenuOpen ? <X size={24} color="#FFFFFF" /> : <Menu size={24} color="#FFFFFF" />}
           </button>
         </div>
       </div>
@@ -456,15 +456,15 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div style={{
-          backgroundColor: '#FFFFFF',
-          borderTop: '1px solid var(--border-light)',
+          background: 'linear-gradient(180deg, #041A42 0%, #020D24 100%)',
+          borderTop: '1px solid rgba(56, 150, 255, 0.35)',
           padding: '1rem 1.5rem 1.5rem 1.5rem',
           display: 'flex',
           flexDirection: 'column',
           gap: '0.75rem'
         }}>
           {navItems.map((item) => item.children ? (
-            <div key={item.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
+            <div key={item.id} style={{ borderBottom: '1px solid rgba(148,163,184,0.25)' }}>
               <button
                 onClick={() => setMobileProductsOpen((open) => !open)}
                 aria-expanded={mobileProductsOpen}
@@ -478,7 +478,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                   minHeight: '48px',
                   fontSize: '1rem',
                   fontWeight: productsActive ? 700 : 500,
-                  color: productsActive ? '#0B4DA2' : '#334155'
+                  color: productsActive ? '#FFFFFF' : '#E2E8F0'
                 }}
               >
                 {item.label}
@@ -499,8 +499,8 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                         minHeight: '48px',
                         fontSize: '0.95rem',
                         fontWeight: activePage === child.id ? 700 : 500,
-                        color: activePage === child.id ? '#0B4DA2' : '#475569',
-                        borderLeft: activePage === child.id ? '3px solid #F36F21' : '3px solid var(--border-light)'
+                        color: activePage === child.id ? '#FFFFFF' : '#CBD5E1',
+                        borderLeft: activePage === child.id ? '3px solid #F36F21' : '3px solid rgba(148,163,184,0.4)'
                       }}
                     >
                       {child.label}
@@ -519,8 +519,8 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
                 minHeight: '48px',
                 fontSize: '1rem',
                 fontWeight: activePage === item.id ? 700 : 500,
-                color: activePage === item.id ? '#0B4DA2' : '#334155',
-                borderBottom: '1px solid var(--border-light)'
+                color: activePage === item.id ? '#FFFFFF' : '#E2E8F0',
+                borderBottom: '1px solid rgba(148,163,184,0.25)'
               }}
             >
               {item.label}
@@ -533,7 +533,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
         /* Compact desktop navbar (small laptops / 1024px): single-line labels, no overflow */
         @media (min-width: 901px) and (max-width: 1200px) {
           .navbar-main { gap: 1.1rem !important; }
-          .navbar-logo svg, .navbar-logo img { height: 48px !important; width: auto !important; }
+          .navbar-logo .fulcrum-logo-3d { height: 54px !important; }
           .desktop-nav { gap: 1.15rem !important; }
           .navbar-link { font-size: 0.83rem !important; }
           .navbar-actions { gap: 0.6rem !important; }
@@ -551,7 +551,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
             padding-top: 0.2rem !important; padding-bottom: 0.2rem !important;
             gap: 0.35rem !important;
           }
-          .navbar-logo svg, .navbar-logo img { height: 46px !important; width: auto !important; }
+          .navbar-logo .fulcrum-logo-3d { height: 52px !important; } .navbar-main { min-height: 64px !important; }
           .navbar-actions { gap: 0.45rem !important; }
           .navbar-cart { width: 40px !important; height: 40px !important; }
           .navbar-cart svg { width: 19px; height: 19px; }
@@ -564,7 +564,7 @@ export const Navbar = ({ activePage, setActivePage, openQuoteModal, openAuthModa
         }
         @media (max-width: 370px) {
           .navbar-signin { font-size: 0.72rem !important; padding: 0 0.6rem !important; }
-          .navbar-logo svg, .navbar-logo img { height: 42px !important; }
+          .navbar-logo .fulcrum-logo-3d { height: 48px !important; }
         }
       `}</style>
     </header>

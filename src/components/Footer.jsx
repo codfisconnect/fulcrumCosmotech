@@ -4,7 +4,7 @@ import { FulcrumLogo } from './FulcrumLogo';
 
 export const Footer = ({ setActivePage, openQuoteModal }) => {
   return (
-    <footer style={{ backgroundColor: '#0A192F', color: '#94A3B8', paddingTop: '3rem', paddingBottom: '1.5rem' }}>
+    <footer style={{ background: 'linear-gradient(180deg, #041A42 0%, #020D24 100%)', color: '#94A3B8', paddingTop: '3rem', paddingBottom: '1.5rem' }}>
       <div className="container">
         <div style={{
           display: 'grid',
@@ -16,7 +16,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           {/* Column 1: Brand Info */}
           <div className="footer-brand">
             <div style={{ marginBottom: '1.25rem' }} onClick={() => setActivePage('home')}>
-              <FulcrumLogo height={72} variant="dark" />
+              <FulcrumLogo height={118} variant="full" />
             </div>
 
             <p className="footer-desc" style={{ fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1.5rem', color: '#94A3B8' }}>
@@ -150,7 +150,7 @@ export const Footer = ({ setActivePage, openQuoteModal }) => {
           }
           .footer-brand > div:first-child, .footer-certified { flex-basis: 100%; }
           .footer-brand > div:first-child { margin-bottom: 0.55rem !important; }
-          .footer-brand > div:first-child svg, .footer-brand > div:first-child img { height: 46px !important; width: auto !important; }
+          .footer-brand > div:first-child .fulcrum-logo-3d { height: 104px !important; }
           .footer-certified {
             justify-content: center; font-size: 0.74rem !important;
             margin-bottom: 0.7rem !important;

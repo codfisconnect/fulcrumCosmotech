@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { HeroSlider } from '../components/HeroSlider';
 import { EcosystemCards } from '../components/EcosystemCards';
 import { OurBrands } from '../components/OurBrands';
@@ -7,7 +7,49 @@ import { ReviewsCarousel } from '../components/ReviewsCarousel';
 import { REAL_TECHNOLOGIES, REAL_PRODUCTS, REAL_ACADEMY_COURSES } from '../data/realData';
 import { Cpu, Sparkles, GraduationCap, Building2, ShieldCheck, ArrowRight, Star, CheckCircle, MessageSquare } from 'lucide-react';
 
+
+// Animated count-up stat (runs once when scrolled into view)
+const CountUp = ({ end, decimals = 0, suffix = '' }) => {
+  const ref = useRef(null);
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setValue(end); return undefined; }
+    let raf;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      const start = performance.now();
+      const tick = (now) => {
+        const t = Math.min((now - start) / 1600, 1);
+        setValue(end * (1 - Math.pow(1 - t, 3)));
+        if (t < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [end]);
+  const text = decimals
+    ? value.toFixed(decimals)
+    : Math.round(value).toLocaleString('en-IN');
+  return <span ref={ref}>{text}{suffix}</span>;
+};
+
 export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevice, openProductDetail, openSkincareDetail }) => {
+  // Scroll-reveal: sections fade/slide in as they enter the viewport
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const els = document.querySelectorAll('.home-page > section:not(.fulcrum-hero)');
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) { entry.target.classList.add('revealed'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+    els.forEach((el) => { el.classList.add('reveal-init'); io.observe(el); });
+    return () => io.disconnect();
+  }, []);
   return (
     <div className="home-page">
       {/* 1. Hero Slider Section */}
@@ -18,15 +60,15 @@ export const HomePage = ({ setActivePage, openQuoteModal, openQuoteModalForDevic
         <div className="container">
           <div className="stats-grid">
             <div className="stats-item">
-              <div className="stats-number">500+</div>
+              <div className="stats-number"><CountUp end={500} suffix="+" /></div>
               <div className="stats-label">Satisfied Clinics</div>
             </div>
             <div className="stats-item">
-              <div className="stats-number">1,200+</div>
+              <div className="stats-number"><CountUp end={1200} suffix="+" /></div>
               <div className="stats-label">Medical Devices Installed</div>
             </div>
             <div className="stats-item">
-              <div className="stats-number">99.8%</div>
+              <div className="stats-number"><CountUp end={99.8} decimals={1} suffix="%" /></div>
               <div className="stats-label">Clinical Uptime Guarantee</div>
             </div>
           </div>
